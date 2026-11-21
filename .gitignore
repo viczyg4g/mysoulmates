@@ -10,3 +10,6 @@ coverage/
 # local audit output
 .audit/
 supabase/.temp/
+
+.vercel
+.env*
