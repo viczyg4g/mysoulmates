@@ -77,6 +77,69 @@ function generateAccessToken(): string {
     .replace(/=+$/, "");
 }
 
+// ---- Stage 9: alerts and safe notes ----------------------------------------
+
+// Event types we handle besides collection.succeeded. They NEVER grant access.
+const NON_SUCCESS_TYPES = ["collection.underpaid", "collection.failed", "checkout.expired"];
+
+// Sends a short private message to the owner on Telegram. Never throws, never
+// blocks payment processing, and never logs the bot token.
+async function notifyTelegram(text: string): Promise<void> {
+  try {
+    const botToken = Deno.env.get("TELEGRAM_BOT_TOKEN");
+    const chatId = Deno.env.get("TELEGRAM_CHAT_ID");
+    if (!botToken || !chatId) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text: text.slice(0, 500),
+        disable_web_page_preview: true,
+      }),
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+  } catch (_e) {
+    console.error("Telegram notification failed (ignored).");
+  }
+}
+
+// Builds a short plain-text note from whichever simple fields Bachs sent.
+// Only strings and numbers are copied, each cut short.
+function shortNote(prefix: string, data: any): string {
+  const keys = [
+    "amount", "expected_amount", "received_amount", "underpaid_amount",
+    "currency", "failure_reason", "failure_message", "reason", "message",
+  ];
+  const parts: string[] = [];
+  for (const key of keys) {
+    const v = data ? data[key] : undefined;
+    if (typeof v === "string" || typeof v === "number") {
+      parts.push(`${key}=${String(v).replace(/[\x00-\x1F\x7F]/g, " ").slice(0, 60)}`);
+    }
+  }
+  return `${prefix}${parts.length ? " (" + parts.join(", ") + ")" : ""}`.slice(0, 400);
+}
+
+async function firstNameForLead(supabase: any, leadId: string | null): Promise<string> {
+  if (!leadId) return "Member";
+  try {
+    const { data: lead } = await supabase.from("leads").select("full_name").eq("id", leadId).maybeSingle();
+    const first = lead?.full_name ? String(lead.full_name).trim().split(/\s+/)[0] : "";
+    return first || "Member";
+  } catch (_e) {
+    return "Member";
+  }
+}
+
+function naira(value: unknown): string {
+  const n = Number(value);
+  return isNaN(n) ? "?" : "NGN " + n.toLocaleString("en-NG");
+}
+
 Deno.serve(async (req: Request) => {
   // Webhooks from Bachs must be POST
   if (req.method !== "POST") {
@@ -87,7 +150,8 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const webhookSecret = Deno.env.get("BACHS_WEBHOOK_SECRET");
+    // trim() protects against a stray space or line break copied together with the secret
+    const webhookSecret = (Deno.env.get("BACHS_WEBHOOK_SECRET") || "").trim();
     if (!webhookSecret) {
       console.error("Missing secret: BACHS_WEBHOOK_SECRET");
       return new Response(JSON.stringify({ error: "Server configuration error." }), {
@@ -229,8 +293,9 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    // 3. Check event type: we only care about collection.succeeded
-    if (event.type !== "collection.succeeded") {
+    // 3. Check event type: collection.succeeded grants access; the other handled
+    //    types only record what happened. Anything else is ignored.
+    if (event.type !== "collection.succeeded" && !NON_SUCCESS_TYPES.includes(event.type)) {
       await supabase
         .from("webhook_events")
         .update({ processed: true })
@@ -246,21 +311,46 @@ Deno.serve(async (req: Request) => {
     const data = event.data || {};
     let payment: any = null;
 
-    if (data.reference && typeof data.reference === "string") {
-      const { data: pByRef } = await supabase
+    const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+    if (data.reference && typeof data.reference === "string" && UUID_REGEX.test(data.reference)) {
+      const { data: pByRef, error: refLookupErr } = await supabase
         .from("payments")
-        .select("id, lead_id, plan_id, amount_ngn, currency, status, access_token")
+        .select("id, lead_id, plan_id, plan_name, amount_ngn, currency, status, access_token")
         .eq("id", data.reference)
         .maybeSingle();
+      if (refLookupErr) {
+        // Database problem: do NOT treat as "unknown payment". Return 500 so Bachs retries.
+        console.error("Database error looking up payment by reference:", refLookupErr);
+        return new Response(JSON.stringify({ error: "Database error." }), {
+          status: 500,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
       payment = pByRef;
     }
 
-    if (!payment && data.checkout_id && typeof data.checkout_id === "string") {
-      const { data: pByCheckout } = await supabase
+    // Some event layouts carry the checkout id as data.id (used only as a lookup key)
+    const checkoutKey =
+      typeof data.checkout_id === "string" && data.checkout_id
+        ? data.checkout_id
+        : typeof data.id === "string" && data.id
+        ? data.id
+        : "";
+
+    if (!payment && checkoutKey) {
+      const { data: pByCheckout, error: checkoutLookupErr } = await supabase
         .from("payments")
-        .select("id, lead_id, plan_id, amount_ngn, currency, status, access_token")
-        .eq("bachs_checkout_id", data.checkout_id)
+        .select("id, lead_id, plan_id, plan_name, amount_ngn, currency, status, access_token")
+        .eq("bachs_checkout_id", checkoutKey)
         .maybeSingle();
+      if (checkoutLookupErr) {
+        console.error("Database error looking up payment by checkout id:", checkoutLookupErr);
+        return new Response(JSON.stringify({ error: "Database error." }), {
+          status: 500,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
       payment = pByCheckout;
     }
 
@@ -272,6 +362,64 @@ Deno.serve(async (req: Request) => {
         .eq("event_id", event.id);
 
       return new Response(JSON.stringify({ status: "payment_not_found" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    // 4b. Underpaid / failed / expired: record what happened. These events can
+    //     NEVER grant access, and they never change a payment that is already
+    //     paid or refunded.
+    if (event.type !== "collection.succeeded") {
+      let newStatus: string | null = null;
+      let newNote: string | null = null;
+      let allowedFrom: string[] = [];
+
+      if (payment.status === "paid" || payment.status === "refunded") {
+        // final states: leave untouched
+      } else if (event.type === "collection.underpaid") {
+        newStatus = "needs_review";
+        newNote = shortNote("Underpaid: the customer paid less than the plan price", data);
+        allowedFrom = ["pending", "expired", "failed", "needs_review"];
+      } else if (event.type === "collection.failed") {
+        newStatus = "failed";
+        newNote = shortNote("Payment attempt failed", data);
+        allowedFrom = ["pending"];
+      } else if (event.type === "checkout.expired") {
+        newStatus = "expired";
+        newNote = "Checkout expired without a completed payment.";
+        allowedFrom = ["pending"];
+      }
+
+      if (newStatus && allowedFrom.includes(payment.status)) {
+        const { error: nonSuccessErr } = await supabase
+          .from("payments")
+          .update({ status: newStatus, note: newNote })
+          .eq("id", payment.id)
+          .in("status", allowedFrom);
+
+        if (nonSuccessErr) {
+          console.error("Database error recording payment event:", nonSuccessErr);
+          return new Response(JSON.stringify({ error: "Failed to update payment record." }), {
+            status: 500,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+
+        if (event.type === "collection.underpaid") {
+          const who = await firstNameForLead(supabase, payment.lead_id);
+          await notifyTelegram(
+            `Underpaid payment needs review.\nPlan: ${payment.plan_name || "?"}\nMember: ${who}\nOpen Admin > Payments (needs review) and check Bachs.`
+          );
+        }
+      }
+
+      await supabase
+        .from("webhook_events")
+        .update({ processed: true })
+        .eq("event_id", event.id);
+
+      return new Response(JSON.stringify({ status: "recorded_" + event.type }), {
         status: 200,
         headers: { "Content-Type": "application/json" },
       });
@@ -344,6 +492,13 @@ Deno.serve(async (req: Request) => {
         .update({ processed: true })
         .eq("event_id", event.id);
 
+      {
+        const who = await firstNameForLead(supabase, payment.lead_id);
+        await notifyTelegram(
+          `A payment needs review (amount or status did not match).\nPlan: ${payment.plan_name || "?"}\nMember: ${who}\nOpen Admin > Payments (needs review) and check Bachs.`
+        );
+      }
+
       return new Response(JSON.stringify({ status: "needs_review" }), {
         status: 200,
         headers: { "Content-Type": "application/json" },
@@ -399,6 +554,13 @@ Deno.serve(async (req: Request) => {
 
       if (eventUpdateErr) {
         console.error("Failed to mark webhook_events processed:", eventUpdateErr);
+      }
+
+      {
+        const who = await firstNameForLead(supabase, payment.lead_id);
+        await notifyTelegram(
+          `New payment received.\nPlan: ${payment.plan_name || "?"}\nAmount: ${naira(paidAmountNumber)}\nMember: ${who}${paymentNote ? "\nNote: overpaid, check Admin > Payments." : ""}`
+        );
       }
 
       return new Response(JSON.stringify({ status: "success" }), {
