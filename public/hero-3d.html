@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MySoulmates - 3D Interactive Hero Preview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0d0708;
+      color: #FAF7F5;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Self-Contained 3D Interactive Hero Section Module -->
+  <div id="hero-3d-interactive-container">
+    <style>
+      #hero-3d-interactive-container {
+        --ms-hero-bg: #0c0607;
+        --ms-hero-wine-dark: #3b0d14;
+        --ms-hero-wine-rich: #6b1420;
+        --ms-hero-crimson: #a31d2e;
+        --ms-hero-amber-gold: #f59e0b;
+        --ms-hero-gold-glow: rgba(245, 158, 11, 0.45);
+        --ms-hero-text-cream: #FAF7F5;
+        --ms-hero-text-muted: #e7d8d8;
+        --ms-hero-font-heading: 'Cinzel', Georgia, serif;
+        --ms-hero-font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+
+        position: relative;
+        width: 100%;
+        min-height: 100vh;
+        min-height: 100dvh;
+        background: radial-gradient(circle at 50% 40%, #2a080e 0%, #150407 55%, #080203 100%);
+        overflow: hidden;
+        color: var(--ms-hero-text-cream);
+        font-family: var(--ms-hero-font-body);
+        
+        /* Flexbox Centering Required */
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        
+        /* Perspective Origin Centered */
+        perspective: 1200px;
+        perspective-origin: 50% 50%;
+        -webkit-perspective-origin: 50% 50%;
+      }
+
+      /* Ambient Light & Vignette Layers */
+      #hero-3d-interactive-container .ms-hero-ambient-glow {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(ellipse 70% 50% at 50% 45%, rgba(163, 29, 46, 0.35) 0%, rgba(107, 20, 32, 0.15) 50%, transparent 80%),
+                    radial-gradient(circle at 50% 30%, rgba(245, 158, 11, 0.18) 0%, transparent 50%);
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      #hero-3d-interactive-container .ms-hero-vignette {
+        position: absolute;
+        inset: 0;
+        box-shadow: inset 0 0 140px rgba(5, 1, 2, 0.85), inset 0 0 60px rgba(5, 1, 2, 0.6);
+        pointer-events: none;
+        z-index: 6;
+      }
+
+      /* Bokeh & Golden Embers Canvas */
+      #hero-3d-interactive-container .ms-hero-particles-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 5;
+      }
+
+      /* 3D Scene Viewport */
+      #hero-3d-interactive-container .ms-hero-viewport {
+        position: relative;
+        width: 100%;
+        max-width: 1240px;
+        height: 100%;
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        perspective: 1200px;
+        perspective-origin: 50% 50%;
+        -webkit-perspective-origin: 50% 50%;
+        transform-style: preserve-3d;
+        -webkit-transform-style: preserve-3d;
+        padding: 40px 20px;
+        box-sizing: border-box;
+        z-index: 3;
+      }
+
+      /* The Interactive 3D Stage */
+      #hero-3d-interactive-container .ms-stage-3d {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 100%;
+        max-width: 860px;
+        height: 520px;
+        transform-style: preserve-3d;
+        -webkit-transform-style: preserve-3d;
+        transform: translate3d(-50%, -50%, 0) rotateX(0deg) rotateY(0deg);
+        transform-origin: 50% 50%;
+        transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+        pointer-events: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      /* Parallax Depth Planes */
+      #hero-3d-interactive-container .ms-layer {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transform-style: preserve-3d;
+        -webkit-transform-style: preserve-3d;
+        will-change: transform;
+      }
+
+      /* Layer 1: Background Sunset Halo */
+      #hero-3d-interactive-container .ms-layer-sunset-halo {
+        transform: translateZ(-160px) scale(1.15);
+        z-index: 1;
+      }
+
+      #hero-3d-interactive-container .ms-sunset-circle {
+        width: 480px;
+        height: 480px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(254, 215, 170, 0.6) 0%, rgba(245, 158, 11, 0.45) 30%, rgba(163, 29, 46, 0.3) 60%, transparent 80%);
+        filter: blur(24px);
+        opacity: 0.9;
+        animation: msGlowPulse 6s ease-in-out infinite alternate;
+      }
+
+      /* Layer 2: Deep-Red Autumn Foliage Heart Frame */
+      #hero-3d-interactive-container .ms-layer-autumn-heart {
+        transform: translateZ(-60px) scale(1.05);
+        z-index: 2;
+      }
+
+      #hero-3d-interactive-container .ms-autumn-canopy-img {
+        width: 100%;
+        max-width: 720px;
+        height: 480px;
+        object-fit: cover;
+        border-radius: 42% 42% 50% 50% / 46% 46% 50% 50%;
+        filter: drop-shadow(0 20px 40px rgba(0, 0, 0, 0.75)) saturate(1.2) contrast(1.08);
+        mask-image: radial-gradient(ellipse 90% 86% at 50% 50%, black 55%, transparent 95%);
+        -webkit-mask-image: radial-gradient(ellipse 90% 86% at 50% 50%, black 55%, transparent 95%);
+        opacity: 0.88;
+      }
+
+      /* Layer 3: Central Photorealistic Couple */
+      #hero-3d-interactive-container .ms-layer-couple {
+        transform: translateZ(40px) scale(0.96);
+        z-index: 3;
+      }
+
+      #hero-3d-interactive-container .ms-couple-card {
+        position: relative;
+        width: 380px;
+        height: 440px;
+        border-radius: 200px 200px 32px 32px;
+        overflow: hidden;
+        border: 1.5px solid rgba(245, 158, 11, 0.4);
+        box-shadow: 0 25px 60px -10px rgba(0, 0, 0, 0.85),
+                    0 0 45px rgba(245, 158, 11, 0.25),
+                    inset 0 0 30px rgba(0, 0, 0, 0.5);
+        background: #170709;
+      }
+
+      #hero-3d-interactive-container .ms-couple-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 20%;
+        display: block;
+        transform: scale(1.03);
+        transition: transform 0.6s ease-out;
+      }
+
+      #hero-3d-interactive-container:hover .ms-couple-img {
+        transform: scale(1.07);
+      }
+
+      /* Elegant Arch Inner Rim Highlight */
+      #hero-3d-interactive-container .ms-couple-card::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: linear-gradient(180deg, rgba(245, 158, 11, 0.22) 0%, transparent 35%, rgba(163, 29, 46, 0.4) 100%);
+        pointer-events: none;
+      }
+
+      /* Layer 4: Foreground Framing Foliage & Golden Specular Float */
+      #hero-3d-interactive-container .ms-layer-foreground {
+        transform: translateZ(110px) scale(0.92);
+        z-index: 4;
+      }
+
+      #hero-3d-interactive-container .ms-floating-leaf {
+        position: absolute;
+        width: 32px;
+        height: 32px;
+        fill: #c53030;
+        filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.6));
+        opacity: 0.85;
+      }
+
+      #hero-3d-interactive-container .ms-leaf-1 {
+        top: 25px;
+        left: 18%;
+        transform: rotate(-25deg);
+        animation: msFloatLeaf 7s ease-in-out infinite alternate;
+      }
+
+      #hero-3d-interactive-container .ms-leaf-2 {
+        bottom: 40px;
+        right: 18%;
+        transform: rotate(35deg);
+        animation: msFloatLeaf 9s ease-in-out infinite alternate-reverse;
+      }
+
+      /* Content Overlay (Headings, Trust Elements, CTAs) */
+      #hero-3d-interactive-container .ms-hero-content {
+        position: relative;
+        z-index: 10;
+        width: 100%;
+        max-width: 820px;
+        margin: 0 auto;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 20px;
+        pointer-events: auto;
+      }
+
+      /* Kicker Pill */
+      #hero-3d-interactive-container .ms-hero-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 18px;
+        border-radius: 9999px;
+        background: rgba(107, 20, 32, 0.45);
+        border: 1px solid rgba(245, 158, 11, 0.4);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        font-size: 0.78rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: #fde68a;
+        font-weight: 600;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      }
+
+      #hero-3d-interactive-container .ms-kicker-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #f59e0b;
+        box-shadow: 0 0 10px #f59e0b;
+        animation: msDotBlink 2s ease-in-out infinite;
+      }
+
+      /* Main Headline */
+      #hero-3d-interactive-container .ms-hero-title {
+        font-family: var(--ms-hero-font-heading);
+        font-size: clamp(2.2rem, 5.2vw, 3.85rem);
+        line-height: 1.14;
+        font-weight: 700;
+        color: #ffffff;
+        text-shadow: 0 4px 20px rgba(0, 0, 0, 0.8), 0 0 30px rgba(163, 29, 46, 0.4);
+        letter-spacing: -0.015em;
+        margin: 0;
+      }
+
+      #hero-3d-interactive-container .ms-hero-title-em {
+        background: linear-gradient(135deg, #fef08a 0%, #f59e0b 50%, #f97316 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        font-style: normal;
+        position: relative;
+        display: inline-block;
+      }
+
+      /* Subheadline */
+      #hero-3d-interactive-container .ms-hero-subtitle {
+        font-size: clamp(0.98rem, 2vw, 1.18rem);
+        line-height: 1.55;
+        color: var(--ms-hero-text-muted);
+        max-width: 620px;
+        margin: 0;
+        font-weight: 400;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+      }
+
+      /* Spacer to frame the couple visually between text & CTAs */
+      #hero-3d-interactive-container .ms-hero-visual-spacer {
+        width: 100%;
+        height: 280px;
+        pointer-events: none;
+      }
+
+      /* Dual Action CTAs */
+      #hero-3d-interactive-container .ms-cta-group {
+        display: flex;
+        flex-direction: row;
+        gap: 16px;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        max-width: 580px;
+      }
+
+      #hero-3d-interactive-container .ms-btn {
+        flex: 1;
+        min-width: 190px;
+        padding: 15px 24px;
+        border-radius: 14px;
+        font-size: 0.98rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        cursor: pointer;
+        transition: all 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+        border: none;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+        text-align: center;
+      }
+
+      #hero-3d-interactive-container .ms-btn-primary {
+        background: linear-gradient(135deg, #a31d2e 0%, #6b1420 100%);
+        color: #ffffff;
+        border: 1px solid rgba(245, 158, 11, 0.45);
+      }
+
+      #hero-3d-interactive-container .ms-btn-primary:hover {
+        background: linear-gradient(135deg, #be263b 0%, #7d1726 100%);
+        transform: translateY(-2px);
+        box-shadow: 0 12px 30px rgba(163, 29, 46, 0.5), 0 0 20px rgba(245, 158, 11, 0.35);
+      }
+
+      #hero-3d-interactive-container .ms-btn-secondary {
+        background: rgba(23, 7, 9, 0.75);
+        color: #fde68a;
+        border: 1px solid rgba(245, 158, 11, 0.45);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+      }
+
+      #hero-3d-interactive-container .ms-btn-secondary:hover {
+        background: rgba(45, 12, 17, 0.9);
+        border-color: #f59e0b;
+        transform: translateY(-2px);
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55), 0 0 16px rgba(245, 158, 11, 0.25);
+      }
+
+      #hero-3d-interactive-container .ms-btn-icon {
+        width: 18px;
+        height: 18px;
+        transition: transform 0.2s ease;
+      }
+
+      #hero-3d-interactive-container .ms-btn:hover .ms-btn-icon {
+        transform: translateX(3px);
+      }
+
+      /* Trust Signals Strip */
+      #hero-3d-interactive-container .ms-trust-badges {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 18px 24px;
+        padding-top: 6px;
+        font-size: 0.8rem;
+        color: #d1c4c4;
+      }
+
+      #hero-3d-interactive-container .ms-trust-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        letter-spacing: 0.02em;
+      }
+
+      #hero-3d-interactive-container .ms-trust-icon {
+        width: 16px;
+        height: 16px;
+        color: #f59e0b;
+        flex-shrink: 0;
+      }
+
+      #hero-3d-interactive-container .ms-trust-divider {
+        color: rgba(245, 158, 11, 0.3);
+      }
+
+      /* Keyframe Animations */
+      @keyframes msGlowPulse {
+        0% { transform: scale(0.95); opacity: 0.75; }
+        100% { transform: scale(1.08); opacity: 0.95; }
+      }
+
+      @keyframes msDotBlink {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.4; transform: scale(0.85); }
+      }
+
+      @keyframes msFloatLeaf {
+        0% { transform: translateY(0) rotate(-25deg); }
+        100% { transform: translateY(-16px) rotate(-15deg); }
+      }
+
+      /* ========================================================================= */
+      /* MOBILE AND RESPONSIVE ALIGNMENT FIXES */
+      /* ========================================================================= */
+      @media (max-width: 768px) {
+        #hero-3d-interactive-container {
+          /* Flexbox centering enforced on mobile */
+          display: flex !important;
+          flex-direction: column !important;
+          align-items: center !important;
+          justify-content: center !important;
+          
+          /* Strict Center Perspective Origin to prevent shifting off-axis */
+          perspective: 1600px !important;
+          perspective-origin: center center !important;
+          -webkit-perspective-origin: 50% 50% !important;
+          
+          padding: 60px 16px 40px;
+          min-height: auto;
+          height: auto;
+          overflow: hidden;
+        }
+
+        #hero-3d-interactive-container .ms-hero-viewport {
+          perspective: 1600px !important;
+          perspective-origin: center center !important;
+          -webkit-perspective-origin: 50% 50% !important;
+          min-height: auto;
+          padding: 0;
+          width: 100%;
+          display: flex !important;
+          flex-direction: column !important;
+          align-items: center !important;
+          justify-content: center !important;
+        }
+
+        #hero-3d-interactive-container .ms-stage-3d {
+          position: relative;
+          top: auto;
+          left: auto;
+          transform: translate3d(0, 0, 0) !important;
+          transform-origin: center center !important;
+          width: 100%;
+          max-width: 340px;
+          height: 380px;
+          margin: 18px auto 22px auto;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        #hero-3d-interactive-container .ms-layer-sunset-halo {
+          transform: translateZ(-30px) scale(1) !important;
+        }
+
+        #hero-3d-interactive-container .ms-sunset-circle {
+          width: 300px;
+          height: 300px;
+        }
+
+        #hero-3d-interactive-container .ms-layer-autumn-heart {
+          transform: translateZ(-10px) scale(1) !important;
+        }
+
+        #hero-3d-interactive-container .ms-autumn-canopy-img {
+          max-width: 330px;
+          height: 350px;
+        }
+
+        #hero-3d-interactive-container .ms-layer-couple {
+          transform: translateZ(20px) scale(1) !important;
+        }
+
+        #hero-3d-interactive-container .ms-couple-card {
+          width: 270px;
+          height: 330px;
+          border-radius: 140px 140px 24px 24px;
+        }
+
+        #hero-3d-interactive-container .ms-layer-foreground {
+          transform: translateZ(35px) scale(1) !important;
+        }
+
+        #hero-3d-interactive-container .ms-hero-visual-spacer {
+          display: none;
+        }
+
+        #hero-3d-interactive-container .ms-hero-content {
+          gap: 16px;
+          width: 100%;
+        }
+
+        #hero-3d-interactive-container .ms-cta-group {
+          flex-direction: column;
+          width: 100%;
+          gap: 12px;
+        }
+
+        #hero-3d-interactive-container .ms-btn {
+          width: 100%;
+          min-width: 0;
+          padding: 14px 20px;
+        }
+
+        #hero-3d-interactive-container .ms-trust-badges {
+          gap: 10px 16px;
+        }
+      }
+
+      /* Reduced motion support */
+      @media (prefers-reduced-motion: reduce) {
+        #hero-3d-interactive-container .ms-stage-3d {
+          transform: none !important;
+          transition: none !important;
+        }
+        #hero-3d-interactive-container .ms-sunset-circle,
+        #hero-3d-interactive-container .ms-floating-leaf,
+        #hero-3d-interactive-container .ms-kicker-dot {
+          animation: none !important;
+        }
+      }
+    </style>
+
+    <!-- Ambient Glow & Atmosphere -->
+    <div class="ms-hero-ambient-glow" aria-hidden="true"></div>
+    <div class="ms-hero-vignette" aria-hidden="true"></div>
+
+    <!-- HTML5 Floating Embers/Bokeh Canvas -->
+    <canvas class="ms-hero-particles-canvas" id="msHeroCanvas" aria-hidden="true"></canvas>
+
+    <!-- Main 3D Viewport with Flex Centering & Center Perspective Origin -->
+    <div class="ms-hero-viewport" id="msHeroViewport">
+      
+      <!-- Upper Content: Brand, Kicker, Title, Subtitle -->
+      <div class="ms-hero-content">
+        <div class="ms-hero-kicker">
+          <span class="ms-kicker-dot"></span>
+          <span>MySoulmates · mysoulmates.com.ng</span>
+        </div>
+
+        <h1 class="ms-hero-title">
+          Where <span class="ms-hero-title-em">Intentional Love</span> Begins
+        </h1>
+
+        <p class="ms-hero-subtitle">
+          Connecting verified, marriage-minded singles in Nigeria and the diaspora through private, human-curated introductions.
+        </p>
+      </div>
+
+      <!-- Centered Interactive 3D Multi-Layer Stage -->
+      <div class="ms-stage-3d" id="msStage3d" aria-label="Black couple embracing at sunset framed by autumn heart foliage">
+        
+        <!-- Depth Layer 1: Background Sunset Halo -->
+        <div class="ms-layer ms-layer-sunset-halo" aria-hidden="true">
+          <div class="ms-sunset-circle"></div>
+        </div>
+
+        <!-- Depth Layer 2: Deep-Red Autumn Foliage Heart Canopy -->
+        <div class="ms-layer ms-layer-autumn-heart" aria-hidden="true">
+          <img 
+            class="ms-autumn-canopy-img" 
+            src="/assets/images/red_autumn_canopy_1793836712681.jpg" 
+            alt="Heart shaped autumn foliage canopy"
+            onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80';"
+          />
+        </div>
+
+        <!-- Depth Layer 3: Photorealistic Human Black Couple in Embrace -->
+        <div class="ms-layer ms-layer-couple">
+          <div class="ms-couple-card">
+            <img 
+              class="ms-couple-img" 
+              src="/assets/images/couple_sunset_hero_1793836698050.jpg" 
+              alt="Black couple in wedding attire looking tenderly at each other at sunset"
+              loading="eager"
+              onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80';"
+            />
+          </div>
+        </div>
+
+        <!-- Depth Layer 4: Foreground Floating Autumn Elements -->
+        <div class="ms-layer ms-layer-foreground" aria-hidden="true">
+          <svg class="ms-floating-leaf ms-leaf-1" viewBox="0 0 24 24">
+            <path d="M17 8C8 10 5.9 16.17 3.82 21.34L5.71 22l1-2.3A4.49 4.49 0 0 0 8 20C19 20 22 3 22 3c-1 2-8 2.52-11 4 4 1 6 2 6 2Z"/>
+          </svg>
+          <svg class="ms-floating-leaf ms-leaf-2" viewBox="0 0 24 24">
+            <path d="M17 8C8 10 5.9 16.17 3.82 21.34L5.71 22l1-2.3A4.49 4.49 0 0 0 8 20C19 20 22 3 22 3c-1 2-8 2.52-11 4 4 1 6 2 6 2Z"/>
+          </svg>
+        </div>
+
+      </div>
+
+      <!-- Desktop Spacer so content flows naturally around the 3D couple -->
+      <div class="ms-hero-visual-spacer" aria-hidden="true"></div>
+
+      <!-- Lower Content: CTAs & Trust Badges -->
+      <div class="ms-hero-content">
+        <div class="ms-cta-group">
+          <a href="/quiz?seeking=husband" class="ms-btn ms-btn-primary">
+            <span>Connect with My Husband</span>
+            <svg class="ms-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+          </a>
+
+          <a href="/quiz?seeking=wife" class="ms-btn ms-btn-secondary">
+            <span>Connect with My Wife</span>
+            <svg class="ms-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+          </a>
+        </div>
+
+        <div class="ms-trust-badges">
+          <span class="ms-trust-item">
+            <svg class="ms-trust-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+            100% Confidential
+          </span>
+          <span class="ms-trust-divider">·</span>
+          <span class="ms-trust-item">
+            <svg class="ms-trust-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            Zero Public Browsing
+          </span>
+          <span class="ms-trust-divider">·</span>
+          <span class="ms-trust-item">
+            <svg class="ms-trust-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+              <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+            Human Curated Matches
+          </span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Interactive Script with Rock-Solid Mobile Centering -->
+    <script>
+      (function() {
+        const container = document.getElementById('hero-3d-interactive-container');
+        const stage = document.getElementById('msStage3d');
+        const canvas = document.getElementById('msHeroCanvas');
+        if (!container || !stage || !canvas) return;
+
+        // Detect touch/mobile environment to prevent off-center drift
+        const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || window.innerWidth <= 768;
+
+        /* =========================================================================
+           1. 3D Tilt Physics (Desktop: Interactive mouse parallax; Mobile: Centered)
+           ========================================================================= */
+        let targetX = 0;
+        let targetY = 0;
+        let currentX = 0;
+        let currentY = 0;
+        let isMoving = false;
+        let animId = null;
+
+        const maxRotateDesktop = 12; // degrees
+
+        function onMouseMove(e) {
+          if (isTouch || window.innerWidth <= 768) return;
+          const rect = container.getBoundingClientRect();
+          const centerX = rect.left + rect.width / 2;
+          const centerY = rect.top + rect.height / 2;
+
+          const normX = (e.clientX - centerX) / (rect.width / 2);
+          const normY = (e.clientY - centerY) / (rect.height / 2);
+
+          // Inverted Y so looking up tilts back
+          targetY = Math.max(-1, Math.min(1, normX)) * maxRotateDesktop;
+          targetX = -Math.max(-1, Math.min(1, normY)) * maxRotateDesktop;
+
+          if (!isMoving) {
+            isMoving = true;
+            render3D();
+          }
+        }
+
+        function onMouseLeave() {
+          targetX = 0;
+          targetY = 0;
+        }
+
+        function render3D() {
+          if (isTouch || window.innerWidth <= 768) {
+            // Keep strictly dead-center on mobile
+            stage.style.transform = 'translate3d(0, 0, 0) rotateX(0deg) rotateY(0deg)';
+            isMoving = false;
+            return;
+          }
+
+          // Smooth spring damping interpolation
+          currentX += (targetX - currentX) * 0.08;
+          currentY += (targetY - currentY) * 0.08;
+
+          stage.style.transform = `translate3d(-50%, -50%, 0) rotateX(${currentX.toFixed(2)}deg) rotateY(${currentY.toFixed(2)}deg)`;
+
+          if (Math.abs(targetX - currentX) > 0.01 || Math.abs(targetY - currentY) > 0.01) {
+            animId = requestAnimationFrame(render3D);
+          } else {
+            isMoving = false;
+          }
+        }
+
+        container.addEventListener('mousemove', onMouseMove, { passive: true });
+        container.addEventListener('mouseleave', onMouseLeave, { passive: true });
+
+        window.addEventListener('resize', () => {
+          if (window.innerWidth <= 768) {
+            stage.style.transform = 'translate3d(0, 0, 0) rotateX(0deg) rotateY(0deg)';
+          }
+        }, { passive: true });
+
+        /* =========================================================================
+           2. Ambient Golden Embers / Bokeh Particle Canvas
+           ========================================================================= */
+        const ctx = canvas.getContext('2d');
+        let width = 0;
+        let height = 0;
+        let particles = [];
+        const particleCount = window.innerWidth <= 768 ? 22 : 45;
+
+        function resizeCanvas() {
+          const rect = container.getBoundingClientRect();
+          width = canvas.width = rect.width;
+          height = canvas.height = rect.height;
+        }
+
+        function createParticle() {
+          return {
+            x: Math.random() * width,
+            y: Math.random() * height,
+            radius: Math.random() * 2.5 + 0.8,
+            speedY: -(Math.random() * 0.45 + 0.15),
+            speedX: (Math.random() - 0.5) * 0.25,
+            opacity: Math.random() * 0.6 + 0.2,
+            fadeSpeed: Math.random() * 0.006 + 0.002,
+            fadingIn: Math.random() > 0.5,
+            colorHue: Math.random() > 0.35 ? 38 : 355 // Amber gold or romantic crimson
+          };
+        }
+
+        function initParticles() {
+          resizeCanvas();
+          particles = [];
+          for (let i = 0; i < particleCount; i++) {
+            particles.push(createParticle());
+          }
+        }
+
+        function updateAndDrawParticles() {
+          ctx.clearRect(0, 0, width, height);
+
+          for (let i = 0; i < particles.length; i++) {
+            const p = particles[i];
+            
+            p.y += p.speedY;
+            p.x += p.speedX;
+
+            if (p.fadingIn) {
+              p.opacity += p.fadeSpeed;
+              if (p.opacity >= 0.8) p.fadingIn = false;
+            } else {
+              p.opacity -= p.fadeSpeed;
+              if (p.opacity <= 0.05) p.fadingIn = true;
+            }
+
+            // Wrap around top or edges
+            if (p.y < -10) {
+              p.y = height + 10;
+              p.x = Math.random() * width;
+            }
+            if (p.x < -10) p.x = width + 10;
+            if (p.x > width + 10) p.x = -10;
+
+            // Draw glowing particle
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+            ctx.fillStyle = `hsla(${p.colorHue}, 90%, 65%, ${p.opacity.toFixed(2)})`;
+            ctx.shadowBlur = p.radius * 4;
+            ctx.shadowColor = p.colorHue === 38 ? 'rgba(245, 158, 11, 0.7)' : 'rgba(225, 29, 72, 0.7)';
+            ctx.fill();
+            ctx.shadowBlur = 0;
+          }
+
+          requestAnimationFrame(updateAndDrawParticles);
+        }
+
+        window.addEventListener('resize', resizeCanvas, { passive: true });
+        initParticles();
+        requestAnimationFrame(updateAndDrawParticles);
+
+      })();
+    </script>
+  </div>
+
+</body>
+</html>
