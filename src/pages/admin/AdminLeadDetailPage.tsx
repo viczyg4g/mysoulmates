@@ -77,7 +77,7 @@ export const AdminLeadDetailPage: React.FC = () => {
     setDeleteError(null);
     setIsDeletePreviewLoading(true);
 
-    const res = await getDeletePreview(id);
+    const res = await getDeletePreview({ lead_id: id });
     if (res.error) {
       setDeleteError(res.error);
     } else if (res.data) {
@@ -291,32 +291,32 @@ export const AdminLeadDetailPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="bg-white rounded-2xl p-12 border border-stone-200 shadow-sm text-center space-y-4">
-        <div className="w-8 h-8 border-3 border-rose-900 border-t-transparent rounded-full animate-spin mx-auto" />
-        <p className="text-xs text-stone-500 font-medium">Loading lead details and history…</p>
+      <div className="bg-raised rounded-lg p-12 border border-hairline shadow-raise text-center space-y-4">
+        <div className="w-8 h-8 border-3 border-brand border-t-transparent rounded-full animate-spin mx-auto" />
+        <p className="text-xs text-sunken0 font-medium">Loading lead details and history…</p>
       </div>
     );
   }
 
   if (error || !leadData) {
     return (
-      <div className="bg-white rounded-2xl p-8 border border-rose-200 shadow-sm text-center space-y-4 max-w-lg mx-auto">
-        <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-800 mx-auto flex items-center justify-center">
+      <div className="bg-raised rounded-lg p-8 border border-brand-line shadow-raise text-center space-y-4 max-w-lg mx-auto">
+        <div className="w-12 h-12 rounded-full bg-brand-soft text-brand mx-auto flex items-center justify-center">
           <AlertCircle className="w-6 h-6" />
         </div>
-        <h3 className="font-serif text-lg font-bold text-stone-900">Lead Record Unavailable</h3>
-        <p className="text-xs sm:text-sm text-stone-600">{error || 'Lead not found.'}</p>
+        <h3 className="font-serif text-lg font-bold text-ink">Lead Record Unavailable</h3>
+        <p className="text-xs sm:text-sm text-ink-muted">{error || 'Lead not found.'}</p>
         <div className="flex items-center justify-center gap-3 pt-2">
           <Link
             to="/admin/leads"
-            className="px-4 py-2 rounded-xl border border-stone-200 text-stone-700 text-xs font-semibold hover:bg-stone-50"
+            className="px-4 py-2 rounded-md border border-hairline text-ink-soft text-xs font-semibold hover:bg-sunken"
           >
             Back to Leads
           </Link>
           <button
             type="button"
             onClick={fetchLead}
-            className="px-4 py-2 rounded-xl bg-stone-900 text-white text-xs font-semibold hover:bg-stone-950"
+            className="px-4 py-2 rounded-md bg-ink text-white text-xs font-semibold hover:bg-ink"
           >
             Retry
           </button>
@@ -335,7 +335,7 @@ export const AdminLeadDetailPage: React.FC = () => {
       <div className="flex items-center justify-between gap-4">
         <Link
           to="/admin/leads"
-          className="inline-flex items-center gap-2 text-xs font-semibold text-stone-600 hover:text-stone-950 transition-colors"
+          className="inline-flex items-center gap-2 text-xs font-semibold text-ink-muted hover:text-ink transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to All Leads</span>
@@ -346,7 +346,7 @@ export const AdminLeadDetailPage: React.FC = () => {
             type="button"
             onClick={fetchLead}
             disabled={isLoading}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 text-xs font-semibold text-stone-700 hover:bg-white bg-stone-50 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-hairline text-xs font-semibold text-ink-soft hover:bg-raised bg-sunken transition-colors cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Refresh</span>
@@ -356,11 +356,11 @@ export const AdminLeadDetailPage: React.FC = () => {
 
       {/* WARNING NOTICES */}
       {isNotInterested && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-center gap-3">
-          <AlertCircle className="w-5 h-5 text-rose-700 shrink-0" />
+        <div className="p-4 rounded-lg bg-brand-soft border border-brand-line text-brand text-xs flex items-center gap-3">
+          <AlertCircle className="w-5 h-5 text-brand shrink-0" />
           <div>
             <p className="font-bold">Marked Not Interested</p>
-            <p className="text-[11px] text-rose-800 mt-0.5">
+            <p className="text-[11px] text-brand mt-0.5">
               Do not contact again. Outreach via WhatsApp is disabled.
             </p>
           </div>
@@ -368,11 +368,11 @@ export const AdminLeadDetailPage: React.FC = () => {
       )}
 
       {followup.contact_count >= 3 && !isNotInterested && (
-        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-3">
-          <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0" />
+        <div className="p-4 rounded-lg bg-gold-soft border border-gold-line text-gold text-xs flex items-center gap-3">
+          <AlertTriangle className="w-5 h-5 text-gold shrink-0" />
           <div>
             <p className="font-bold">Contacted {followup.contact_count} times</p>
-            <p className="text-[11px] text-amber-800 mt-0.5">
+            <p className="text-[11px] text-gold mt-0.5">
               Lead has been contacted 3 or more times. Consider stopping outreach to respect their privacy.
             </p>
           </div>
@@ -384,36 +384,36 @@ export const AdminLeadDetailPage: React.FC = () => {
         {/* LEFT COLUMN (2 Cols): Contact, Quiz, Payments, Campaign */}
         <div className="lg:col-span-2 space-y-6">
           {/* Card 1: Contact & Status Block */}
-          <div className="bg-white rounded-2xl p-6 border border-stone-200 shadow-sm space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-stone-100 pb-4">
+          <div className="bg-raised rounded-lg p-6 border border-hairline shadow-raise space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-sunken pb-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-rose-900 font-mono">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-brand font-mono">
                     Lead Profile
                   </span>
                   <span
                     className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
                       lead.status === 'lead'
-                        ? 'bg-stone-100 text-stone-700'
+                        ? 'bg-sunken text-ink-soft'
                         : lead.status === 'paid'
-                        ? 'bg-amber-100 text-amber-800'
-                        : 'bg-emerald-100 text-emerald-800'
+                        ? 'bg-gold-soft text-gold'
+                        : 'bg-trust-soft text-trust'
                     }`}
                   >
                     Funnel: {lead.status}
                   </span>
                 </div>
-                <h1 className="font-serif text-2xl font-bold text-stone-950 mt-1">
+                <h1 className="font-serif text-2xl font-bold text-ink mt-1">
                   {lead.full_name}
                 </h1>
-                <p className="text-xs text-stone-500">
-                  Seeking <span className="font-semibold text-stone-700 capitalize">{lead.seeking_gender}</span> · Registered {formatLagosDateTime(lead.created_at)}
+                <p className="text-xs text-sunken0">
+                  Seeking <span className="font-semibold text-ink-soft capitalize">{lead.seeking_gender}</span> · Registered {formatLagosDateTime(lead.created_at)}
                 </p>
               </div>
 
               {profile_submitted && (
-                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
-                  <FileCheck2 className="w-4 h-4 text-emerald-600" />
+                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-trust-soft border border-trust-soft text-trust text-xs font-semibold">
+                  <FileCheck2 className="w-4 h-4 text-trust" />
                   <span>Profile Submitted</span>
                 </div>
               )}
@@ -422,32 +422,32 @@ export const AdminLeadDetailPage: React.FC = () => {
             {/* Direct Contact Info */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               {/* WhatsApp */}
-              <div className="p-3.5 rounded-xl bg-stone-50 border border-stone-100 flex items-center justify-between">
+              <div className="p-3.5 rounded-md bg-sunken border border-sunken flex items-center justify-between">
                 <div>
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 block">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-sunken0 block">
                     WhatsApp Number
                   </span>
-                  <span className="font-mono text-sm font-bold text-stone-900">
+                  <span className="font-mono text-sm font-bold text-ink">
                     +{lead.whatsapp}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={handleCopyPhone}
-                  className="p-2 rounded-lg bg-white border border-stone-200 hover:bg-stone-100 text-stone-600 text-xs cursor-pointer"
+                  className="p-2 rounded-md bg-raised border border-hairline hover:bg-sunken text-ink-muted text-xs cursor-pointer"
                   title="Copy WhatsApp Number"
                 >
-                  {copiedPhone ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+                  {copiedPhone ? <Check className="w-4 h-4 text-trust" /> : <Copy className="w-4 h-4" />}
                 </button>
               </div>
 
               {/* Email */}
-              <div className="p-3.5 rounded-xl bg-stone-50 border border-stone-100 flex items-center justify-between">
+              <div className="p-3.5 rounded-md bg-sunken border border-sunken flex items-center justify-between">
                 <div>
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 block">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-sunken0 block">
                     Email Address
                   </span>
-                  <span className="font-mono text-sm text-stone-900 truncate max-w-[200px] block">
+                  <span className="font-mono text-sm text-ink truncate max-w-[200px] block">
                     {lead.email || '—'}
                   </span>
                 </div>
@@ -455,10 +455,10 @@ export const AdminLeadDetailPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleCopyEmail}
-                    className="p-2 rounded-lg bg-white border border-stone-200 hover:bg-stone-100 text-stone-600 text-xs cursor-pointer"
+                    className="p-2 rounded-md bg-raised border border-hairline hover:bg-sunken text-ink-muted text-xs cursor-pointer"
                     title="Copy Email"
                   >
-                    {copiedEmail ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+                    {copiedEmail ? <Check className="w-4 h-4 text-trust" /> : <Copy className="w-4 h-4" />}
                   </button>
                 )}
               </div>
@@ -466,79 +466,79 @@ export const AdminLeadDetailPage: React.FC = () => {
           </div>
 
           {/* Card 2: Quiz Responses with readable labels */}
-          <div className="bg-white rounded-2xl p-6 border border-stone-200 shadow-sm space-y-4">
-            <div className="border-b border-stone-100 pb-3 flex items-center justify-between">
-              <h2 className="font-serif text-lg font-bold text-stone-900">
+          <div className="bg-raised rounded-lg p-6 border border-hairline shadow-raise space-y-4">
+            <div className="border-b border-sunken pb-3 flex items-center justify-between">
+              <h2 className="font-serif text-lg font-bold text-ink">
                 Readiness Quiz Responses
               </h2>
-              <span className="text-xs text-stone-400 font-mono">Self-reported</span>
+              <span className="text-xs text-ink-faint font-mono">Self-reported</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-              <div className="p-3 rounded-xl bg-stone-50/70 border border-stone-100 space-y-1">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">
+              <div className="p-3 rounded-md bg-sunken/70 border border-sunken space-y-1">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-faint">
                   Marriage Timeline
                 </span>
-                <p className="font-medium text-stone-900">
+                <p className="font-medium text-ink">
                   {lead.quiz_answers?.timeline || 'Not specified'}
                 </p>
               </div>
 
-              <div className="p-3 rounded-xl bg-stone-50/70 border border-stone-100 space-y-1">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">
+              <div className="p-3 rounded-md bg-sunken/70 border border-sunken space-y-1">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-faint">
                   Current Readiness
                 </span>
-                <p className="font-medium text-stone-900">
+                <p className="font-medium text-ink">
                   {lead.quiz_answers?.readiness || 'Not specified'}
                 </p>
               </div>
 
-              <div className="p-3 rounded-xl bg-stone-50/70 border border-stone-100 space-y-1">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">
+              <div className="p-3 rounded-md bg-sunken/70 border border-sunken space-y-1">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-faint">
                   Age Range
                 </span>
-                <p className="font-medium text-stone-900">
+                <p className="font-medium text-ink">
                   {lead.quiz_answers?.age_range || 'Not specified'}
                 </p>
               </div>
 
-              <div className="p-3 rounded-xl bg-stone-50/70 border border-stone-100 space-y-1">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">
+              <div className="p-3 rounded-md bg-sunken/70 border border-sunken space-y-1">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-faint">
                   Marital Status
                 </span>
-                <p className="font-medium text-stone-900">
+                <p className="font-medium text-ink">
                   {lead.quiz_answers?.marital_status || 'Not specified'}
                 </p>
               </div>
 
-              <div className="sm:col-span-2 p-3 rounded-xl bg-stone-50/70 border border-stone-100 space-y-1">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">
+              <div className="sm:col-span-2 p-3 rounded-md bg-sunken/70 border border-sunken space-y-1">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-faint">
                   Hardest Part of Matchmaking
                 </span>
-                <p className="font-medium text-stone-900">
+                <p className="font-medium text-ink">
                   {lead.quiz_answers?.hardest || 'Not specified'}
                 </p>
               </div>
 
-              <div className="sm:col-span-2 p-3 rounded-xl bg-stone-50/70 border border-stone-100 space-y-1">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">
+              <div className="sm:col-span-2 p-3 rounded-md bg-sunken/70 border border-sunken space-y-1">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-faint">
                   What They Have Tried
                 </span>
-                <p className="font-medium text-stone-900">
+                <p className="font-medium text-ink">
                   {lead.quiz_answers?.tried || 'Not specified'}
                 </p>
               </div>
 
               {lead.quiz_answers?.partner_priorities && Array.isArray(lead.quiz_answers.partner_priorities) && (
-                <div className="sm:col-span-2 p-3 rounded-xl bg-stone-50/70 border border-stone-100 space-y-1.5">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">
+                <div className="sm:col-span-2 p-3 rounded-md bg-sunken/70 border border-sunken space-y-1.5">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-faint">
                     Partner Priorities
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {lead.quiz_answers.partner_priorities.map((item: string, i: number) => (
                       <span
                         key={i}
-                        className="px-2 py-0.5 rounded-lg bg-white border border-stone-200 text-stone-700 text-xs font-medium"
+                        className="px-2 py-0.5 rounded-md bg-raised border border-hairline text-ink-soft text-xs font-medium"
                       >
                         {item}
                       </span>
@@ -550,18 +550,18 @@ export const AdminLeadDetailPage: React.FC = () => {
           </div>
 
           {/* Card 3: Payments & Orders */}
-          <div className="bg-white rounded-2xl p-6 border border-stone-200 shadow-sm space-y-4">
-            <div className="border-b border-stone-100 pb-3 flex items-center justify-between">
-              <h2 className="font-serif text-lg font-bold text-stone-900">
+          <div className="bg-raised rounded-lg p-6 border border-hairline shadow-raise space-y-4">
+            <div className="border-b border-sunken pb-3 flex items-center justify-between">
+              <h2 className="font-serif text-lg font-bold text-ink">
                 Payment History
               </h2>
-              <span className="text-xs text-stone-400 font-mono">
+              <span className="text-xs text-ink-faint font-mono">
                 {payments.length} record{payments.length === 1 ? '' : 's'}
               </span>
             </div>
 
             {payments.length === 0 ? (
-              <p className="text-xs text-stone-500 italic">
+              <p className="text-xs text-sunken0 italic">
                 No payment transactions recorded for this lead yet.
               </p>
             ) : (
@@ -569,23 +569,23 @@ export const AdminLeadDetailPage: React.FC = () => {
                 {payments.map((p, idx) => (
                   <div
                     key={idx}
-                    className="p-3 rounded-xl bg-stone-50 border border-stone-100 flex items-center justify-between"
+                    className="p-3 rounded-md bg-sunken border border-sunken flex items-center justify-between"
                   >
                     <div>
-                      <p className="font-bold text-stone-900">{p.plan_name}</p>
-                      <p className="text-[11px] text-stone-500">
+                      <p className="font-bold text-ink">{p.plan_name}</p>
+                      <p className="text-[11px] text-sunken0">
                         Paid: {formatLagosDateTime(p.paid_at)}
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="font-serif font-bold text-stone-900">
+                      <p className="font-serif font-bold text-ink">
                         {formatNaira(p.amount_ngn)}
                       </p>
                       <span
                         className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full ${
                           p.status === 'paid'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-amber-100 text-amber-800'
+                            ? 'bg-trust-soft text-trust'
+                            : 'bg-gold-soft text-gold'
                         }`}
                       >
                         {p.status}
@@ -598,30 +598,30 @@ export const AdminLeadDetailPage: React.FC = () => {
           </div>
 
           {/* Card 4: Campaign & Attribution */}
-          <div className="bg-white rounded-2xl p-6 border border-stone-200 shadow-sm space-y-3">
-            <div className="border-b border-stone-100 pb-3 flex items-center justify-between">
-              <h2 className="font-serif text-lg font-bold text-stone-900">
+          <div className="bg-raised rounded-lg p-6 border border-hairline shadow-raise space-y-3">
+            <div className="border-b border-sunken pb-3 flex items-center justify-between">
+              <h2 className="font-serif text-lg font-bold text-ink">
                 Marketing Attribution (UTM)
               </h2>
-              <Tag className="w-4 h-4 text-stone-400" />
+              <Tag className="w-4 h-4 text-ink-faint" />
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-              <div className="p-2.5 rounded-xl bg-stone-50 border border-stone-100">
-                <span className="text-[10px] text-stone-400 uppercase font-semibold block">Source</span>
-                <span className="font-mono text-stone-800 font-semibold">{lead.utm?.utm_source || 'direct'}</span>
+              <div className="p-2.5 rounded-md bg-sunken border border-sunken">
+                <span className="text-[10px] text-ink-faint uppercase font-semibold block">Source</span>
+                <span className="font-mono text-ink-soft font-semibold">{lead.utm?.utm_source || 'direct'}</span>
               </div>
-              <div className="p-2.5 rounded-xl bg-stone-50 border border-stone-100">
-                <span className="text-[10px] text-stone-400 uppercase font-semibold block">Medium</span>
-                <span className="font-mono text-stone-800">{lead.utm?.utm_medium || '(none)'}</span>
+              <div className="p-2.5 rounded-md bg-sunken border border-sunken">
+                <span className="text-[10px] text-ink-faint uppercase font-semibold block">Medium</span>
+                <span className="font-mono text-ink-soft">{lead.utm?.utm_medium || '(none)'}</span>
               </div>
-              <div className="p-2.5 rounded-xl bg-stone-50 border border-stone-100">
-                <span className="text-[10px] text-stone-400 uppercase font-semibold block">Campaign</span>
-                <span className="font-mono text-stone-800">{lead.utm?.utm_campaign || '(none)'}</span>
+              <div className="p-2.5 rounded-md bg-sunken border border-sunken">
+                <span className="text-[10px] text-ink-faint uppercase font-semibold block">Campaign</span>
+                <span className="font-mono text-ink-soft">{lead.utm?.utm_campaign || '(none)'}</span>
               </div>
-              <div className="p-2.5 rounded-xl bg-stone-50 border border-stone-100">
-                <span className="text-[10px] text-stone-400 uppercase font-semibold block">Content</span>
-                <span className="font-mono text-stone-800">{lead.utm?.utm_content || '(none)'}</span>
+              <div className="p-2.5 rounded-md bg-sunken border border-sunken">
+                <span className="text-[10px] text-ink-faint uppercase font-semibold block">Content</span>
+                <span className="font-mono text-ink-soft">{lead.utm?.utm_content || '(none)'}</span>
               </div>
             </div>
           </div>
@@ -630,31 +630,31 @@ export const AdminLeadDetailPage: React.FC = () => {
         {/* RIGHT COLUMN (1 Col): Follow-up controls & Message Composer */}
         <div className="space-y-6">
           {/* Box 1: Follow-up Status & Notes */}
-          <div className="bg-white rounded-2xl p-6 border border-stone-200 shadow-sm space-y-4">
-            <div className="border-b border-stone-100 pb-3 flex items-center justify-between">
-              <h2 className="font-serif text-lg font-bold text-stone-900">
+          <div className="bg-raised rounded-lg p-6 border border-hairline shadow-raise space-y-4">
+            <div className="border-b border-sunken pb-3 flex items-center justify-between">
+              <h2 className="font-serif text-lg font-bold text-ink">
                 Follow-up Status
               </h2>
-              <span className="text-xs font-mono text-stone-500">
+              <span className="text-xs font-mono text-sunken0">
                 Contacted: {followup.contact_count}×
               </span>
             </div>
 
             {followupSaveMessage && (
-              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs">
+              <div className="p-3 rounded-md bg-trust-soft border border-trust-soft text-trust text-xs">
                 {followupSaveMessage}
               </div>
             )}
 
             <form onSubmit={handleSaveFollowup} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider">
+                <label className="block text-xs font-semibold text-ink-soft uppercase tracking-wider">
                   Current Status
                 </label>
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as FollowupStatus)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-stone-200 text-xs font-semibold text-stone-800 bg-stone-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-900 cursor-pointer"
+                  className="w-full px-3 py-2.5 rounded-md border border-hairline text-xs font-semibold text-ink-soft bg-sunken focus:bg-raised focus:outline-none focus:ring-2 focus:ring-brand cursor-pointer"
                 >
                   <option value="new">New (Uncontacted)</option>
                   <option value="contacted">Contacted</option>
@@ -666,10 +666,10 @@ export const AdminLeadDetailPage: React.FC = () => {
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider">
+                  <label className="block text-xs font-semibold text-ink-soft uppercase tracking-wider">
                     Follow-up Notes
                   </label>
-                  <span className="text-[10px] font-mono text-stone-400">
+                  <span className="text-[10px] font-mono text-ink-faint">
                     {notes.length}/1000
                   </span>
                 </div>
@@ -679,14 +679,14 @@ export const AdminLeadDetailPage: React.FC = () => {
                   rows={4}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Private internal notes regarding customer feedback, preferred contact hours, or objections..."
-                  className="w-full p-3 rounded-xl border border-stone-200 text-xs text-stone-800 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-900 resize-none"
+                  className="w-full p-3 rounded-md border border-hairline text-xs text-ink-soft bg-sunken/50 focus:bg-raised focus:outline-none focus:ring-2 focus:ring-brand resize-none"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isSavingFollowup}
-                className="w-full py-2.5 px-4 rounded-xl bg-stone-900 hover:bg-stone-950 text-white font-semibold text-xs transition-colors cursor-pointer disabled:opacity-50"
+                className="w-full py-2.5 px-4 rounded-md bg-ink hover:bg-ink text-white font-semibold text-xs transition-colors cursor-pointer disabled:opacity-50"
               >
                 {isSavingFollowup ? 'Saving Notes…' : 'Save Follow-up Notes'}
               </button>
@@ -694,32 +694,32 @@ export const AdminLeadDetailPage: React.FC = () => {
           </div>
 
           {/* Box 2: Honest WhatsApp Message Composer */}
-          <div className="bg-white rounded-2xl p-6 border border-stone-200 shadow-sm space-y-4">
-            <div className="border-b border-stone-100 pb-3">
+          <div className="bg-raised rounded-lg p-6 border border-hairline shadow-raise space-y-4">
+            <div className="border-b border-sunken pb-3">
               <div className="flex items-center gap-2">
-                <MessageCircle className="w-4 h-4 text-emerald-700" />
-                <h2 className="font-serif text-lg font-bold text-stone-900">
+                <MessageCircle className="w-4 h-4 text-trust" />
+                <h2 className="font-serif text-lg font-bold text-ink">
                   WhatsApp Composer
                 </h2>
               </div>
-              <p className="text-[11px] text-stone-500 mt-0.5">
+              <p className="text-[11px] text-sunken0 mt-0.5">
                 Honest, pressure-free templates with variable substitution.
               </p>
             </div>
 
             {/* Template Selector */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider">
+              <label className="block text-xs font-semibold text-ink-soft uppercase tracking-wider">
                 Select Template
               </label>
               <div className="grid grid-cols-3 gap-1.5">
                 <button
                   type="button"
                   onClick={() => handleTemplateChange('intro')}
-                  className={`py-2 px-1 text-center rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                  className={`py-2 px-1 text-center rounded-md text-xs font-semibold transition-all cursor-pointer ${
                     selectedTemplate === 'intro'
-                      ? 'bg-rose-900 text-white shadow-sm'
-                      : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200'
+                      ? 'bg-brand text-white shadow-raise'
+                      : 'bg-sunken hover:bg-sunken text-ink-soft border border-hairline'
                   }`}
                 >
                   Intro
@@ -727,10 +727,10 @@ export const AdminLeadDetailPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleTemplateChange('plans')}
-                  className={`py-2 px-1 text-center rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                  className={`py-2 px-1 text-center rounded-md text-xs font-semibold transition-all cursor-pointer ${
                     selectedTemplate === 'plans'
-                      ? 'bg-rose-900 text-white shadow-sm'
-                      : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200'
+                      ? 'bg-brand text-white shadow-raise'
+                      : 'bg-sunken hover:bg-sunken text-ink-soft border border-hairline'
                   }`}
                 >
                   Plans
@@ -738,10 +738,10 @@ export const AdminLeadDetailPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleTemplateChange('profile')}
-                  className={`py-2 px-1 text-center rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                  className={`py-2 px-1 text-center rounded-md text-xs font-semibold transition-all cursor-pointer ${
                     selectedTemplate === 'profile'
-                      ? 'bg-rose-900 text-white shadow-sm'
-                      : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200'
+                      ? 'bg-brand text-white shadow-raise'
+                      : 'bg-sunken hover:bg-sunken text-ink-soft border border-hairline'
                   }`}
                 >
                   Profile Form
@@ -751,11 +751,11 @@ export const AdminLeadDetailPage: React.FC = () => {
 
             {/* Special Action for Template C (Access Link Fetch) */}
             {selectedTemplate === 'profile' && (
-              <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
+              <div className="p-3 rounded-md bg-gold-soft/70 border border-gold-line space-y-2">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-amber-900">Confidential Form Link</span>
+                  <span className="font-semibold text-gold">Confidential Form Link</span>
                   {accessLink && (
-                    <span className="text-[10px] font-mono text-emerald-800 bg-emerald-100 px-1.5 py-0.5 rounded">
+                    <span className="text-[10px] font-mono text-trust bg-trust-soft px-1.5 py-0.5 rounded">
                       Linked
                     </span>
                   )}
@@ -766,25 +766,25 @@ export const AdminLeadDetailPage: React.FC = () => {
                     type="button"
                     onClick={handleFetchAccessLink}
                     disabled={isLoadingAccessLink}
-                    className="w-full py-2 px-3 rounded-lg bg-amber-900 hover:bg-amber-950 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                    className="w-full py-2 px-3 rounded-md bg-gold hover:bg-gold text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                   >
                     {isLoadingAccessLink ? (
                       <span>Fetching Secure Link…</span>
                     ) : (
                       <>
-                        <Lock className="w-3.5 h-3.5 text-amber-300" />
+                        <Lock className="w-3.5 h-3.5 text-gold-soft" />
                         <span>Get Form Link</span>
                       </>
                     )}
                   </button>
                 ) : (
-                  <div className="text-[11px] font-mono text-stone-700 bg-white p-2 rounded border border-amber-200 break-all">
+                  <div className="text-[11px] font-mono text-ink-soft bg-raised p-2 rounded border border-gold-line break-all">
                     {accessLink}
                   </div>
                 )}
 
                 {accessLinkError && (
-                  <p className="text-[11px] text-rose-700 font-medium">
+                  <p className="text-[11px] text-brand font-medium">
                     {accessLinkError}
                   </p>
                 )}
@@ -793,14 +793,14 @@ export const AdminLeadDetailPage: React.FC = () => {
 
             {/* Editable Message Textarea */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-stone-700 uppercase tracking-wider">
+              <label className="block text-xs font-semibold text-ink-soft uppercase tracking-wider">
                 Message Content
               </label>
               <textarea
                 value={messageText}
                 rows={5}
                 onChange={(e) => setMessageText(e.target.value)}
-                className="w-full p-3 rounded-xl border border-stone-200 text-xs text-stone-900 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-900"
+                className="w-full p-3 rounded-md border border-hairline text-xs text-ink bg-sunken/50 focus:bg-raised focus:outline-none focus:ring-2 focus:ring-brand"
               />
             </div>
 
@@ -811,10 +811,10 @@ export const AdminLeadDetailPage: React.FC = () => {
                   type="button"
                   onClick={handleOpenWhatsApp}
                   disabled={isNotInterested}
-                  className={`flex-1 py-3 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all shadow-sm ${
+                  className={`flex-1 py-3 px-3 rounded-md text-xs font-semibold flex items-center justify-center gap-2 transition-all shadow-raise ${
                     isNotInterested
-                      ? 'bg-stone-200 text-stone-400 cursor-not-allowed'
-                      : 'bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer active:scale-98'
+                      ? 'bg-hairline text-ink-faint cursor-not-allowed'
+                      : 'bg-trust hover:bg-trust text-white cursor-pointer active:scale-98'
                   }`}
                   title={isNotInterested ? 'Marked not interested. Do not contact again.' : 'Open WhatsApp'}
                 >
@@ -826,17 +826,17 @@ export const AdminLeadDetailPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleCopyMessage}
-                  className="py-3 px-3 rounded-xl border border-stone-200 hover:bg-stone-50 text-stone-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  className="py-3 px-3 rounded-md border border-hairline hover:bg-sunken text-ink-soft text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   title="Copy Message Text"
                 >
-                  {copiedMessage ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+                  {copiedMessage ? <Check className="w-4 h-4 text-trust" /> : <Copy className="w-4 h-4" />}
                   <span>{copiedMessage ? 'Copied' : 'Copy'}</span>
                 </button>
               </div>
 
               {/* Mark as contacted button after admin opens WhatsApp */}
               {hasOpenedWhatsApp && (
-                <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 space-y-2 animate-fadeIn">
+                <div className="p-3 rounded-md bg-blue-50 border border-blue-200 space-y-2 animate-fadeIn">
                   <div className="flex items-center gap-2 text-xs text-blue-900 font-semibold">
                     <Info className="w-4 h-4 text-blue-600 shrink-0" />
                     <span>Did you send the message?</span>
@@ -845,7 +845,7 @@ export const AdminLeadDetailPage: React.FC = () => {
                     type="button"
                     onClick={handleMarkContacted}
                     disabled={isMarkingContacted}
-                    className="w-full py-2 px-3 rounded-lg bg-blue-900 hover:bg-blue-950 text-white text-xs font-semibold transition-colors cursor-pointer"
+                    className="w-full py-2 px-3 rounded-md bg-blue-900 hover:bg-blue-950 text-white text-xs font-semibold transition-colors cursor-pointer"
                   >
                     {isMarkingContacted ? 'Updating...' : 'Mark as Contacted (+1)'}
                   </button>
@@ -859,23 +859,23 @@ export const AdminLeadDetailPage: React.FC = () => {
       {/* ========================================================= */}
       {/* STAGE 6D: DANGER ZONE */}
       {/* ========================================================= */}
-      <div className="rounded-2xl border-2 border-rose-300 bg-rose-50/40 p-6 sm:p-7 shadow-sm">
+      <div className="rounded-lg border-2 border-brand-line bg-brand-soft/40 p-6 sm:p-7 shadow-raise">
         <div className="flex items-start gap-4">
-          <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-800 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-md bg-brand-soft text-brand flex items-center justify-center shrink-0">
             <AlertTriangle className="w-5 h-5" />
           </div>
           <div className="space-y-1 flex-1">
-            <h3 className="text-base font-bold text-rose-950 font-serif">Danger Zone</h3>
-            <p className="text-xs text-rose-800 leading-relaxed">
+            <h3 className="text-base font-bold text-brand-deep font-serif">Danger Zone</h3>
+            <p className="text-xs text-brand leading-relaxed">
               Irreversible administrative operations. Use extreme caution when deleting member records.
             </p>
           </div>
         </div>
 
-        <div className="mt-6 pt-4 border-t border-rose-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="mt-6 pt-4 border-t border-brand-line/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1 max-w-xl">
-            <h4 className="text-xs sm:text-sm font-bold text-rose-950">Delete person completely</h4>
-            <p className="text-xs text-stone-600 leading-relaxed">
+            <h4 className="text-xs sm:text-sm font-bold text-brand-deep">Delete person completely</h4>
+            <p className="text-xs text-ink-muted leading-relaxed">
               Permanently wipes this member entirely — deleting their lead, submitted profile, photos from storage,
               payments, introduction logs, and mutual matches. This action is permanently irreversible.
             </p>
@@ -883,7 +883,7 @@ export const AdminLeadDetailPage: React.FC = () => {
           <button
             type="button"
             onClick={handleOpenDeleteModal}
-            className="py-2.5 px-4 rounded-xl bg-rose-900 hover:bg-rose-950 text-white text-xs font-semibold shrink-0 transition-colors shadow-sm cursor-pointer flex items-center gap-1.5"
+            className="py-2.5 px-4 rounded-md bg-brand hover:bg-brand-deep text-white text-xs font-semibold shrink-0 transition-colors shadow-raise cursor-pointer flex items-center gap-1.5"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>Delete Person Completely</span>
@@ -896,64 +896,64 @@ export const AdminLeadDetailPage: React.FC = () => {
       {/* ========================================================= */}
       {showDeleteModal && leadData && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl p-6 sm:p-7 max-w-lg w-full border border-stone-200 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="w-12 h-12 rounded-full bg-rose-100 text-rose-900 mx-auto flex items-center justify-center">
+          <div className="bg-raised rounded-lg p-6 sm:p-7 max-w-lg w-full border border-hairline shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="w-12 h-12 rounded-full bg-brand-soft text-brand mx-auto flex items-center justify-center">
               <AlertOctagon className="w-6 h-6" />
             </div>
 
             <div className="text-center space-y-1">
-              <h3 className="font-serif text-xl font-bold text-stone-950">
+              <h3 className="font-serif text-xl font-bold text-ink">
                 Permanently Delete {deletePreview?.first_name || leadData.lead.full_name}?
               </h3>
-              <p className="text-xs text-stone-600 leading-relaxed">
+              <p className="text-xs text-ink-muted leading-relaxed">
                 This will delete every record associated with this person across all systems and storage buckets. This action cannot be reversed.
               </p>
             </div>
 
             {isDeletePreviewLoading ? (
-              <div className="py-8 flex flex-col items-center justify-center gap-2 text-stone-500 text-xs">
-                <RefreshCw className="w-6 h-6 animate-spin text-rose-900" />
+              <div className="py-8 flex flex-col items-center justify-center gap-2 text-sunken0 text-xs">
+                <RefreshCw className="w-6 h-6 animate-spin text-brand" />
                 <span>Scanning related database rows and storage files...</span>
               </div>
             ) : deletePreview ? (
               <div className="space-y-4">
                 {/* Dependency breakdown */}
-                <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-3.5 space-y-2">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
+                <div className="rounded-md border border-hairline bg-sunken/70 p-3.5 space-y-2">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-sunken0">
                     Records marked for deletion:
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-xs">
-                    <div className="flex justify-between py-1 border-b border-stone-200/60">
-                      <span className="text-stone-600">Profiles:</span>
-                      <span className="font-bold text-stone-900 font-mono">{deletePreview.counts.profiles}</span>
+                    <div className="flex justify-between py-1 border-b border-hairline/60">
+                      <span className="text-ink-muted">Profiles:</span>
+                      <span className="font-bold text-ink font-mono">{deletePreview.counts.profiles}</span>
                     </div>
-                    <div className="flex justify-between py-1 border-b border-stone-200/60">
-                      <span className="text-stone-600">Photos in storage:</span>
-                      <span className="font-bold text-stone-900 font-mono">{deletePreview.counts.photos}</span>
+                    <div className="flex justify-between py-1 border-b border-hairline/60">
+                      <span className="text-ink-muted">Photos in storage:</span>
+                      <span className="font-bold text-ink font-mono">{deletePreview.counts.photos}</span>
                     </div>
-                    <div className="flex justify-between py-1 border-b border-stone-200/60">
-                      <span className="text-stone-600">Payment records:</span>
-                      <span className="font-bold text-stone-900 font-mono">{deletePreview.counts.payments}</span>
+                    <div className="flex justify-between py-1 border-b border-hairline/60">
+                      <span className="text-ink-muted">Payment records:</span>
+                      <span className="font-bold text-ink font-mono">{deletePreview.counts.payments}</span>
                     </div>
-                    <div className="flex justify-between py-1 border-b border-stone-200/60">
-                      <span className="text-stone-600">Introductions:</span>
-                      <span className="font-bold text-stone-900 font-mono">{deletePreview.counts.introductions}</span>
+                    <div className="flex justify-between py-1 border-b border-hairline/60">
+                      <span className="text-ink-muted">Introductions:</span>
+                      <span className="font-bold text-ink font-mono">{deletePreview.counts.introductions}</span>
                     </div>
-                    <div className="flex justify-between py-1 border-b border-stone-200/60">
-                      <span className="text-stone-600">Mutual matches:</span>
-                      <span className="font-bold text-stone-900 font-mono">{deletePreview.counts.match_pairs}</span>
+                    <div className="flex justify-between py-1 border-b border-hairline/60">
+                      <span className="text-ink-muted">Mutual matches:</span>
+                      <span className="font-bold text-ink font-mono">{deletePreview.counts.match_pairs}</span>
                     </div>
-                    <div className="flex justify-between py-1 border-b border-stone-200/60">
-                      <span className="text-stone-600">Member reports:</span>
-                      <span className="font-bold text-stone-900 font-mono">{deletePreview.counts.reports}</span>
+                    <div className="flex justify-between py-1 border-b border-hairline/60">
+                      <span className="text-ink-muted">Member reports:</span>
+                      <span className="font-bold text-ink font-mono">{deletePreview.counts.reports}</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Warning: Released match */}
                 {deletePreview.in_released_pair && (
-                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs flex items-start gap-2.5">
-                    <AlertTriangle className="w-4 h-4 text-amber-800 shrink-0 mt-0.5" />
+                  <div className="p-3 rounded-md bg-gold-soft border border-gold text-gold text-xs flex items-start gap-2.5">
+                    <AlertTriangle className="w-4 h-4 text-gold shrink-0 mt-0.5" />
                     <p className="leading-relaxed">
                       <strong>Active Match Warning:</strong> This member has active mutual matches where contact details were already released to counterparties.
                     </p>
@@ -962,12 +962,12 @@ export const AdminLeadDetailPage: React.FC = () => {
 
                 {/* Warning: Paid member */}
                 {deletePreview.has_paid_payment && (
-                  <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-300 space-y-2.5 text-xs text-rose-950">
-                    <div className="flex items-start gap-2 font-semibold text-rose-900">
+                  <div className="p-3.5 rounded-md bg-brand-soft border border-brand-line space-y-2.5 text-xs text-brand-deep">
+                    <div className="flex items-start gap-2 font-semibold text-brand">
                       <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                       <span>Financial Record Warning: Member has completed payments</span>
                     </div>
-                    <p className="text-[11px] text-rose-800 leading-relaxed">
+                    <p className="text-[11px] text-brand leading-relaxed">
                       Deleting this person erases their transaction records from active reports.
                     </p>
                     <label className="flex items-start gap-2 pt-1 cursor-pointer">
@@ -975,15 +975,15 @@ export const AdminLeadDetailPage: React.FC = () => {
                         type="checkbox"
                         checked={includePaidCheckbox}
                         onChange={(e) => setIncludePaidCheckbox(e.target.checked)}
-                        className="mt-0.5 rounded border-rose-400 text-rose-900 focus:ring-rose-900"
+                        className="mt-0.5 rounded border-brand-line text-brand focus:ring-brand"
                       />
-                      <span className="text-[11px] font-medium text-rose-900">
+                      <span className="text-[11px] font-medium text-brand">
                         I confirm I want to delete this person even though they have paid payments.
                       </span>
                     </label>
 
                     <div className="pt-1.5 space-y-1">
-                      <label className="block text-[11px] font-semibold text-rose-900">
+                      <label className="block text-[11px] font-semibold text-brand">
                         Type first name (<span className="font-mono font-bold">{deletePreview.first_name}</span>) to confirm:
                       </label>
                       <input
@@ -991,7 +991,7 @@ export const AdminLeadDetailPage: React.FC = () => {
                         value={deleteNameInput}
                         onChange={(e) => setDeleteNameInput(e.target.value)}
                         placeholder={deletePreview.first_name}
-                        className="w-full px-3 py-1.5 rounded-lg border border-rose-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-rose-900 font-mono"
+                        className="w-full px-3 py-1.5 rounded-md border border-brand-line text-xs bg-raised focus:outline-none focus:ring-2 focus:ring-brand font-mono"
                       />
                     </div>
                   </div>
@@ -1000,7 +1000,7 @@ export const AdminLeadDetailPage: React.FC = () => {
             ) : null}
 
             {deleteError && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs">
+              <div className="p-3 rounded-md bg-brand-soft border border-brand-line text-brand text-xs">
                 {deleteError}
               </div>
             )}
@@ -1015,7 +1015,7 @@ export const AdminLeadDetailPage: React.FC = () => {
                   setDeleteError(null);
                 }}
                 disabled={isDeleting}
-                className="flex-1 py-2.5 rounded-xl border border-stone-200 text-stone-700 hover:bg-stone-50 text-xs font-semibold"
+                className="flex-1 py-2.5 rounded-md border border-hairline text-ink-soft hover:bg-sunken text-xs font-semibold"
               >
                 Cancel
               </button>
@@ -1031,7 +1031,7 @@ export const AdminLeadDetailPage: React.FC = () => {
                       deleteNameInput.trim().toLowerCase() !== deletePreview.first_name.trim().toLowerCase())
                   )
                 }
-                className="flex-1 py-2.5 rounded-xl bg-rose-900 hover:bg-rose-950 disabled:bg-stone-200 disabled:text-stone-400 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
+                className="flex-1 py-2.5 rounded-md bg-brand hover:bg-brand-deep disabled:bg-hairline disabled:text-ink-faint text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
               >
                 {isDeleting && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                 <span>{isDeleting ? 'Deleting...' : 'Permanently Delete'}</span>
