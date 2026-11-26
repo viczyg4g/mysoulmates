@@ -1,0 +1,295 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Check, Heart, Loader2, MapPin, MessageCircle, UserRound } from 'lucide-react';
+import { MemberShell } from '../../components/member/MemberShell';
+import { useMemberSession } from '../../lib/memberSession';
+import { signedPhotoUrls } from '../../services/memberProfile';
+import {
+  fetchContact,
+  fetchMyInterests,
+  respondToInterest,
+  whatsappUrl,
+  type InterestItem,
+  type MyInterests,
+} from '../../services/interests';
+import { timeAgo } from '../../services/notifications';
+
+type Tab = 'received' | 'sent' | 'connected';
+
+const TABS: { key: Tab; label: string }[] = [
+  { key: 'received', label: 'Received' },
+  { key: 'sent', label: 'Sent' },
+  { key: 'connected', label: 'Connected' },
+];
+
+interface Row extends InterestItem {
+  photoUrl: string | null;
+}
+
+function firstName(name: string) {
+  return (name || 'Member').split(' ')[0];
+}
+
+const InterestRow: React.FC<{
+  item: Row;
+  tab: Tab;
+  busyId: string | null;
+  onAnswer: (id: string, accept: boolean) => void;
+  onConnect: (item: Row) => void;
+}> = ({ item, tab, busyId, onAnswer, onConnect }) => (
+  <div className="flex items-start gap-3 rounded-lg border border-hairline bg-raised p-3.5">
+    <Link
+      to={`/mates/${item.profile_id}`}
+      className="h-14 w-14 shrink-0 overflow-hidden rounded-full bg-sunken ring-1 ring-hairline"
+      aria-label={`Open ${item.full_name}'s profile`}
+    >
+      {item.photoUrl ? (
+        <img src={item.photoUrl} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+      ) : (
+        <span className="flex h-full w-full items-center justify-center text-ink-faint">
+          <UserRound className="h-5 w-5" />
+        </span>
+      )}
+    </Link>
+
+    <div className="min-w-0 flex-1">
+      <div className="flex flex-wrap items-baseline gap-x-2">
+        <Link to={`/mates/${item.profile_id}`} className="text-[0.9rem] font-semibold text-ink hover:underline">
+          {firstName(item.full_name)}
+          {item.age ? `, ${item.age}` : ''}
+        </Link>
+        {item.state_of_residence && (
+          <span className="inline-flex items-center gap-0.5 text-[0.7rem] text-ink-faint">
+            <MapPin className="h-3 w-3" /> {item.state_of_residence}
+          </span>
+        )}
+      </div>
+      {item.occupation && <p className="text-[0.75rem] text-ink-muted">{item.occupation}</p>}
+
+      {item.note && (
+        <p className="mt-1.5 rounded-sm bg-ivory px-2.5 py-1.5 text-[0.76rem] leading-relaxed text-ink-soft">
+          “{item.note}”
+        </p>
+      )}
+
+      <p className="mt-1.5 text-[0.68rem] text-ink-faint">
+        {tab === 'sent'
+          ? item.status === 'admin_reviewing' || item.status === 'admin_rejected'
+            ? 'Introduction requested'
+            : item.status === 'accepted' || item.status === 'admin_approved'
+              ? 'Connected'
+              : 'Interest sent'
+          : tab === 'received'
+            ? timeAgo(item.created_at || '')
+            : timeAgo(item.created_at || '')}
+      </p>
+
+      {tab === 'received' && item.status === 'pending' && (
+        <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+          <button
+            type="button"
+            onClick={() => onAnswer(item.interest_id, true)}
+            disabled={busyId === item.interest_id}
+            className="btn-primary !min-h-[36px] flex-1 !text-[0.78rem] disabled:opacity-60"
+          >
+            {busyId === item.interest_id ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Heart className="h-3.5 w-3.5" />
+            )}
+            {item.type === 'intro_request' ? 'Accept introduction' : 'Interested too'}
+          </button>
+          <button
+            type="button"
+            onClick={() => onAnswer(item.interest_id, false)}
+            disabled={busyId === item.interest_id}
+            className="btn-quiet !min-h-[36px] flex-1 !text-[0.78rem]"
+          >
+            Not now
+          </button>
+        </div>
+      )}
+
+      {tab === 'received' && item.status === 'accepted' && (
+        <p className="mt-2 inline-flex items-center gap-1 text-[0.72rem] font-medium text-trust">
+          <Check className="h-3.5 w-3.5" /> Connected
+        </p>
+      )}
+
+      {(tab === 'connected' || (tab === 'received' && item.status === 'accepted')) && (
+        <button
+          type="button"
+          onClick={() => onConnect(item)}
+          className="btn-secondary mt-2 !min-h-[36px] !text-[0.78rem]"
+        >
+          <MessageCircle className="h-3.5 w-3.5" /> Connect on WhatsApp
+        </button>
+      )}
+    </div>
+  </div>
+);
+
+export const InterestsPage: React.FC = () => {
+  const navigate = useNavigate();
+  const { loading, session } = useMemberSession();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = (searchParams.get('tab') as Tab) || 'received';
+  const [tab, setTab] = useState<Tab>(TABS.some((item) => item.key === initialTab) ? initialTab : 'received');
+  const [data, setData] = useState<MyInterests>({ received: [], sent: [], connected: [] });
+  const [photos, setPhotos] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(true);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    document.title = 'Interests | MySoulmates';
+  }, []);
+
+  useEffect(() => {
+    if (loading) return;
+    if (!session) navigate('/login?next=/interests', { replace: true });
+  }, [loading, session, navigate]);
+
+  const load = React.useCallback(async () => {
+    setBusy(true);
+    const next = await fetchMyInterests();
+    const all = [...next.received, ...next.sent, ...next.connected]
+      .map((item) => item.photo_path)
+      .filter((path): path is string => Boolean(path));
+    const signed = await signedPhotoUrls(all);
+    setPhotos(signed);
+    setData(next);
+    setBusy(false);
+  }, []);
+
+  useEffect(() => {
+    if (!session) return;
+    void load();
+  }, [session, load]);
+
+  const rowsFor = (key: Tab): Row[] =>
+    data[key].map((item) => ({
+      ...item,
+      photoUrl: item.photo_path ? photos[item.photo_path] ?? null : null,
+    }));
+
+  const rows = useMemo(() => rowsFor(tab), [data, photos, tab]);
+
+  const answer = async (id: string, accept: boolean) => {
+    setBusyId(id);
+    setError(null);
+    const result = await respondToInterest(id, accept);
+    setBusyId(null);
+    if (!result.ok) {
+      setError('We could not save that just now. Please try again.');
+      return;
+    }
+    await load();
+    if (accept) setTab('connected');
+  };
+
+  const connect = async (item: Row) => {
+    setError(null);
+    const number = await fetchContact(item.profile_id);
+    if (!number) {
+      setError('That number is not available right now.');
+      return;
+    }
+    window.open(whatsappUrl(number, firstName(item.full_name)), '_blank', 'noopener,noreferrer');
+  };
+
+  const counts = { received: data.received.length, sent: data.sent.length, connected: data.connected.length };
+
+  return (
+    <MemberShell active="discover">
+      <div className="shell py-5 sm:py-8">
+        <div className="mx-auto max-w-2xl">
+          <p className="eyebrow">Connections</p>
+          <h1 className="mt-1 font-serif text-[clamp(1.5rem,4.5vw,1.9rem)] font-semibold leading-tight tracking-[-0.02em] text-ink">
+            Interests
+          </h1>
+          <p className="mt-1.5 text-[0.86rem] leading-relaxed text-ink-muted">
+            You decide who reaches you. Nobody sees your WhatsApp number until you accept.
+          </p>
+
+          <div className="mt-4 flex gap-1 rounded-full border border-hairline bg-raised p-1" role="tablist">
+            {TABS.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                role="tab"
+                aria-selected={tab === item.key}
+                onClick={() => {
+                  setTab(item.key);
+                  setSearchParams(item.key === 'received' ? {} : { tab: item.key }, { replace: true });
+                }}
+                className={`flex-1 rounded-full px-2 py-1.5 text-[0.76rem] font-semibold transition-colors ${
+                  tab === item.key ? 'bg-brand text-white' : 'text-ink-muted hover:bg-ivory'
+                }`}
+              >
+                {item.label}
+                {counts[item.key] > 0 && (
+                  <span className={`ml-1 text-[0.66rem] ${tab === item.key ? 'text-white/80' : 'text-ink-faint'}`}>
+                    {counts[item.key]}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+
+          {error && (
+            <p role="alert" className="mt-3 rounded-sm bg-brand-soft px-3 py-2 text-[0.78rem] text-brand">
+              {error}
+            </p>
+          )}
+
+          <div className="mt-4 space-y-2.5">
+            {busy ? (
+              <div className="flex justify-center py-16">
+                <Loader2 className="h-5 w-5 animate-spin text-brand" />
+              </div>
+            ) : rows.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-hairline-strong bg-raised px-5 py-12 text-center">
+                <p className="text-[0.88rem] font-semibold text-ink">
+                  {tab === 'received'
+                    ? 'No interests yet'
+                    : tab === 'sent'
+                      ? 'You have not sent an interest yet'
+                      : 'No connections yet'}
+                </p>
+                <p className="mx-auto mt-1 max-w-xs text-[0.8rem] leading-relaxed text-ink-muted">
+                  {tab === 'received'
+                    ? 'When someone taps “I’m interested” on your profile, they appear here.'
+                    : tab === 'sent'
+                      ? 'Open a profile on your dashboard and send your first interest.'
+                      : 'When an interest is accepted, you can connect on WhatsApp here.'}
+                </p>
+                {tab !== 'received' && (
+                  <Link to="/dashboard" className="btn-secondary mt-4">
+                    Browse profiles
+                  </Link>
+                )}
+              </div>
+            ) : (
+              rows.map((item) => (
+                <InterestRow
+                  key={`${tab}-${item.interest_id}-${item.profile_id}`}
+                  item={item}
+                  tab={tab}
+                  busyId={busyId}
+                  onAnswer={answer}
+                  onConnect={connect}
+                />
+              ))
+            )}
+          </div>
+
+          <p className="mt-6 text-[0.72rem] leading-relaxed text-ink-faint">
+            Take your time, meet in a public place first, and never send money to anyone you meet
+            here.
+          </p>
+        </div>
+      </div>
+    </MemberShell>
+  );
+};
