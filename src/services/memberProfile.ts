@@ -8,6 +8,7 @@
  */
 
 import { supabaseMember } from '../lib/supabaseMember';
+import { ALL_LOCATIONS_REQUIRES_PAID_PLAN } from '../config';
 import { compressPhotoForUpload } from '../utils/image';
 import type { ContactPreference } from './interests';
 
@@ -121,6 +122,15 @@ function timeoutMessage(error: unknown): string {
 
 function clearProfileCache() {
   profileCache.clear();
+}
+
+/**
+ * A pull-to-refresh or a return to the foreground asks for the profile on
+ * purpose, so the short in-memory read cache is dropped first. Ordinary
+ * navigation still reuses it.
+ */
+export function invalidateProfileCache(): void {
+  clearProfileCache();
 }
 
 export async function fetchMyProfile(userId: string): Promise<{
@@ -247,6 +257,12 @@ export interface MateFeedCard extends MateCard {
 }
 
 /**
+ * The Discover feed value that means "every state", not a real state name.
+ * Kept apart from a blank value, which means "where I live".
+ */
+export const ALL_LOCATIONS = '__all__';
+
+/**
  * Discovery feed for the signed-in member.
  *
  * `state` is where the member actually lives: free members see the four-newest
@@ -254,17 +270,34 @@ export interface MateFeedCard extends MateCard {
  * members in that state, and can open any of them while the plan's allowance
  * lasts. `mate_feed` also decides `unlocked`, so a card never lies about what
  * tapping it will do.
+ *
+ * `ALL_LOCATIONS` asks the same query for every state at once: the RPC takes
+ * no state filter, which is how it already treats an unknown location, and it
+ * keeps its own ranking and its paywall flags. The plan gate lives here as
+ * well as in the UI, so `ALL_LOCATIONS_REQUIRES_PAID_PLAN` cannot be bypassed
+ * by calling the service directly.
  */
-export async function fetchMateFeed(state: string | null, limit = 200): Promise<{
+export async function fetchMateFeed(
+  state: string | null,
+  limit = 200,
+  options: { planActive?: boolean } = {}
+): Promise<{
   cards: MateFeedCard[];
   error: string | null;
 }> {
   if (!db) return { cards: [], error: 'Member area is not configured.' };
 
+  const allLocations = state === ALL_LOCATIONS;
+  if (allLocations && ALL_LOCATIONS_REQUIRES_PAID_PLAN && options.planActive !== true) {
+    return { cards: [], error: 'all_locations_requires_plan' };
+  }
+
+  const stateFilter = allLocations ? null : state && state.trim() ? state.trim() : null;
+
   try {
     const { data, error } =   await withTimeout<any>(
       db.rpc('mate_feed', {
-        p_state: state && state.trim() ? state.trim() : null,
+        p_state: stateFilter,
         p_limit: limit,
       })
     );

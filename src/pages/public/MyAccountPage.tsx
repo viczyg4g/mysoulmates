@@ -21,6 +21,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { MemberShell } from '../../components/member/MemberShell';
+import { PullToRefresh } from '../../components/member/PullToRefresh';
 import { BackButton } from '../../components/BackButton';
 import { clearMemberCaches, useMemberIdentity } from '../../hooks/useMemberData';
 import { supabaseMember } from '../../lib/supabaseMember';
@@ -192,6 +193,15 @@ export const MyAccountPage: React.FC = () => {
     identity.needsProfileSetup,
     navigate,
   ]);
+
+  // A pull-to-refresh (or a plan change elsewhere) updates the printed profile
+  // without ever overwriting a form the member is editing.
+  useEffect(() => {
+    if (editing || !identity.profile) return;
+    if (hydratedFor.current !== identity.userId) return;
+    setProfile(identity.profile);
+    setPhotoUrl(identity.photoUrl);
+  }, [editing, identity.profile, identity.photoUrl, identity.userId]);
 
   useEffect(() => {
     if (!photo) {
@@ -430,6 +440,7 @@ export const MyAccountPage: React.FC = () => {
       planLabel={planLabel}
       active="discover"
     >
+      <PullToRefresh>
       <div className="shell py-5 sm:py-8">
         <BackButton label="Back to matches" fallback="/dashboard" className="mb-4" />
 
@@ -934,6 +945,7 @@ export const MyAccountPage: React.FC = () => {
           )}
         </div>
       </div>
+      </PullToRefresh>
     </MemberShell>
   );
 };

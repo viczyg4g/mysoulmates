@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Check, Loader2, Sparkles, Star } from 'lucide-react';
 import { Header } from '../../components/Header';
 import { MemberShell } from '../../components/member/MemberShell';
+import { PullToRefresh } from '../../components/member/PullToRefresh';
 import { useMemberIdentity } from '../../hooks/useMemberData';
 import { fetchPlans } from '../../services/plans';
 import { startCheckoutForLead } from '../../services/checkout';
@@ -363,7 +364,7 @@ export const PlansPage: React.FC = () => {
       planLabel={membership ? activePlan || 'Free member' : undefined}
       active="plans"
     >
-      {content}
+      <PullToRefresh>{content}</PullToRefresh>
     </MemberShell>
   );
 };

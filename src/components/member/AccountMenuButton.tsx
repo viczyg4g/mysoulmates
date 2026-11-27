@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LogOut, Menu, MessageCircle, Send } from 'lucide-react';
+import { LogOut, Menu, MessageCircle, RefreshCw, Send } from 'lucide-react';
 import { signOutMember } from '../../lib/memberSession';
 import { TELEGRAM_COMMUNITY_URL, getWhatsAppSupportUrl } from '../../config';
 import { useBackToClose } from '../../hooks/useBackToClose';
 import { clearMemberCaches } from '../../hooks/useMemberData';
+import { refreshNow } from '../../lib/refresh';
 
 /**
  * The three-line account menu.
@@ -103,6 +104,19 @@ export const AccountMenuButton: React.FC<{
             Join Telegram
           </a>
           <div className="my-1 h-px bg-hairline" />
+          {/* The same refresh as the pull gesture, for anyone who cannot pull. */}
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setMenuOpen(false);
+              void refreshNow();
+            }}
+            className={menuItemClass}
+          >
+            <RefreshCw className="h-4 w-4 text-ink-muted" />
+            Refresh
+          </button>
           <button
             type="button"
             role="menuitem"

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   Briefcase,
@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { MemberShell } from '../../components/member/MemberShell';
+import { PullToRefresh } from '../../components/member/PullToRefresh';
 import { BackButton } from '../../components/BackButton';
 import { InterestActionCard } from '../../components/member/InterestActionCard';
 import { memberKeys, queryClient } from '../../lib/queryClient';
@@ -179,11 +180,18 @@ export const MateProfilePage: React.FC = () => {
   // The number is deliberately not part of the profile payload. The card asks
   // the server for it only when the member taps Connect.
 
+  /** Reading the same profile again never spends a connection. */
+  const refreshMate = useCallback(async () => {
+    if (!id) return;
+    await queryClient.refetchQueries({ queryKey: memberKeys.mate(id) });
+  }, [id]);
+
   const heroPhoto = photos[0] ?? card?.photoUrl ?? null;
   const hasSomething = Boolean(detail || card);
 
   return (
     <MemberShell active="discover">
+      <PullToRefresh onRefresh={refreshMate}>
       <div className="shell py-5 sm:py-8">
         <BackButton label="Back to matches" fallback="/dashboard" className="mb-4" />
 
@@ -468,6 +476,7 @@ export const MateProfilePage: React.FC = () => {
           </div>
         )}
       </div>
+      </PullToRefresh>
     </MemberShell>
   );
 };

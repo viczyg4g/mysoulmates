@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, Heart, Loader2, MapPin, MessageCircle, UserRound } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MemberShell } from '../../components/member/MemberShell';
+import { PullToRefresh } from '../../components/member/PullToRefresh';
 import { BackButton } from '../../components/BackButton';
 import { memberKeys } from '../../lib/queryClient';
 import { useMemberIdentity } from '../../hooks/useMemberData';
@@ -238,6 +239,11 @@ export const InterestsPage: React.FC = () => {
     [data, photos, tab]
   );
 
+  /** Pull refreshes every tab at once — the query holds all three lists. */
+  const refreshInterests = useCallback(async () => {
+    await queryClient.refetchQueries({ queryKey: memberKeys.interests });
+  }, [queryClient]);
+
   const counts = {
     received: data.received.length,
     sent: data.sent.length,
@@ -247,6 +253,7 @@ export const InterestsPage: React.FC = () => {
 
   return (
     <MemberShell active="discover">
+      <PullToRefresh onRefresh={refreshInterests}>
       <div className="shell py-5 sm:py-8">
         <div className="mx-auto max-w-2xl">
           <BackButton label="Back" fallback="/dashboard" className="mb-3" />
@@ -345,6 +352,7 @@ export const InterestsPage: React.FC = () => {
           </p>
         </div>
       </div>
+      </PullToRefresh>
     </MemberShell>
   );
 };

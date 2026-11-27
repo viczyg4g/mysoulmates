@@ -6,6 +6,7 @@
 import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthBridge } from './components/AuthBridge';
+import { AppUpdateBanner } from './components/AppUpdateBanner';
 import { ScrollRestoration } from './components/ScrollRestoration';
 import { LandingPage } from './pages/public/LandingPage';
 import { QuizPage } from './pages/public/QuizPage';
@@ -111,6 +112,8 @@ export default function App() {
           outside <Routes> so they survive every page change. */}
       <AuthBridge />
       <ScrollRestoration />
+      {/* "A new version is ready" — checked on open, on resume and every 30 min. */}
+      <AppUpdateBanner />
       <Routes>
         {/* ========================================================= */}
         {/* PUBLIC FUNNEL (Stages 1 to 5) - Zero changes */}

@@ -7,6 +7,7 @@ import { ThemeToggle } from './ThemeToggle';
 import { NotificationBell } from './NotificationBell';
 import { ContactPreferenceDialog } from './ContactPreferenceDialog';
 import { AccountMenuButton } from './AccountMenuButton';
+import { ForegroundRefresh } from './ForegroundRefresh';
 import { unlockNotificationSound } from '../../services/notifications';
 import { useMemberIdentity } from '../../hooks/useMemberData';
 
@@ -181,6 +182,8 @@ export const MemberShell: React.FC<MemberShellProps> = ({
       )}
 
       <main className="flex-1 pb-32 md:pb-10">
+        {/* Fresh plan / notifications when the app comes back to the foreground. */}
+        <ForegroundRefresh />
         <AnnouncementNotice />
         {children}
       </main>

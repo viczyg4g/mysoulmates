@@ -44,6 +44,8 @@ export const NotificationBell: React.FC<Props> = ({ userId, onOpen, buttonClassN
   const [pushCard, setPushCard] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const [pushNote, setPushNote] = useState<string | null>(null);
+  /** Bumped when the app returns to the foreground: forces a fresh channel. */
+  const [resumeTick, setResumeTick] = useState(0);
 
   // Phone BACK closes the panel before it leaves the page.
   useBackToClose(open, () => setOpen(false));
@@ -65,6 +67,17 @@ export const NotificationBell: React.FC<Props> = ({ userId, onOpen, buttonClassN
     await notificationsQuery.refetch();
   }, [notificationsQuery]);
 
+  // A phone that suspended the app can leave the realtime socket closed for
+  // good; coming back to the foreground re-subscribes so live interests keep
+  // arriving without a reload.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') setResumeTick((tick) => tick + 1);
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, []);
+
   // Live inserts: the bell updates, the chime plays and a tappable toast
   // appears. Sound is skipped when the member turned it off in My Profile.
   useEffect(() => {
@@ -78,7 +91,7 @@ export const NotificationBell: React.FC<Props> = ({ userId, onOpen, buttonClassN
       if (soundPreference()) playNotificationSound();
       setToast(notification);
     });
-  }, [userId, queryClient]);
+  }, [userId, queryClient, resumeTick]);
 
   useEffect(() => {
     if (!toast) return;

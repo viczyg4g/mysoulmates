@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MemberShell } from '../../components/member/MemberShell';
+import { PullToRefresh } from '../../components/member/PullToRefresh';
+import { ALL_LOCATIONS_REQUIRES_PAID_PLAN } from '../../config';
 import { MateSearchBar } from '../../components/member/MateSearchBar';
 import { NotificationBell } from '../../components/member/NotificationBell';
 import { ThemeToggle } from '../../components/member/ThemeToggle';
@@ -25,6 +27,7 @@ import { useMemberIdentity } from '../../hooks/useMemberData';
 import { useBackToClose } from '../../hooks/useBackToClose';
 import { NIGERIAN_STATES } from '../../constants/profileOptions';
 import {
+  ALL_LOCATIONS,
   FREE_MATE_LIMIT,
   fetchMateFeed,
   matchMates,
@@ -329,13 +332,17 @@ export const MemberDashboardPage: React.FC = () => {
   const explicitLocation = searchParams.has('location');
   const feedState = explicitLocation ? searchParams.get('location') || '' : homeState;
   const feedReady = explicitLocation || Boolean(profile);
+  /** "Other locations (all)": every state, same ranking, same paywall. */
+  const allLocations = feedState === ALL_LOCATIONS;
 
   // The feed is cached per location, so coming BACK re-renders the same cards
   // in the same commit — no spinner, no refetch inside staleTime.
   const feedQuery = useQuery({
     queryKey: memberKeys.discover(feedState),
     queryFn: async () => {
-      const { cards, error } = await fetchMateFeed(feedState);
+      const { cards, error } = await fetchMateFeed(feedState, 200, {
+        planActive: identity.plan?.active === true,
+      });
       if (error) throw new Error(error);
       const photoUrls = await signedPhotoUrls(cards.map((card) => card.photo_path));
       return cards.map((card) => ({
@@ -472,12 +479,18 @@ export const MemberDashboardPage: React.FC = () => {
     void feedQuery.refetch();
   };
 
+  /** What the pull gesture refreshes: this list, with the filters it has. */
+  const refreshFeed = useCallback(async () => {
+    await queryClient.refetchQueries({ queryKey: ['discover'], type: 'active' });
+  }, [queryClient]);
+
   /** Plan pill on the hero: the plan's name, "Free member", or a skeleton. */
   const planPill = plan ? (plan.active ? planName || 'Subscribed' : 'Free member') : null;
   const heroPhoto = identity.photoUrl;
 
   return (
     <MemberShell active="discover" showHeader={false}>
+      <PullToRefresh onRefresh={refreshFeed}>
       {/* ------------------------------------------------------------------
           HERO — the member's own photo, the wordmark and the three controls,
           then the name over a dark gradient at the bottom.
@@ -586,7 +599,11 @@ export const MemberDashboardPage: React.FC = () => {
             )}
 
             <p className="text-[0.66rem] font-semibold uppercase tracking-[0.16em] text-brand-on-photo">
-              {feedState && feedState !== homeState ? `Discovering · ${feedState}` : 'Your matches'}
+              {allLocations
+                ? 'Discovering · Nigeria'
+                : feedState && feedState !== homeState
+                  ? `Discovering · ${feedState}`
+                  : 'Your matches'}
             </p>
 
             <h1
@@ -656,9 +673,9 @@ export const MemberDashboardPage: React.FC = () => {
                     id="feed-location"
                     value={feedState ?? ''}
                     onChange={(event) => setLocation(event.target.value, view !== null)}
-                    className="glass h-11 appearance-none rounded-full pl-10 pr-9 text-[0.8rem] font-semibold text-ink focus:outline-none focus:ring-2 focus:ring-brand/25"
+                    className="glass h-11 min-w-[9.25rem] max-w-[13rem] appearance-none truncate rounded-full pl-10 pr-9 text-[0.8rem] font-semibold text-ink focus:outline-none focus:ring-2 focus:ring-brand/25"
                   >
-                    <option value="">Other locations (all)</option>
+                    <option value={ALL_LOCATIONS} disabled={ALL_LOCATIONS_REQUIRES_PAID_PLAN && subscribed !== true}>Other locations (all)</option>
                     {NIGERIAN_STATES.map((state) => (
                       <option key={state} value={state}>
                         {state}
@@ -692,7 +709,7 @@ export const MemberDashboardPage: React.FC = () => {
         {/* Section title for the grid below. */}
         <div className="mt-7 flex items-end justify-between gap-3">
           <h2 className="font-serif text-[1.35rem] font-semibold leading-tight tracking-[-0.01em] text-ink">
-            {feedState ? `This week in ${feedState}` : 'This week’s matches'}
+            {allLocations ? 'Across Nigeria' : feedState ? `This week in ${feedState}` : 'This week’s matches'}
           </h2>
           <p className="shrink-0 pb-0.5 text-[0.7rem] text-ink-faint">
             {mates.length > 0 ? `${mates.length} profiles` : null}
@@ -870,7 +887,7 @@ export const MemberDashboardPage: React.FC = () => {
               <UserRound className="h-5 w-5" />
             </div>
             <h2 className="mt-3 font-serif text-lg font-semibold text-ink">
-              No {seeking === 'man' ? 'men' : 'women'} in {feedState || 'your area'} yet
+              No {seeking === 'man' ? 'men' : 'women'} {allLocations ? 'across Nigeria' : `in ${feedState || 'your area'}`} yet
             </h2>
             <p className="mx-auto mt-1.5 max-w-sm text-[0.85rem] leading-relaxed text-ink-muted">
               Try another location above, or come back soon — new members are reviewed regularly.
@@ -1025,6 +1042,7 @@ export const MemberDashboardPage: React.FC = () => {
           </div>
         </div>
       )}
+      </PullToRefresh>
     </MemberShell>
   );
 };
