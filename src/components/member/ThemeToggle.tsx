@@ -9,7 +9,7 @@ import { useTheme } from '../../lib/theme';
  * sits at the same 44px touch size as the account menu beside it, and is the
  * only control that writes the theme — every other page just reads the tokens.
  */
-export const ThemeToggle: React.FC = () => {
+export const ThemeToggle: React.FC<{ className?: string }> = ({ className }) => {
   const { theme, isDark, toggleTheme } = useTheme();
   const label = isDark ? 'Switch to light mode' : 'Switch to dark mode';
 
@@ -20,7 +20,10 @@ export const ThemeToggle: React.FC = () => {
       aria-label={label}
       aria-pressed={isDark}
       title={label}
-      className="tap-target shrink-0 rounded-full text-ink-muted transition-colors hover:bg-sunken hover:text-ink"
+      className={
+        className ||
+        'tap-target shrink-0 rounded-full text-ink-muted transition-colors hover:bg-sunken hover:text-ink'
+      }
     >
       {/* Keyed so the icon settles in on each swap instead of hard-cutting. */}
       {isDark ? (

@@ -19,3 +19,7 @@ playwright-report/
 # Vercel protection-bypass cookie for deployed E2E runs
 .auth/
 .vercel-bypass.tmp
+
+# Local review screenshots (never shipped)
+screenshots/
+.qa-*.mjs

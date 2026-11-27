@@ -1,9 +1,25 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Lock, MapPin, Search, Sparkles, UserRound, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  ChevronDown,
+  Heart,
+  LayoutGrid,
+  Lock,
+  MapPin,
+  Plus,
+  Search,
+  Sparkles,
+  UserRound,
+  X,
+} from 'lucide-react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MemberShell } from '../../components/member/MemberShell';
 import { MateSearchBar } from '../../components/member/MateSearchBar';
+import { NotificationBell } from '../../components/member/NotificationBell';
+import { ThemeToggle } from '../../components/member/ThemeToggle';
+import { AccountMenuButton } from '../../components/member/AccountMenuButton';
 import { memberKeys } from '../../lib/queryClient';
 import { useMemberIdentity } from '../../hooks/useMemberData';
 import { useBackToClose } from '../../hooks/useBackToClose';
@@ -44,13 +60,17 @@ interface TileMate {
 
 const PAGE_SIZE = 8;
 
+/** The round glass controls that sit on top of the hero photo. */
+const GLASS_BUTTON =
+  'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full glass-photo text-white transition-colors hover:bg-white/25';
+
 function LockedTile({ mate, onOpen }: { mate: TileMate; onOpen: () => void }) {
   return (
     <button
       type="button"
       onClick={onOpen}
       aria-label="Locked profile — subscribe to open"
-      className="group relative block aspect-[4/5] w-full overflow-hidden rounded-lg border border-hairline bg-sunken text-left shadow-raise"
+      className="group relative block aspect-[7/10] w-full overflow-hidden rounded-[24px] bg-sunken text-left shadow-raise ring-1 ring-black/5"
     >
       {mate.photoUrl ? (
         <img
@@ -58,18 +78,19 @@ function LockedTile({ mate, onOpen }: { mate: TileMate; onOpen: () => void }) {
           alt=""
           loading="lazy"
           decoding="async"
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+          className="h-full w-full scale-[1.04] object-cover blur-[3px] transition-transform duration-500 group-hover:scale-[1.07]"
         />
       ) : (
         <div className="flex h-full w-full items-center justify-center text-ink-faint">
           <UserRound className="h-8 w-8" />
         </div>
       )}
-      <div className="absolute inset-0 bg-gradient-to-t from-scrim/60 via-scrim/5 to-transparent" />
-      <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-scrim/70 px-2 py-0.5 text-[0.6rem] font-semibold text-white">
-        <Lock className="h-2.5 w-2.5" /> Locked
+      <div className="absolute inset-0 bg-gradient-to-t from-scrim/90 via-scrim/45 to-scrim/10" />
+      <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full glass-photo px-2.5 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.08em]">
+        <Lock className="h-3 w-3" /> Locked
       </span>
-      <span className="absolute inset-x-2 bottom-2 text-[0.68rem] font-semibold text-white">
+      <span className="absolute inset-x-3 bottom-3 flex items-center gap-1.5 text-[0.7rem] font-semibold text-white">
+        <Lock className="h-3.5 w-3.5 shrink-0" />
         Subscribe to open
       </span>
     </button>
@@ -80,10 +101,12 @@ function MateTile({
   mate,
   onOpen,
   onPrefetch,
+  delay = 0,
 }: {
   mate: TileMate;
   onOpen: () => void;
   onPrefetch?: () => void;
+  delay?: number;
 }) {
   return (
     <button
@@ -92,101 +115,147 @@ function MateTile({
       onPointerEnter={onPrefetch}
       onTouchStart={onPrefetch}
       onFocus={onPrefetch}
-      className="group overflow-hidden rounded-lg border border-hairline bg-raised text-left shadow-raise transition-shadow hover:shadow-lift"
+      style={delay ? { animationDelay: `${delay}ms` } : undefined}
+      className="group relative block aspect-[7/10] w-full overflow-hidden rounded-[24px] bg-sunken text-left shadow-raise ring-1 ring-black/5 transition-transform duration-300 animate-fade-up active:scale-[0.995]"
     >
-      <div className="relative aspect-[4/5] overflow-hidden bg-sunken">
-        {mate.photoUrl ? (
-          <img
-            src={mate.photoUrl}
-            alt={mate.full_name}
-            width={400}
-            height={500}
-            loading="lazy"
-            decoding="async"
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center text-ink-faint">
-            <UserRound className="h-8 w-8" />
-          </div>
-        )}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-scrim/60 via-transparent to-transparent" />
-        <div className="absolute inset-x-3 bottom-2.5 text-white">
-          <p className="text-[0.9rem] font-semibold leading-tight">
-            {mate.full_name.split(' ')[0]}, {mate.age}
-          </p>
-          <p className="text-[0.68rem] text-white/85">{mate.occupation}</p>
+      {mate.photoUrl ? (
+        <img
+          src={mate.photoUrl}
+          alt={mate.full_name}
+          width={400}
+          height={560}
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+        />
+      ) : (
+        <div className="flex h-full w-full items-center justify-center text-ink-faint">
+          <UserRound className="h-8 w-8" />
         </div>
-      </div>
-      <div className="flex items-center gap-1.5 px-3 py-2 text-[0.68rem] text-ink-muted">
-        <MapPin className="h-3 w-3 text-ink-faint" />
-        {mate.state_of_residence}
+      )}
+
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-scrim via-scrim/55 to-transparent" />
+
+      <div className="absolute inset-x-3 bottom-3 text-white">
+        <p className="truncate font-serif text-[1.05rem] font-semibold leading-tight tracking-[-0.01em]">
+          {mate.full_name.split(' ')[0]}, {mate.age}
+        </p>
+        <p className="mt-0.5 truncate text-[0.68rem] leading-snug text-white/80">{mate.occupation}</p>
+        <span className="mt-1.5 inline-flex max-w-full items-center gap-1 rounded-full glass-photo px-2 py-0.5 text-[0.62rem] font-medium">
+          <MapPin className="h-3 w-3 shrink-0" />
+          <span className="truncate">{mate.state_of_residence}</span>
+        </span>
       </div>
     </button>
   );
 }
 
-/** Card placeholders that hold the grid's shape while the first feed loads. */
+/** Card placeholders that hold the grid's shape while a feed loads. */
 function CardSkeletons({ count = 8 }: { count?: number }) {
   return (
-    <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" aria-hidden>
+    <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" aria-hidden>
       {Array.from({ length: count }).map((_, index) => (
-        <div key={index} className="overflow-hidden rounded-lg border border-hairline bg-raised">
-          <div className="aspect-[4/5] animate-pulse bg-sunken" />
-          <div className="px-3 py-2">
-            <div className="h-2 w-16 animate-pulse rounded bg-sunken" />
-          </div>
-        </div>
+        <div
+          key={index}
+          className="skeleton aspect-[7/10] w-full rounded-[24px] ring-1 ring-black/5"
+        />
       ))}
     </div>
   );
 }
 
-/** "3 of 15 connections used" with the bar that shows what is left. */
-function ConnectionMeter({
+/**
+ * Connections, shown once: the number used, the bar, what is left. Free
+ * members get their own line and the path to Plans in the same card.
+ */
+function ConnectionsCard({
+  subscribed,
   used,
   allowance,
   unlimited,
+  unlockedCount,
+  totalCount,
 }: {
+  subscribed: boolean | null;
   used: number;
   allowance: number;
   unlimited: boolean;
+  unlockedCount: number;
+  totalCount: number;
 }) {
-  if (unlimited) {
-    return (
-      <div className="mt-4 rounded-md border border-gold-line bg-gold-soft px-3.5 py-2.5 text-[0.78rem] text-ink-soft">
-        <span className="font-semibold text-ink">Your plan has unlimited connections.</span> Tap
-        any profile to open it.
-      </div>
-    );
-  }
-
   const left = Math.max(allowance - used, 0);
   const percent = allowance > 0 ? Math.min(100, Math.round((used / allowance) * 100)) : 100;
+  const lockedCount = Math.max(totalCount - unlockedCount, 0);
 
   return (
-    <div className="mt-4 rounded-md border border-hairline bg-raised px-3.5 py-3 shadow-raise">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <p className="text-[0.82rem] font-semibold text-ink" data-testid="connections-used">
-          {used} of {allowance} connections used
-        </p>
-        <p className="text-[0.75rem] text-ink-muted">
-          {left > 0 ? `${left} left — tap any profile to open it` : 'All connections used'}
-        </p>
-      </div>
-      <div
-        className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-sunken"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={allowance}
-        aria-valuenow={used}
-        aria-label="Connections used"
-      >
-        <div
-          className="h-full rounded-full bg-brand transition-[width] duration-500"
-          style={{ width: `${percent}%` }}
-        />
-      </div>
+    <div className="glass flex flex-col justify-between rounded-[22px] p-4 shadow-raise">
+      <p className="inline-flex items-center gap-1.5 text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-ink-faint">
+        <Heart className="h-3.5 w-3.5 text-brand" />
+        Connections
+      </p>
+
+      {subscribed === null ? (
+        <div className="mt-3 space-y-2" aria-hidden>
+          <div className="skeleton h-7 w-16 rounded-md" />
+          <div className="skeleton h-1.5 w-full rounded-full" />
+        </div>
+      ) : subscribed && unlimited ? (
+        <>
+          <p className="mt-2 font-serif text-[1.4rem] font-semibold leading-tight text-ink">
+            Unlimited
+          </p>
+          <p className="mt-1 text-[0.68rem] leading-snug text-ink-muted">
+            Your plan has unlimited connections. Tap any profile to open it.
+          </p>
+        </>
+      ) : subscribed ? (
+        <>
+          <p
+            data-testid="connections-used"
+            className="mt-2 flex flex-wrap items-baseline gap-x-1 text-ink"
+          >
+            <span className="font-serif text-[2.1rem] font-semibold leading-none tracking-[-0.02em]">
+              {used}
+            </span>
+            <span className="text-[0.72rem] font-medium text-ink-muted"> of {allowance} used</span>
+          </p>
+
+          <div
+            className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-sunken"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={allowance}
+            aria-valuenow={used}
+            aria-label="Connections used"
+          >
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-brand to-[#c8557a] transition-[width] duration-500"
+              style={{ width: `${percent}%` }}
+            />
+          </div>
+
+          <p className="mt-2 text-[0.68rem] leading-snug text-ink-muted">
+            {left > 0 ? `${left} left this plan` : 'All connections used'}
+          </p>
+        </>
+      ) : (
+        <>
+          <p className="mt-2 font-serif text-[1.05rem] font-semibold leading-tight text-ink">
+            Free member
+          </p>
+          <p className="mt-1 text-[0.68rem] leading-snug text-ink-muted">
+            Showing {unlockedCount} of {totalCount} available profiles in full
+            {lockedCount > 0 ? ` — ${lockedCount} locked.` : '.'}
+          </p>
+          <Link
+            to="/plans"
+            className="mt-2.5 inline-flex items-center gap-1 self-start text-[0.72rem] font-semibold text-brand hover:underline"
+          >
+            View plans
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </>
+      )}
     </div>
   );
 }
@@ -403,78 +472,152 @@ export const MemberDashboardPage: React.FC = () => {
     void feedQuery.refetch();
   };
 
+  /** Plan pill on the hero: the plan's name, "Free member", or a skeleton. */
+  const planPill = plan ? (plan.active ? planName || 'Subscribed' : 'Free member') : null;
+  const heroPhoto = identity.photoUrl;
+
   return (
-    <MemberShell active="discover">
-      <div className="shell py-6 sm:py-9">
-        <header className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="eyebrow">
+    <MemberShell active="discover" showHeader={false}>
+      {/* ------------------------------------------------------------------
+          HERO — the member's own photo, the wordmark and the three controls,
+          then the name over a dark gradient at the bottom.
+         ------------------------------------------------------------------ */}
+      <section className="relative isolate h-[520px] w-full overflow-hidden sm:h-[560px]">
+        {heroPhoto ? (
+          <img
+            src={heroPhoto}
+            alt=""
+            decoding="async"
+            className="absolute inset-0 h-full w-full object-cover object-[center_18%]"
+          />
+        ) : (
+          <div className="absolute inset-0 bg-[linear-gradient(155deg,#5c1226_0%,#3b1220_48%,#1b1714_100%)]">
+            <div className="absolute inset-0 flex items-center justify-center text-white/15">
+              <UserRound className="h-44 w-44" strokeWidth={0.7} />
+            </div>
+          </div>
+        )}
+
+        {/* Two scrims: one keeps the glass buttons legible at the top, one
+            carries the name at the bottom. Both are dark in either theme. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-scrim/80 to-transparent"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[76%] bg-gradient-to-t from-scrim via-scrim/70 to-transparent"
+        />
+
+        {/* Top row: wordmark, desktop destinations, then bell / theme / menu. */}
+        <div className="absolute inset-x-0 top-0 z-30">
+          <div className="shell flex items-center justify-between gap-3 pt-[calc(env(safe-area-inset-top,0px)+0.7rem)]">
+            <Link
+              to="/dashboard"
+              className="font-serif text-[1.05rem] font-semibold tracking-[-0.01em] text-white"
+            >
+              MySoulmates
+            </Link>
+
+            <nav className="hidden items-center gap-1.5 md:flex" aria-label="Member navigation">
+              <Link
+                to="/dashboard"
+                aria-current="page"
+                className="glass-photo inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[0.78rem] font-semibold"
+              >
+                <LayoutGrid className="h-4 w-4" />
+                Discover
+              </Link>
+              <Link
+                to="/plans"
+                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[0.78rem] font-medium text-white/85 transition-colors hover:text-white"
+              >
+                <Sparkles className="h-4 w-4" />
+                Plans
+              </Link>
+              <Link
+                to="/me"
+                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[0.78rem] font-medium text-white/85 transition-colors hover:text-white"
+              >
+                <UserRound className="h-4 w-4" />
+                My profile
+              </Link>
+            </nav>
+
+            <div className="flex shrink-0 items-center gap-1.5">
+              {identity.userId && (
+                <NotificationBell userId={identity.userId} buttonClassName={GLASS_BUTTON} />
+              )}
+              <ThemeToggle className={GLASS_BUTTON} />
+              <AccountMenuButton buttonClassName={GLASS_BUTTON} />
+            </div>
+          </div>
+
+          {/* Plan pill, directly under the controls. */}
+          <div className="shell mt-3">
+            <span
+              data-testid="header-plan"
+              className="glass-photo inline-flex h-8 max-w-full items-center gap-1.5 rounded-full px-3 text-[0.7rem] font-semibold"
+            >
+              <Sparkles className="h-3.5 w-3.5 shrink-0 text-brand-on-photo" />
+              <span className="truncate">
+                {planPill ?? (
+                  <span
+                    aria-hidden
+                    className="inline-block h-2.5 w-20 rounded-full bg-white/25"
+                  />
+                )}
+              </span>
+            </span>
+          </div>
+        </div>
+
+        {/* Bottom of the hero: eyebrow, full name, one line of context. */}
+        <div className="absolute inset-x-0 bottom-0 z-20 pb-24">
+          <div className="shell">
+            {!heroPhoto && (
+              <Link
+                to="/me"
+                className="glass-photo mb-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[0.72rem] font-semibold"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add your photo
+              </Link>
+            )}
+
+            <p className="text-[0.66rem] font-semibold uppercase tracking-[0.16em] text-brand-on-photo">
               {feedState && feedState !== homeState ? `Discovering · ${feedState}` : 'Your matches'}
             </p>
-            <h1 className="mt-1.5 font-serif text-[clamp(1.6rem,4.5vw,2.1rem)] font-semibold leading-tight tracking-[-0.02em] text-ink">
-              {firstName ? `${firstName}, here are this week’s matches` : 'This week’s matches'}
+
+            <h1
+              data-testid="header-name"
+              className="mt-1.5 font-serif text-[clamp(2.2rem,9.2vw,2.9rem)] font-semibold leading-[1.03] tracking-[-0.02em] text-white"
+            >
+              {identity.name ?? (
+                <span
+                  aria-hidden
+                  className="inline-block h-9 w-48 animate-pulse rounded-md bg-white/25"
+                />
+              )}
             </h1>
-            <p className="mt-2 max-w-md text-[0.88rem] leading-relaxed text-ink-muted">
+
+            <p className="mt-2.5 max-w-md text-[0.83rem] leading-relaxed text-white/85">
               {subscribed === true ? (
-                'Tap any profile to open it — each one you open uses a connection from your plan.'
+                'Here are this week’s matches. Each profile you open uses a connection from your plan.'
               ) : subscribed === false ? (
                 `Free members see ${FREE_MATE_LIMIT} profiles in full. Unlock the rest with a membership.`
               ) : (
-                <span
-                  aria-hidden
-                  className="inline-block h-3 w-56 animate-pulse rounded bg-sunken"
-                />
+                <span aria-hidden className="inline-block h-3 w-56 animate-pulse rounded bg-white/25" />
               )}
             </p>
           </div>
+        </div>
+      </section>
 
-          {subscribed === false && (
-            <Link to="/plans" className="btn-primary !min-h-[42px]">
-              <Sparkles className="h-4 w-4" />
-              View plans
-            </Link>
-          )}
-        </header>
-
-        {subscribed === true && (
-          <ConnectionMeter used={used} allowance={allowance} unlimited={unlimited} />
-        )}
-
-        {/* Discovery follows where the member lives; other locations are one tap away. */}
-        {profile && (
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[0.79rem] text-ink-muted">
-              <MapPin className="h-3.5 w-3.5 text-ink-faint" />
-              {feedState ? `People in ${feedState}` : 'People everywhere'}
-            </span>
-            <label htmlFor="feed-location" className="sr-only">
-              Show people in
-            </label>
-            <select
-              id="feed-location"
-              value={feedState ?? ''}
-              onChange={(event) => setLocation(event.target.value, view !== null)}
-              className="rounded-sm border border-hairline bg-ivory px-2.5 py-1.5 text-[0.79rem] text-ink focus:border-brand-line focus:outline-none focus:ring-2 focus:ring-brand/15"
-            >
-              <option value="">Other locations (all)</option>
-              {NIGERIAN_STATES.map((state) => (
-                <option key={state} value={state}>
-                  {state}
-                </option>
-              ))}
-              <option value="Outside Nigeria">Outside Nigeria</option>
-            </select>
-            {homeState && feedState !== homeState && (
-              <button type="button" onClick={() => setLocation('')} className="btn-quiet">
-                <ArrowLeft className="h-3.5 w-3.5" />
-                Back to {homeState}
-              </button>
-            )}
-          </div>
-        )}
-
+      {/* Two glass cards lift off the hero: connections and one-tap match. */}
+      <div className="shell relative z-20 -mt-14">
         {identity.error && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-hairline bg-sunken px-3.5 py-2.5 text-[0.78rem] text-ink-muted">
+          <div className="glass mb-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-2.5 text-[0.78rem] text-ink-muted">
             <span>{identity.error}</span>
             <button type="button" onClick={retryEverything} className="btn-quiet">
               Try again
@@ -492,30 +635,72 @@ export const MemberDashboardPage: React.FC = () => {
           onSearch={(values) => openView('results', values)}
           onMatch={(values) => openView('match', values)}
           onClear={closeView}
-        />
+          leadingCard={
+            <ConnectionsCard
+              subscribed={subscribed}
+              used={used}
+              allowance={allowance}
+              unlimited={unlimited}
+              unlockedCount={unlockedCount}
+              totalCount={mates.length}
+            />
+          }
+          chips={
+            profile ? (
+              <>
+                <div className="relative shrink-0">
+                  <label htmlFor="feed-location" className="sr-only">
+                    Show people in
+                  </label>
+                  <select
+                    id="feed-location"
+                    value={feedState ?? ''}
+                    onChange={(event) => setLocation(event.target.value, view !== null)}
+                    className="glass h-11 appearance-none rounded-full pl-10 pr-9 text-[0.8rem] font-semibold text-ink focus:outline-none focus:ring-2 focus:ring-brand/25"
+                  >
+                    <option value="">Other locations (all)</option>
+                    {NIGERIAN_STATES.map((state) => (
+                      <option key={state} value={state}>
+                        {state}
+                      </option>
+                    ))}
+                    <option value="Outside Nigeria">Outside Nigeria</option>
+                  </select>
+                  {/* Icons after the select: a native picker paints over
+                      anything rendered before it. */}
+                  <MapPin className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-brand" />
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+                </div>
 
-        {view === null && !feedPending && mates.length > 0 && subscribed !== null && (
-          <div className="mt-4 flex items-center gap-2 rounded-md border border-gold-line bg-gold-soft px-3.5 py-2.5 text-[0.78rem] text-ink-soft">
-            <Lock className="h-3.5 w-3.5 shrink-0 text-gold" />
-            <span>
-              {subscribed === true && !unlimited ? (
-                <>
-                  {connectionsLeft > 0
-                    ? `${connectionsLeft} of ${allowance} connections left — tap any profile to open it.`
-                    : `All ${allowance} connections used. Upgrade to open more profiles.`}
-                </>
-              ) : (
-                <>
-                  Showing {unlockedCount} of {mates.length} available profiles in full
-                  {lockedCount > 0 ? ` — ${lockedCount} locked.` : '.'}
-                </>
-              )}
-            </span>
-          </div>
-        )}
+                {homeState && feedState !== homeState && (
+                  <button
+                    type="button"
+                    onClick={() => setLocation('')}
+                    className="glass inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[0.8rem] font-medium text-ink-soft transition-colors hover:text-ink"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    Back to {homeState}
+                  </button>
+                )}
+              </>
+            ) : null
+          }
+        />
+      </div>
+
+      <div className="shell pb-10">
+        {/* Section title for the grid below. */}
+        <div className="mt-7 flex items-end justify-between gap-3">
+          <h2 className="font-serif text-[1.35rem] font-semibold leading-tight tracking-[-0.01em] text-ink">
+            {feedState ? `This week in ${feedState}` : 'This week’s matches'}
+          </h2>
+          <p className="shrink-0 pb-0.5 text-[0.7rem] text-ink-faint">
+            {mates.length > 0 ? `${mates.length} profiles` : null}
+          </p>
+        </div>
 
         {matches !== null ? (
-          <section className="mt-6 animate-fade-up" aria-live="polite">
+          <section className="mt-4 animate-fade-up" aria-live="polite">
             <p className="eyebrow">Match me</p>
             <h2 className="mt-1 font-serif text-lg font-semibold text-ink">
               {firstName ? `${firstName}, your best matches` : 'Your best matches'}
@@ -526,7 +711,7 @@ export const MemberDashboardPage: React.FC = () => {
             </p>
 
             {matchError && (
-              <p className="mt-3 rounded-md border border-hairline bg-sunken px-3.5 py-2.5 text-[0.78rem] text-ink-muted">
+              <p className="mt-3 rounded-2xl border border-hairline bg-sunken px-4 py-2.5 text-[0.78rem] text-ink-muted">
                 We could not work out your matches: {matchError}
               </p>
             )}
@@ -535,8 +720,8 @@ export const MemberDashboardPage: React.FC = () => {
               <CardSkeletons count={4} />
             ) : matches.length === 0 ? (
               matchError ? null : (
-                <div className="mt-4 rounded-lg border border-dashed border-hairline-strong bg-raised px-6 py-12 text-center">
-                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-sunken text-ink-faint">
+                <div className="glass mt-4 rounded-[24px] px-6 py-12 text-center">
+                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-brand-soft text-brand">
                     <Sparkles className="h-5 w-5" />
                   </div>
                   <h3 className="mt-3 font-serif text-lg font-semibold text-ink">
@@ -550,29 +735,25 @@ export const MemberDashboardPage: React.FC = () => {
               )
             ) : (
               <>
-                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                   {matches.map((mate, index) => (
                     <div key={mate.id} className="flex flex-col">
                       <div className="mb-1.5 flex min-w-0 items-center gap-1.5">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[0.66rem] font-semibold text-brand">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand text-[0.66rem] font-semibold text-white">
                           {index + 1}
                         </span>
-                        <span className="truncate text-[0.66rem] font-semibold uppercase tracking-[0.08em] text-ink-faint">
+                        <span className="truncate text-[0.62rem] font-semibold uppercase tracking-[0.1em] text-ink-faint">
                           {index === 0 ? 'Best match' : 'Strong match'}
                         </span>
                       </div>
 
                       {mate.unlocked ? (
-                        <MateTile
-                          mate={mate}
-                          onOpen={() => openMate(mate)}
-                          onPrefetch={() => prefetchMate(mate)}
-                        />
+                        <MateTile mate={mate} onOpen={() => openMate(mate)} onPrefetch={() => prefetchMate(mate)} />
                       ) : (
                         <LockedTile mate={mate} onOpen={() => setLockedPrompt(true)} />
                       )}
 
-                      <p className="mt-1.5 text-[0.68rem] leading-relaxed text-ink-muted">
+                      <p className="mt-1.5 text-[0.66rem] leading-relaxed text-ink-muted">
                         {mate.reasons.length > 0
                           ? mate.reasons.slice(0, 2).join(' · ')
                           : 'Suggested for you'}
@@ -582,7 +763,7 @@ export const MemberDashboardPage: React.FC = () => {
                 </div>
 
                 {matches.some((mate) => !mate.unlocked) && (
-                  <div className="mt-4 flex items-center gap-2 rounded-md border border-gold-line bg-gold-soft px-3.5 py-2.5 text-[0.78rem] text-ink-soft">
+                  <div className="glass mt-4 flex items-center gap-2 rounded-2xl px-4 py-2.5 text-[0.78rem] text-ink-soft">
                     <Lock className="h-3.5 w-3.5 shrink-0 text-gold" />
                     <span>
                       {matches.some((mate) => mate.unlocked)
@@ -595,13 +776,14 @@ export const MemberDashboardPage: React.FC = () => {
                 )}
 
                 <button type="button" onClick={closeView} className="btn-quiet mt-4">
+                  <ArrowLeft className="h-4 w-4" />
                   Back to all profiles
                 </button>
               </>
             )}
           </section>
         ) : searchResults !== null ? (
-          <section className="mt-6" aria-live="polite">
+          <section className="mt-4" aria-live="polite">
             <p className="eyebrow">Search results</p>
             <h2 className="mt-1 font-serif text-lg font-semibold text-ink">
               {searchQuery.isPending
@@ -615,7 +797,7 @@ export const MemberDashboardPage: React.FC = () => {
             </p>
 
             {searchError && (
-              <p className="mt-3 rounded-md border border-hairline bg-sunken px-3.5 py-2.5 text-[0.78rem] text-ink-muted">
+              <p className="mt-3 rounded-2xl border border-hairline bg-sunken px-4 py-2.5 text-[0.78rem] text-ink-muted">
                 We could not run that search: {searchError}
               </p>
             )}
@@ -623,8 +805,8 @@ export const MemberDashboardPage: React.FC = () => {
             {searchQuery.isPending ? (
               <CardSkeletons />
             ) : searchResults.length === 0 ? (
-              <div className="mt-4 rounded-lg border border-dashed border-hairline-strong bg-raised px-6 py-12 text-center">
-                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-sunken text-ink-faint">
+              <div className="glass mt-4 rounded-[24px] px-6 py-12 text-center">
+                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-brand-soft text-brand">
                   <Search className="h-5 w-5" />
                 </div>
                 <h2 className="mt-3 font-serif text-lg font-semibold text-ink">
@@ -647,17 +829,13 @@ export const MemberDashboardPage: React.FC = () => {
                         onPrefetch={() => prefetchMate(mate)}
                       />
                     ) : (
-                      <LockedTile
-                        key={mate.id}
-                        mate={mate}
-                        onOpen={() => setLockedPrompt(true)}
-                      />
+                      <LockedTile key={mate.id} mate={mate} onOpen={() => setLockedPrompt(true)} />
                     )
                   )}
                 </div>
 
                 {searchResults.some((mate) => !mate.unlocked) && (
-                  <div className="mt-4 flex items-center gap-2 rounded-md border border-gold-line bg-gold-soft px-3.5 py-2.5 text-[0.78rem] text-ink-soft">
+                  <div className="glass mt-4 flex items-center gap-2 rounded-2xl px-4 py-2.5 text-[0.78rem] text-ink-soft">
                     <Lock className="h-3.5 w-3.5 shrink-0 text-gold" />
                     <span>
                       {searchResults.filter((mate) => mate.unlocked).length} of{' '}
@@ -672,7 +850,7 @@ export const MemberDashboardPage: React.FC = () => {
         ) : feedPending ? (
           <CardSkeletons />
         ) : feedError ? (
-          <div className="mt-6 rounded-lg border border-hairline bg-raised px-6 py-12 text-center shadow-raise">
+          <div className="glass mt-4 rounded-[24px] px-6 py-12 text-center shadow-raise">
             <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-sunken text-ink-faint">
               <X className="h-5 w-5" />
             </div>
@@ -682,16 +860,12 @@ export const MemberDashboardPage: React.FC = () => {
             <p className="mx-auto mt-1.5 max-w-sm text-[0.85rem] leading-relaxed text-ink-muted">
               {feedError}
             </p>
-            <button
-              type="button"
-              onClick={() => void feedQuery.refetch()}
-              className="btn-primary mt-4"
-            >
+            <button type="button" onClick={() => void feedQuery.refetch()} className="btn-primary mt-4">
               Try again
             </button>
           </div>
         ) : mates.length === 0 ? (
-          <div className="mt-8 rounded-lg border border-dashed border-hairline-strong bg-raised px-6 py-14 text-center">
+          <div className="glass mt-4 rounded-[24px] px-6 py-14 text-center">
             <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-sunken text-ink-faint">
               <UserRound className="h-5 w-5" />
             </div>
@@ -699,8 +873,7 @@ export const MemberDashboardPage: React.FC = () => {
               No {seeking === 'man' ? 'men' : 'women'} in {feedState || 'your area'} yet
             </h2>
             <p className="mx-auto mt-1.5 max-w-sm text-[0.85rem] leading-relaxed text-ink-muted">
-              Try another location above, or come back soon — new members are reviewed
-              regularly.
+              Try another location above, or come back soon — new members are reviewed regularly.
             </p>
             {feedState && (
               <button type="button" onClick={() => setLocation('')} className="btn-secondary mt-4">
@@ -712,13 +885,14 @@ export const MemberDashboardPage: React.FC = () => {
           <>
             <div
               data-testid="discover-grid"
-              className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
+              className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
             >
-              {pageMates.map((mate) =>
+              {pageMates.map((mate, index) =>
                 mate.unlocked ? (
                   <MateTile
                     key={mate.id}
                     mate={mate}
+                    delay={index < PAGE_SIZE ? index * 45 : 0}
                     onOpen={() => openMate(mate)}
                     onPrefetch={() => prefetchMate(mate)}
                   />
@@ -735,12 +909,12 @@ export const MemberDashboardPage: React.FC = () => {
               </p>
             )}
 
-            <div className="mt-5 flex items-center justify-between gap-3">
+            <div className="mt-6 flex items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={() => setPage(Math.max(page - 1, 0))}
                 disabled={page === 0}
-                className="btn-quiet disabled:opacity-40"
+                className="glass inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-[0.8rem] font-semibold text-ink transition-colors hover:text-brand disabled:opacity-40"
               >
                 <ArrowLeft className="h-4 w-4" />
                 Previous
@@ -752,7 +926,7 @@ export const MemberDashboardPage: React.FC = () => {
                 type="button"
                 onClick={() => setPage(Math.min(page + 1, pageCount - 1))}
                 disabled={page >= pageCount - 1}
-                className="btn-secondary !min-h-[40px] disabled:opacity-40"
+                className="btn-primary !min-h-[44px] !rounded-full disabled:opacity-40"
               >
                 Next profiles
                 <ArrowRight className="h-4 w-4" />
@@ -762,7 +936,7 @@ export const MemberDashboardPage: React.FC = () => {
         )}
 
         {subscribed === false && mates.length > 0 && (
-          <div className="mt-6 rounded-lg border border-hairline bg-raised p-5 shadow-raise sm:flex sm:items-center sm:justify-between sm:gap-6">
+          <div className="glass mt-6 rounded-[24px] p-5 sm:flex sm:items-center sm:justify-between sm:gap-6">
             <div>
               <h2 className="text-[0.95rem] font-semibold text-ink">
                 Want to connect with everyone?
@@ -780,7 +954,7 @@ export const MemberDashboardPage: React.FC = () => {
         )}
 
         {subscribed === true && !unlimited && connectionsLeft === 0 && (
-          <div className="mt-6 rounded-lg border border-hairline bg-raised p-5 shadow-raise sm:flex sm:items-center sm:justify-between sm:gap-6">
+          <div className="glass mt-6 rounded-[24px] p-5 sm:flex sm:items-center sm:justify-between sm:gap-6">
             <div>
               <h2 className="text-[0.95rem] font-semibold text-ink">
                 You have used all {allowance} connections
@@ -795,6 +969,17 @@ export const MemberDashboardPage: React.FC = () => {
             </Link>
           </div>
         )}
+
+        {view === null && !feedPending && mates.length > 0 && subscribed !== null && lockedCount > 0 && (
+          <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-[0.72rem] text-ink-faint">
+            <Lock className="h-3.5 w-3.5" />
+            {subscribed === true && !unlimited
+              ? connectionsLeft > 0
+                ? `${connectionsLeft} of ${allowance} connections left — tap any profile to open it.`
+                : `All ${allowance} connections used. Upgrade to open more profiles.`
+              : `${lockedCount} ${lockedCount === 1 ? 'profile is' : 'profiles are'} locked.`}
+          </p>
+        )}
       </div>
 
       {lockedPrompt && (
@@ -802,22 +987,22 @@ export const MemberDashboardPage: React.FC = () => {
           role="dialog"
           aria-modal="true"
           aria-label={lockedTitle}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-scrim/45 p-4 sm:items-center"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-scrim/55 p-4 sm:items-center"
           onClick={() => setLockedPrompt(false)}
         >
           <div
-            className="w-full max-w-sm animate-settle rounded-lg border border-hairline bg-raised p-5 text-center shadow-lift"
+            className="w-full max-w-sm animate-settle rounded-[26px] border border-hairline bg-raised p-5 text-center shadow-lift"
             onClick={(event) => event.stopPropagation()}
           >
             <button
               type="button"
               onClick={() => setLockedPrompt(false)}
               aria-label="Close"
-              className="ml-auto flex h-8 w-8 items-center justify-center rounded-full text-ink-faint hover:bg-sunken"
+              className="ml-auto flex h-9 w-9 items-center justify-center rounded-full text-ink-faint hover:bg-sunken"
             >
               <X className="h-4 w-4" />
             </button>
-            <div className="mx-auto -mt-2 flex h-11 w-11 items-center justify-center rounded-full bg-gold-soft text-gold">
+            <div className="mx-auto -mt-2 flex h-12 w-12 items-center justify-center rounded-full bg-brand-soft text-brand">
               <Lock className="h-5 w-5" />
             </div>
             <h2 className="mt-3 font-serif text-lg font-semibold text-ink">{lockedTitle}</h2>

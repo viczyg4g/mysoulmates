@@ -89,7 +89,7 @@ test.describe('member navigation', () => {
     await page.locator('#feed-location').selectOption('Abia');
     await abiaFeed;
     await expect(page).toHaveURL(/location=Abia/);
-    await expect(page.getByText('People in Abia')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'This week in Abia' })).toBeVisible();
 
     // The heading switches with the URL, the cards only after the new feed
     // lands — record them once they are the Abia grid, not the previous one.
