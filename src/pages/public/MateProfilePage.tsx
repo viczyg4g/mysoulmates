@@ -1,29 +1,41 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  ArrowLeft,
   Briefcase,
   ChevronLeft,
   ChevronRight,
   Dna,
   GraduationCap,
   HeartHandshake,
-  Loader2,
   Lock,
   MapPin,
   Sparkles,
   UserRound,
   X,
 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { MemberShell } from '../../components/member/MemberShell';
+import { BackButton } from '../../components/BackButton';
 import { InterestActionCard } from '../../components/member/InterestActionCard';
-import { useMemberSession } from '../../lib/memberSession';
+import { memberKeys, queryClient } from '../../lib/queryClient';
+import { useApplyConnectionUsage, useMemberIdentity } from '../../hooks/useMemberData';
+import { useBackToClose } from '../../hooks/useBackToClose';
 import {
   FREE_MATE_LIMIT,
   fetchMateDetail,
   signedPhotoUrls,
   type MateDetail,
 } from '../../services/memberProfile';
+
+/** The tile data handed over by the dashboard, so the page paints instantly. */
+interface MateCardSnapshot {
+  id: string;
+  full_name: string;
+  age: number;
+  occupation: string;
+  state_of_residence: string;
+  photoUrl: string | null;
+}
 
 function DetailRow({
   icon,
@@ -46,73 +58,98 @@ function DetailRow({
   );
 }
 
+/** Holds the hero's shape while the details arrive, without hiding the photo. */
+function DetailSkeletons() {
+  return (
+    <div className="mt-4 space-y-2.5" aria-hidden>
+      <div className="h-3 w-2/3 animate-pulse rounded bg-sunken" />
+      <div className="h-3 w-1/2 animate-pulse rounded bg-sunken" />
+      <div className="mt-5 grid grid-cols-1 gap-3 rounded-md bg-sunken p-4 sm:grid-cols-2">
+        {Array.from({ length: 6 }).map((_, index) => (
+          <div key={index} className="h-8 animate-pulse rounded bg-ivory" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export const MateProfilePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { loading, session } = useMemberSession();
+  const identity = useMemberIdentity();
+  const applyUsage = useApplyConnectionUsage();
 
-  const [detail, setDetail] = useState<MateDetail | null>(null);
-  const [photoUrls, setPhotoUrls] = useState<string[]>([]);
-  const [busy, setBusy] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  /** Index of the photo open in the full-screen viewer, or null. */
   const [viewer, setViewer] = useState<number | null>(null);
+  /** Index of the photo open in the full-screen viewer, or null. */
+
+  // Phone BACK closes the photo viewer instead of leaving the profile.
+  useBackToClose(viewer !== null, () => setViewer(null));
 
   useEffect(() => {
     document.title = 'Member profile | MySoulmates';
   }, []);
 
   useEffect(() => {
-    if (loading) return;
-    if (!session) {
-      navigate(`/login?next=/mates/${id ?? ''}`, { replace: true });
-      return;
-    }
-    if (!id) {
-      navigate('/dashboard', { replace: true });
-      return;
-    }
+    if (identity.loading) return;
+    if (identity.userId) return;
+    navigate(`/login?next=/mates/${id ?? ''}`, { replace: true });
+  }, [identity.loading, identity.userId, id, navigate]);
 
-    let active = true;
-    (async () => {
-      setBusy(true);
-      try {
-        const { detail: result, error: fetchError } = await fetchMateDetail(id);
+  useEffect(() => {
+    if (!id) navigate('/dashboard', { replace: true });
+  }, [id, navigate]);
 
-        if (!active) return;
+  /**
+   * The tile the member just tapped. Reading it from the cache means the photo
+   * and the name are on screen in the same commit as the route change; only
+   * the extra details wait for the network.
+   */
+  const card = id
+    ? queryClient.getQueryData<MateCardSnapshot>(memberKeys.mateCard(id))
+    : undefined;
 
-        if (fetchError || !result) {
-          setError(
-            fetchError === 'profile_not_found'
-              ? 'This profile is no longer available.'
-              : fetchError || 'We could not load this profile.'
-          );
-          return;
-        }
+  const mateQuery = useQuery({
+    queryKey: memberKeys.mate(id ?? 'none'),
+    queryFn: async () => {
+      const { detail, error } = await fetchMateDetail(id!);
+      if (error || !detail) throw new Error(error || 'unavailable');
+      const paths = detail.photo_paths || [];
+      const signed = await signedPhotoUrls(paths);
+      return {
+        detail,
+        photos: paths
+          .map((path) => signed[path])
+          .filter((url): url is string => Boolean(url)),
+      };
+    },
+    enabled: Boolean(id && identity.userId),
+    // Opening the same profile again, or coming BACK to it, is instant and
+    // never touches the connection allowance twice.
+    staleTime: 5 * 60 * 1000,
+    retry: 0,
+  });
 
-        setDetail(result);
-        const paths = result.photo_paths || [];
-        const signed = await signedPhotoUrls(paths);
-        if (!active) return;
-        setPhotoUrls(paths.map((path) => signed[path]).filter((url): url is string => Boolean(url)));
-      } catch {
-        if (active) setError('We could not load this profile. Please try again.');
-      } finally {
-        if (active) setBusy(false);
-      }
-    })();
+  const detail: MateDetail | undefined = mateQuery.data?.detail;
+  const photos = mateQuery.data?.photos ?? (card?.photoUrl ? [card.photoUrl] : []);
 
-    return () => {
-      active = false;
-    };
-  }, [loading, session, navigate, id]);
+  // A profile read reports the plan's usage; mirror it so the dashboard meter
+  // is already correct when the member goes back.
+  useEffect(() => {
+    if (!detail) return;
+    applyUsage(identity.userId, {
+      used: detail.unlocks_used,
+      allowance: detail.unlocks_allowance,
+      active: detail.subscription_active,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [detail, identity.userId]);
 
   // Full-screen viewer: arrow keys step through photos, Escape closes, and the
   // page behind it does not scroll.
   useEffect(() => {
     if (viewer === null) return;
 
-    const total = photoUrls.length;
+    const total = photos.length;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setViewer(null);
       if (event.key === 'ArrowRight' && total > 1) {
@@ -131,37 +168,40 @@ export const MateProfilePage: React.FC = () => {
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = previousOverflow;
     };
-  }, [viewer, photoUrls.length]);
+  }, [viewer, photos.length]);
 
-  const firstName = detail?.full_name?.split(' ')[0] ?? '';
+  const firstName = detail?.full_name?.split(' ')[0] ?? card?.full_name?.split(' ')[0] ?? '';
   const unlocksUsed = detail?.unlocks_used ?? 0;
   const unlocksAllowance = detail?.unlocks_allowance ?? 0;
   const limitedPlan = Boolean(detail?.subscription_active) && unlocksAllowance < 2147483647;
   const connectionsLeft = limitedPlan ? Math.max(unlocksAllowance - unlocksUsed, 0) : 0;
+  const mateError = mateQuery.error ? (mateQuery.error as Error).message : null;
   // The number is deliberately not part of the profile payload. The card asks
   // the server for it only when the member taps Connect.
+
+  const heroPhoto = photos[0] ?? card?.photoUrl ?? null;
+  const hasSomething = Boolean(detail || card);
 
   return (
     <MemberShell active="discover">
       <div className="shell py-5 sm:py-8">
-        <button
-          type="button"
-          onClick={() => navigate('/dashboard')}
-          className="btn-quiet -ml-1 mb-4"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to matches
-        </button>
+        <BackButton label="Back to matches" fallback="/dashboard" className="mb-4" />
 
-        {busy ? (
-          <div className="flex items-center justify-center py-24">
-            <Loader2 className="h-6 w-6 animate-spin text-brand" />
+        {!hasSomething && mateQuery.isPending ? (
+          <div className="mx-auto max-w-2xl overflow-hidden rounded-lg border border-hairline bg-raised shadow-raise">
+            <div className="aspect-[4/5] animate-pulse bg-sunken sm:aspect-[4/3]" />
+            <div className="p-5">
+              <div className="h-5 w-1/2 animate-pulse rounded bg-sunken" />
+              <DetailSkeletons />
+            </div>
           </div>
-        ) : error || !detail ? (
+        ) : !hasSomething || mateError ? (
           <div className="rounded-lg border border-dashed border-hairline-strong bg-raised px-6 py-14 text-center">
             <h1 className="font-serif text-lg font-semibold text-ink">Profile unavailable</h1>
             <p className="mx-auto mt-1.5 max-w-sm text-[0.85rem] leading-relaxed text-ink-muted">
-              {error || 'We could not load this profile.'}
+              {mateError === 'profile_not_found'
+                ? 'This profile is no longer available.'
+                : mateError || 'We could not load this profile.'}
             </p>
             <Link to="/dashboard" className="btn-secondary mt-4">
               Back to matches
@@ -171,12 +211,14 @@ export const MateProfilePage: React.FC = () => {
           <div className="mx-auto max-w-2xl">
             <div className="overflow-hidden rounded-lg border border-hairline bg-raised shadow-raise">
               <div className="relative aspect-[4/5] bg-sunken sm:aspect-[4/3]">
-                {photoUrls[0] ? (
+                {heroPhoto ? (
                   <img
-                    src={photoUrls[0]}
-                    alt={detail.full_name}
+                    src={heroPhoto}
+                    alt={detail?.full_name ?? card?.full_name ?? ''}
+                    width={800}
+                    height={1000}
                     decoding="async"
-                    className={`h-full w-full object-cover ${detail.locked ? 'blur-md' : ''}`}
+                    className={`h-full w-full object-cover ${detail?.locked ? 'blur-md' : ''}`}
                   />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-ink-faint">
@@ -184,7 +226,7 @@ export const MateProfilePage: React.FC = () => {
                   </div>
                 )}
 
-                {!detail.locked && photoUrls[0] && (
+                {detail && !detail.locked && photos[0] && (
                   <button
                     type="button"
                     onClick={() => setViewer(0)}
@@ -193,7 +235,7 @@ export const MateProfilePage: React.FC = () => {
                   />
                 )}
 
-                {detail.locked && (
+                {detail?.locked && (
                   <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-scrim/35 px-6 text-center backdrop-blur-[2px]">
                     <span className="flex h-10 w-10 items-center justify-center rounded-full bg-raised text-ink-muted shadow-raise">
                       <Lock className="h-4 w-4" />
@@ -206,14 +248,27 @@ export const MateProfilePage: React.FC = () => {
               </div>
 
               <div className="p-5">
-                <h1 className="font-serif text-[clamp(1.4rem,4.5vw,1.85rem)] font-semibold leading-tight tracking-[-0.02em] text-ink">
-                  {detail.full_name}
-                  {!detail.locked && (
-                    <span className="text-ink-muted">, {detail.age}</span>
+                <h1
+                  data-testid="mate-name"
+                  className="font-serif text-[clamp(1.4rem,4.5vw,1.85rem)] font-semibold leading-tight tracking-[-0.02em] text-ink"
+                >
+                  {detail?.full_name ?? card?.full_name}
+                  {(detail ? !detail.locked : true) && (
+                    <span className="text-ink-muted">
+                      , {detail?.age ?? card?.age}
+                    </span>
                   )}
                 </h1>
 
-                {detail.locked ? (
+                {!detail ? (
+                  <>
+                    <p className="mt-1 text-[0.9rem] text-ink-muted">
+                      {card?.occupation}
+                      {card?.state_of_residence ? ` · ${card.state_of_residence}` : ''}
+                    </p>
+                    <DetailSkeletons />
+                  </>
+                ) : detail.locked ? (
                   <div className="mt-4 rounded-md border border-gold-line bg-gold-soft p-4">
                     <p className="text-[0.85rem] font-semibold text-ink">
                       {detail.subscription_active ? 'All connections used' : 'Subscribe to open other profiles'}
@@ -238,7 +293,10 @@ export const MateProfilePage: React.FC = () => {
                     {limitedPlan && (
                       <div className="mt-4 rounded-md border border-hairline bg-ivory p-3">
                         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                          <p className="text-[0.78rem] font-semibold text-ink">
+                          <p
+                            data-testid="connections-used"
+                            className="text-[0.78rem] font-semibold text-ink"
+                          >
                             {unlocksUsed} of {unlocksAllowance} connections used
                           </p>
                           <p className="text-[0.72rem] text-ink-muted">
@@ -261,20 +319,22 @@ export const MateProfilePage: React.FC = () => {
                       </div>
                     )}
 
-                    {photoUrls.length > 1 && (
+                    {photos.length > 1 && (
                       <div className="mt-4">
                         <div className="grid grid-cols-3 gap-2">
-                          {photoUrls.slice(1, 4).map((url, index) => (
+                          {photos.slice(1, 4).map((url, index) => (
                             <button
                               key={url}
                               type="button"
                               onClick={() => setViewer(index + 1)}
-                              aria-label={`Open ${detail.full_name}'s photo ${index + 2} of ${photoUrls.length} full screen`}
+                              aria-label={`Open ${detail.full_name}'s photo ${index + 2} of ${photos.length} full screen`}
                               className="aspect-square overflow-hidden rounded-md bg-sunken ring-1 ring-hairline transition-transform active:scale-[0.98]"
                             >
                               <img
                                 src={url}
                                 alt={`${detail.full_name} photo ${index + 2}`}
+                                width={200}
+                                height={200}
                                 loading="lazy"
                                 decoding="async"
                                 className="h-full w-full object-cover"
@@ -343,17 +403,17 @@ export const MateProfilePage: React.FC = () => {
               </div>
             </div>
 
-            {viewer !== null && photoUrls[viewer] && (
+            {viewer !== null && photos[viewer] && (
               <div
                 role="dialog"
                 aria-modal="true"
-                aria-label={`${detail.full_name} photo ${viewer + 1} of ${photoUrls.length}`}
+                aria-label={`${detail?.full_name ?? card?.full_name ?? 'Profile'} photo ${viewer + 1} of ${photos.length}`}
                 className="fixed inset-0 z-[60] flex items-center justify-center bg-scrim/95 p-3"
                 onClick={() => setViewer(null)}
               >
                 <img
-                  src={photoUrls[viewer]}
-                  alt={`${detail.full_name} photo ${viewer + 1}`}
+                  src={photos[viewer]}
+                  alt={`${detail?.full_name ?? card?.full_name ?? 'Profile'} photo ${viewer + 1}`}
                   decoding="async"
                   onClick={(event) => event.stopPropagation()}
                   className="max-h-[86vh] max-w-full rounded-md object-contain"
@@ -368,7 +428,7 @@ export const MateProfilePage: React.FC = () => {
                   <X className="h-5 w-5" />
                 </button>
 
-                {photoUrls.length > 1 && (
+                {photos.length > 1 && (
                   <>
                     <button
                       type="button"
@@ -377,7 +437,7 @@ export const MateProfilePage: React.FC = () => {
                         setViewer((current) =>
                           current === null
                             ? current
-                            : (current - 1 + photoUrls.length) % photoUrls.length
+                            : (current - 1 + photos.length) % photos.length
                         );
                       }}
                       aria-label="Previous photo"
@@ -390,7 +450,7 @@ export const MateProfilePage: React.FC = () => {
                       onClick={(event) => {
                         event.stopPropagation();
                         setViewer((current) =>
-                          current === null ? current : (current + 1) % photoUrls.length
+                          current === null ? current : (current + 1) % photos.length
                         );
                       }}
                       aria-label="Next photo"
@@ -399,7 +459,7 @@ export const MateProfilePage: React.FC = () => {
                       <ChevronRight className="h-5 w-5" />
                     </button>
                     <span className="absolute bottom-5 left-1/2 -translate-x-1/2 rounded-full bg-white/15 px-3 py-1 text-[0.75rem] font-medium text-white backdrop-blur-sm">
-                      {viewer + 1} / {photoUrls.length}
+                      {viewer + 1} / {photos.length}
                     </span>
                   </>
                 )}

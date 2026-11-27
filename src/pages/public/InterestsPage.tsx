@@ -1,8 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, Heart, Loader2, MapPin, MessageCircle, UserRound } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MemberShell } from '../../components/member/MemberShell';
-import { useMemberSession } from '../../lib/memberSession';
+import { BackButton } from '../../components/BackButton';
+import { memberKeys } from '../../lib/queryClient';
+import { useMemberIdentity } from '../../hooks/useMemberData';
 import { signedPhotoUrls } from '../../services/memberProfile';
 import {
   fetchContact,
@@ -44,7 +47,15 @@ const InterestRow: React.FC<{
       aria-label={`Open ${item.full_name}'s profile`}
     >
       {item.photoUrl ? (
-        <img src={item.photoUrl} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+        <img
+          src={item.photoUrl}
+          alt=""
+          width={56}
+          height={56}
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover"
+        />
       ) : (
         <span className="flex h-full w-full items-center justify-center text-ink-faint">
           <UserRound className="h-5 w-5" />
@@ -79,9 +90,7 @@ const InterestRow: React.FC<{
             : item.status === 'accepted' || item.status === 'admin_approved'
               ? 'Connected'
               : 'Interest sent'
-          : tab === 'received'
-            ? timeAgo(item.created_at || '')
-            : timeAgo(item.created_at || '')}
+          : timeAgo(item.created_at || '')}
       </p>
 
       {tab === 'received' && item.status === 'pending' && (
@@ -129,63 +138,82 @@ const InterestRow: React.FC<{
   </div>
 );
 
+const RowSkeletons = () => (
+  <div className="space-y-2.5" aria-hidden>
+    {Array.from({ length: 3 }).map((_, index) => (
+      <div key={index} className="flex items-start gap-3 rounded-lg border border-hairline bg-raised p-3.5">
+        <div className="h-14 w-14 shrink-0 animate-pulse rounded-full bg-sunken" />
+        <div className="flex-1 space-y-2 py-1">
+          <div className="h-3 w-1/3 animate-pulse rounded bg-sunken" />
+          <div className="h-2.5 w-1/4 animate-pulse rounded bg-sunken" />
+          <div className="h-2.5 w-2/3 animate-pulse rounded bg-sunken" />
+        </div>
+      </div>
+    ))}
+  </div>
+);
+
 export const InterestsPage: React.FC = () => {
   const navigate = useNavigate();
-  const { loading, session } = useMemberSession();
+  const queryClient = useQueryClient();
+  const identity = useMemberIdentity();
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialTab = (searchParams.get('tab') as Tab) || 'received';
-  const [tab, setTab] = useState<Tab>(TABS.some((item) => item.key === initialTab) ? initialTab : 'received');
-  const [data, setData] = useState<MyInterests>({ received: [], sent: [], connected: [] });
-  const [photos, setPhotos] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // The tab lives in the URL (replaced, not pushed), so BACK leaves Interests
+  // in one step instead of walking through every tab the member tapped.
+  const tabParam = searchParams.get('tab');
+  const tab: Tab = TABS.some((item) => item.key === tabParam)
+    ? (tabParam as Tab)
+    : 'received';
+
+  const setTab = (next: Tab) => {
+    setSearchParams(next === 'received' ? {} : { tab: next }, { replace: true });
+  };
 
   useEffect(() => {
     document.title = 'Interests | MySoulmates';
   }, []);
 
   useEffect(() => {
-    if (loading) return;
-    if (!session) navigate('/login?next=/interests', { replace: true });
-  }, [loading, session, navigate]);
+    if (identity.loading) return;
+    if (!identity.userId) navigate('/login?next=/interests', { replace: true });
+  }, [identity.loading, identity.userId, navigate]);
 
-  const load = React.useCallback(async () => {
-    setBusy(true);
-    const next = await fetchMyInterests();
-    const all = [...next.received, ...next.sent, ...next.connected]
-      .map((item) => item.photo_path)
-      .filter((path): path is string => Boolean(path));
-    const signed = await signedPhotoUrls(all);
-    setPhotos(signed);
-    setData(next);
-    setBusy(false);
-  }, []);
+  const interestsQuery = useQuery({
+    queryKey: memberKeys.interests,
+    queryFn: async () => {
+      const next = await fetchMyInterests();
+      const all = [...next.received, ...next.sent, ...next.connected]
+        .map((item) => item.photo_path)
+        .filter((path): path is string => Boolean(path));
+      const photos = await signedPhotoUrls(all);
+      return { data: next as MyInterests, photos };
+    },
+    enabled: Boolean(identity.userId),
+    staleTime: 60 * 1000,
+  });
 
-  useEffect(() => {
-    if (!session) return;
-    void load();
-  }, [session, load]);
-
-  const rowsFor = (key: Tab): Row[] =>
-    data[key].map((item) => ({
-      ...item,
-      photoUrl: item.photo_path ? photos[item.photo_path] ?? null : null,
-    }));
-
-  const rows = useMemo(() => rowsFor(tab), [data, photos, tab]);
+  const mutation = useMutation({
+    mutationFn: ({ id, accept }: { id: string; accept: boolean }) =>
+      respondToInterest(id, accept),
+    onSuccess: (result, variables) => {
+      if (!result.ok) {
+        setError('We could not save that just now. Please try again.');
+        return;
+      }
+      // Only the interests list changed — nothing else is refetched.
+      void queryClient.invalidateQueries({ queryKey: memberKeys.interests });
+      if (variables.accept) setTab('connected');
+    },
+  });
 
   const answer = async (id: string, accept: boolean) => {
     setBusyId(id);
     setError(null);
-    const result = await respondToInterest(id, accept);
+    await mutation.mutateAsync({ id, accept });
     setBusyId(null);
-    if (!result.ok) {
-      setError('We could not save that just now. Please try again.');
-      return;
-    }
-    await load();
-    if (accept) setTab('connected');
   };
 
   const connect = async (item: Row) => {
@@ -198,12 +226,31 @@ export const InterestsPage: React.FC = () => {
     window.open(whatsappUrl(number, firstName(item.full_name)), '_blank', 'noopener,noreferrer');
   };
 
-  const counts = { received: data.received.length, sent: data.sent.length, connected: data.connected.length };
+  const data: MyInterests = interestsQuery.data?.data ?? { received: [], sent: [], connected: [] };
+  const photos = interestsQuery.data?.photos ?? {};
+
+  const rows = useMemo<Row[]>(
+    () =>
+      data[tab].map((item) => ({
+        ...item,
+        photoUrl: item.photo_path ? photos[item.photo_path] ?? null : null,
+      })),
+    [data, photos, tab]
+  );
+
+  const counts = {
+    received: data.received.length,
+    sent: data.sent.length,
+    connected: data.connected.length,
+  };
+  const busy = interestsQuery.isPending;
 
   return (
     <MemberShell active="discover">
       <div className="shell py-5 sm:py-8">
         <div className="mx-auto max-w-2xl">
+          <BackButton label="Back" fallback="/dashboard" className="mb-3" />
+
           <p className="eyebrow">Connections</p>
           <h1 className="mt-1 font-serif text-[clamp(1.5rem,4.5vw,1.9rem)] font-semibold leading-tight tracking-[-0.02em] text-ink">
             Interests
@@ -219,10 +266,7 @@ export const InterestsPage: React.FC = () => {
                 type="button"
                 role="tab"
                 aria-selected={tab === item.key}
-                onClick={() => {
-                  setTab(item.key);
-                  setSearchParams(item.key === 'received' ? {} : { tab: item.key }, { replace: true });
-                }}
+                onClick={() => setTab(item.key)}
                 className={`flex-1 rounded-full px-2 py-1.5 text-[0.76rem] font-semibold transition-colors ${
                   tab === item.key ? 'bg-brand text-white' : 'text-ink-muted hover:bg-ivory'
                 }`}
@@ -245,8 +289,19 @@ export const InterestsPage: React.FC = () => {
 
           <div className="mt-4 space-y-2.5">
             {busy ? (
-              <div className="flex justify-center py-16">
-                <Loader2 className="h-5 w-5 animate-spin text-brand" />
+              <RowSkeletons />
+            ) : interestsQuery.error ? (
+              <div className="rounded-lg border border-dashed border-hairline-strong bg-raised px-5 py-10 text-center">
+                <p className="text-[0.88rem] font-semibold text-ink">
+                  Your interests did not load
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void interestsQuery.refetch()}
+                  className="btn-secondary mt-3"
+                >
+                  Try again
+                </button>
               </div>
             ) : rows.length === 0 ? (
               <div className="rounded-lg border border-dashed border-hairline-strong bg-raised px-5 py-12 text-center">

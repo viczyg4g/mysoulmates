@@ -100,3 +100,98 @@ export async function processImageFile(file: File): Promise<ProcessedPhoto> {
     reader.readAsDataURL(file);
   });
 }
+
+/*
+ * Member uploads
+ *
+ * Phones now shoot 8–15 MB photos. Uploading those straight to storage costs
+ * the member's data and fills the bucket with pixels no screen can show. Every
+ * member photo is therefore re-encoded before it leaves the device: longest
+ * edge capped at 1600px (a profile card is never wider than that, even on a
+ * retina phone) and JPEG quality 0.85, which stays visually identical while
+ * typically shrinking the file by 90%+.
+ *
+ * The original is kept whenever re-encoding would not help, or when the browser
+ * cannot decode the format — an upload must never fail because of optimisation.
+ */
+const UPLOAD_MAX_DIMENSION = 1600;
+const UPLOAD_JPEG_QUALITY = 0.85;
+/** Already-small, already-small-enough images are passed through untouched. */
+const UPLOAD_SKIP_BYTES = 350 * 1024;
+
+function baseFileName(name: string): string {
+  return name.replace(/\.[^/.]+$/, '') || 'photo';
+}
+
+async function decodeImage(file: File): Promise<ImageBitmap | HTMLImageElement> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      return await createImageBitmap(file);
+    } catch {
+      /* HEIC and friends fall through to the <img> decoder */
+    }
+  }
+
+  const url = URL.createObjectURL(file);
+  try {
+    return await new Promise<HTMLImageElement>((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error('unreadable image'));
+      image.src = url;
+    });
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/**
+ * Shrinks a photo for storage without a visible loss of quality. Returns the
+ * original file whenever shrinking is impossible or pointless.
+ */
+export async function compressPhotoForUpload(file: File): Promise<File> {
+  if (file.type && !file.type.startsWith('image/')) return file;
+
+  try {
+    const source = await decodeImage(file);
+    const width = source.width;
+    const height = source.height;
+    if (!width || !height) return file;
+
+    const longest = Math.max(width, height);
+    if (longest <= UPLOAD_MAX_DIMENSION && file.size <= UPLOAD_SKIP_BYTES) return file;
+
+    const scale = Math.min(1, UPLOAD_MAX_DIMENSION / longest);
+    const targetWidth = Math.max(1, Math.round(width * scale));
+    const targetHeight = Math.max(1, Math.round(height * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = targetWidth;
+    canvas.height = targetHeight;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    // Transparent PNGs stay readable on the app's warm background.
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, targetWidth, targetHeight);
+    ctx.drawImage(source as CanvasImageSource, 0, 0, targetWidth, targetHeight);
+
+    if ('close' in source && typeof source.close === 'function') source.close();
+
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/jpeg', UPLOAD_JPEG_QUALITY)
+    );
+
+    if (!blob || blob.size >= file.size) return file;
+
+    return new File([blob], `${baseFileName(file.name)}.jpg`, {
+      type: 'image/jpeg',
+      lastModified: Date.now(),
+    });
+  } catch {
+    return file;
+  }
+}

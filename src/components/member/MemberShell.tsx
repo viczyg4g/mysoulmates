@@ -10,8 +10,6 @@ import {
   UserRound,
 } from 'lucide-react';
 import { signOutMember } from '../../lib/memberSession';
-import { supabaseMember } from '../../lib/supabaseMember';
-import { fetchMembershipStatus, fetchMyProfile, signedPhotoUrl } from '../../services/memberProfile';
 import { sendWelcomeEmail } from '../../services/notify';
 import { TELEGRAM_COMMUNITY_URL, getWhatsAppSupportUrl } from '../../config';
 import { AnnouncementNotice } from './AnnouncementNotice';
@@ -19,35 +17,13 @@ import { ThemeToggle } from './ThemeToggle';
 import { NotificationBell } from './NotificationBell';
 import { ContactPreferenceDialog } from './ContactPreferenceDialog';
 import { unlockNotificationSound } from '../../services/notifications';
-
-/**
- * The last identity this tab drew. A failed or slow profile read must not turn a
- * member into "Your account" with no name, so the header falls back to it.
- */
-const IDENTITY_CACHE_KEY = 'mysoulmates-identity-v1';
-
-function readIdentityCache(userId: string): { name: string; photo: string | null } | null {
-  try {
-    const raw = sessionStorage.getItem(IDENTITY_CACHE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as { userId?: string; name?: string; photo?: string | null };
-    if (parsed?.userId !== userId || !parsed.name) return null;
-    return { name: parsed.name, photo: parsed.photo ?? null };
-  } catch {
-    return null;
-  }
-}
-
-function writeIdentityCache(userId: string, name: string, photo: string | null) {
-  try {
-    sessionStorage.setItem(IDENTITY_CACHE_KEY, JSON.stringify({ userId, name, photo }));
-  } catch {
-    /* storage disabled: the fallback is a nicety */
-  }
-}
+import { useMemberIdentity } from '../../hooks/useMemberData';
+import { useBackToClose } from '../../hooks/useBackToClose';
+import { clearMemberCaches } from '../../hooks/useMemberData';
 
 export interface MemberShellProps {
   children: React.ReactNode;
+  /** Optional override; the shared member record is used otherwise. */
   displayName?: string;
   avatarUrl?: string | null;
   planLabel?: string | null;
@@ -55,8 +31,12 @@ export interface MemberShellProps {
 }
 
 /**
- * App shell for signed-in members: compact identity chip top-right, one
+ * App shell for signed-in members: compact identity chip at the top-left, one
  * primary destination per tab, and an app-style dock on phones.
+ *
+ * Identity comes from the shared member cache, so moving between pages never
+ * reloads the name, the photo or the plan — and the header can never fall back
+ * to "Your account · Member" for a member it already knows.
  */
 export const MemberShell: React.FC<MemberShellProps> = ({
   children,
@@ -68,8 +48,15 @@ export const MemberShell: React.FC<MemberShellProps> = ({
   const navigate = useNavigate();
   const menuRef = useRef<HTMLDivElement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [userId, setUserId] = useState<string | null>(null);
   const [needsPreference, setNeedsPreference] = useState(false);
+  const [preferenceAsked, setPreferenceAsked] = useState(false);
+
+  const identity = useMemberIdentity();
+  const userId = identity.userId;
+  const email = identity.email;
+
+  // Phone BACK closes the account menu before it leaves the page.
+  useBackToClose(menuOpen, () => setMenuOpen(false));
 
   // Browsers only allow audio after a gesture; the first tap anywhere unlocks
   // the soft chime used for a new interest.
@@ -83,29 +70,17 @@ export const MemberShell: React.FC<MemberShellProps> = ({
   // finished are welcomed on their first visit to the member area. The server
   // sends each address one welcome, ever.
   useEffect(() => {
-    let active = true;
-    supabaseMember?.auth.getUser().then(({ data }) => {
-      if (!active) return;
-      setUserId(data?.user?.id ?? null);
-      sendWelcomeEmail(data?.user?.email);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
+    if (!email) return;
+    sendWelcomeEmail(email);
+  }, [email]);
 
   // Members who joined before contact preferences existed choose once here.
   // Closing the prompt keeps the protective default.
   useEffect(() => {
-    if (!userId) return;
-    let active = true;
-    fetchMyProfile(userId).then(({ profile }) => {
-      if (active && profile && !profile.contact_preference_set) setNeedsPreference(true);
-    });
-    return () => {
-      active = false;
-    };
-  }, [userId]);
+    if (preferenceAsked || !identity.profile) return;
+    setPreferenceAsked(true);
+    if (!identity.profile.contact_preference_set) setNeedsPreference(true);
+  }, [identity.profile, preferenceAsked]);
 
   // Close the account menu on an outside tap or Escape, so it behaves like
   // every other popover on the site.
@@ -131,71 +106,20 @@ export const MemberShell: React.FC<MemberShellProps> = ({
     };
   }, [menuOpen]);
 
-  // Pages that only know the member by session still get the real photo and
-  // name in the header, so the identity chip always opens the same profile.
-  const [identity, setIdentity] = useState<{ name: string; photo: string | null } | null>(null);
-  /** Resolved here when a page does not already know the plan. */
-  const [ownPlan, setOwnPlan] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (displayName && avatarUrl !== undefined) return;
-
-    let active = true;
-    (async () => {
-      const { data } = await supabaseMember!.auth.getUser();
-      const userId = data?.user?.id;
-      if (!userId) return;
-
-      // Show the last known identity immediately, so a slow read never blanks
-      // the name, then refresh it in the background.
-      const cached = readIdentityCache(userId);
-      if (active && cached) setIdentity(cached);
-
-      const { profile } = await fetchMyProfile(userId);
-      if (!active || !profile) return;
-
-      const photo = await signedPhotoUrl(profile.photo_paths?.[0] ?? null);
-      if (!active) return;
-      setIdentity({ name: profile.full_name, photo });
-      writeIdentityCache(userId, profile.full_name, photo);
-    })();
-
-    return () => {
-      active = false;
-    };
-  }, [displayName, avatarUrl]);
-
-  // Pages that only pass a name still get the real plan, so a paid member is
-  // never labelled "Free member" in the header of another screen.
-  useEffect(() => {
-    if (planLabel !== undefined) return;
-
-    let active = true;
-    fetchMembershipStatus().then((status) => {
-      if (!active || status.error) return;
-      setOwnPlan(status.active ? status.planName || 'Subscribed' : 'Free member');
-    });
-
-    return () => {
-      active = false;
-    };
-  }, [planLabel]);
-
   const handleSignOut = async () => {
     setMenuOpen(false);
-    try {
-      sessionStorage.removeItem(IDENTITY_CACHE_KEY);
-    } catch {
-      /* storage disabled */
-    }
+    // Nothing private may be shown after BACK from the signed-out page.
+    clearMemberCaches();
     await signOutMember();
     navigate('/', { replace: true });
   };
 
-  const name = displayName || identity?.name;
-  const photo = avatarUrl !== undefined ? avatarUrl : (identity?.photo ?? null);
+  const name = displayName || identity.name;
+  const photo = avatarUrl !== undefined ? avatarUrl : identity.photoUrl;
+  const plan = planLabel !== undefined ? planLabel : identity.planLabel;
+  const emailHint = email ? email.split('@')[0] : null;
 
-  const initials = (name || 'Member')
+  const initials = (name || emailHint || 'M')
     .split(' ')
     .filter(Boolean)
     .slice(0, 2)
@@ -221,6 +145,8 @@ export const MemberShell: React.FC<MemberShellProps> = ({
                 <img
                   src={photo}
                   alt=""
+                  width={36}
+                  height={36}
                   decoding="async"
                   className="h-full w-full object-cover"
                 />
@@ -231,11 +157,27 @@ export const MemberShell: React.FC<MemberShellProps> = ({
               )}
             </span>
             <div className="min-w-0">
-              <p className="max-w-[8.5rem] truncate text-[0.82rem] font-semibold leading-tight text-ink">
-                {name || 'Your account'}
+              <p
+                data-testid="header-name"
+                className="max-w-[8.5rem] truncate text-[0.82rem] font-semibold leading-tight text-ink"
+              >
+                {name ?? (
+                  <span
+                    aria-hidden
+                    className="inline-block h-3 w-16 animate-pulse rounded bg-sunken"
+                  />
+                )}
               </p>
-              <p className="max-w-[8.5rem] truncate text-[0.66rem] leading-tight text-ink-faint">
-                {planLabel ?? ownPlan ?? 'Member'}
+              <p
+                data-testid="header-plan"
+                className="max-w-[8.5rem] truncate text-[0.66rem] leading-tight text-ink-faint"
+              >
+                {plan ?? (
+                  <span
+                    aria-hidden
+                    className="mt-1 inline-block h-2 w-12 animate-pulse rounded bg-sunken"
+                  />
+                )}
               </p>
             </div>
           </Link>

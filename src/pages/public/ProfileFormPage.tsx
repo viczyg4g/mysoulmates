@@ -553,7 +553,7 @@ export const ProfileFormPage: React.FC = () => {
   // -------------------------------------------------------------
   if (isVerifying) {
     return (
-      <div className="min-h-screen bg-[#FAF7F5] flex flex-col justify-center items-center p-4">
+      <div className="min-h-screen bg-ivory flex flex-col justify-center items-center p-4">
         <div className="max-w-md w-full bg-white rounded-2xl p-8 border border-stone-200 shadow-sm text-center space-y-4">
           <div className="w-12 h-12 border-3 border-rose-900 border-t-transparent rounded-full animate-spin mx-auto" />
           <h2 className="font-serif text-xl font-bold text-stone-900">
@@ -572,8 +572,8 @@ export const ProfileFormPage: React.FC = () => {
   // -------------------------------------------------------------
   if (!isValidToken) {
     return (
-      <div className="min-h-screen bg-[#FAF7F5] flex flex-col justify-between selection:bg-rose-900 selection:text-white">
-        <header className="sticky top-0 z-30 bg-[#FAF7F5]/95 backdrop-blur-md border-b border-stone-200">
+      <div className="min-h-screen bg-ivory flex flex-col justify-between selection:bg-rose-900 selection:text-white">
+        <header className="sticky top-0 z-30 bg-ivory/95 backdrop-blur-md border-b border-stone-200">
           <div className="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
             <Link to="/" className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg bg-rose-900 flex items-center justify-center text-amber-200">
@@ -687,8 +687,8 @@ export const ProfileFormPage: React.FC = () => {
     const planName = statusData?.plan_name || 'Membership';
 
     return (
-      <div className="min-h-screen bg-[#FAF7F5] flex flex-col justify-between selection:bg-rose-900 selection:text-white">
-        <header className="sticky top-0 z-30 bg-[#FAF7F5]/95 backdrop-blur-md border-b border-stone-200">
+      <div className="min-h-screen bg-ivory flex flex-col justify-between selection:bg-rose-900 selection:text-white">
+        <header className="sticky top-0 z-30 bg-ivory/95 backdrop-blur-md border-b border-stone-200">
           <div className="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
             <Link to="/" className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg bg-rose-900 flex items-center justify-center text-amber-200">
@@ -723,7 +723,7 @@ export const ProfileFormPage: React.FC = () => {
               </p>
             </div>
 
-            <div className="p-5 rounded-2xl bg-[#FAF7F5] border border-amber-200/80 text-left space-y-3">
+            <div className="p-5 rounded-2xl bg-ivory border border-amber-200/80 text-left space-y-3">
               <div className="flex items-center gap-2 font-semibold text-stone-900 text-sm">
                 <ShieldCheck className="w-4 h-4 text-rose-900 shrink-0" />
                 <span>Next: Matchmaking Desk Review</span>
@@ -832,9 +832,9 @@ export const ProfileFormPage: React.FC = () => {
   const bioLength = formData.bio.trim().length;
 
   return (
-    <div className="min-h-screen bg-[#FAF7F5] flex flex-col justify-between selection:bg-rose-900 selection:text-white">
+    <div className="min-h-screen bg-ivory flex flex-col justify-between selection:bg-rose-900 selection:text-white">
       {/* Header */}
-      <header className="sticky top-0 z-30 bg-[#FAF7F5]/95 backdrop-blur-md border-b border-stone-200">
+      <header className="sticky top-0 z-30 bg-ivory/95 backdrop-blur-md border-b border-stone-200">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-rose-900 flex items-center justify-center text-amber-200">

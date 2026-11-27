@@ -3,7 +3,6 @@ import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import {
   Heart,
   Check,
-  Shield,
   MessageCircle,
   Mail,
   ChevronDown,
@@ -123,151 +122,135 @@ export const PaymentPage: React.FC = () => {
     return null;
   }
 
+  const ctaDisabled = !selectedPlanId || isCheckingOut;
+
   return (
-    <div className="min-h-screen bg-[#FAF7F5] flex flex-col justify-between selection:bg-rose-900 selection:text-white">
-      {/* Header */}
-      <header className="sticky top-0 z-30 bg-[#FAF7F5]/95 backdrop-blur-md border-b border-stone-200">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2 group">
-            <div className="w-8 h-8 rounded-lg bg-rose-900 flex items-center justify-center text-amber-200 shadow-sm transition-transform group-hover:scale-105">
-              <Heart className="w-4 h-4 fill-amber-300 stroke-amber-300" />
-            </div>
-            <span className="font-serif text-xl sm:text-2xl font-bold tracking-tight text-rose-950">
-              MySoulmates<span className="text-amber-700 text-xs font-sans font-semibold ml-0.5">.com.ng</span>
+    <div className="app-shell bg-ivory">
+      <header className="app-bar">
+        <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between px-4 sm:px-6">
+          <Link to="/" className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-brand text-gold-soft">
+              <Heart className="h-4 w-4 fill-current stroke-none" />
+            </span>
+            <span className="font-serif text-[1.25rem] font-semibold tracking-[-0.02em] text-ink">
+              MySoulmates
             </span>
           </Link>
 
           <a
-            href={getWhatsAppSupportUrl("Hello MySoulmates Team, I have a question about the membership plans.")}
+            href={getWhatsAppSupportUrl(
+              'Hello MySoulmates Team, I have a question about the membership plans.'
+            )}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-stone-700 hover:text-rose-900 transition-colors"
+            className="btn-quiet"
           >
-            <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Need Help?</span>
+            <MessageCircle className="h-3.5 w-3.5 text-trust" />
+            <span>Need help?</span>
           </a>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="max-w-5xl mx-auto w-full px-4 sm:px-6 py-8 sm:py-14 flex-1">
-        {/* Cancelled Checkout Neutral Notice */}
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-9 sm:px-6 sm:py-14">
         {wasCancelled && (
-          <div className="max-w-2xl mx-auto mb-8 p-4 rounded-xl bg-stone-100 border border-stone-200 flex items-start gap-3 text-stone-700 text-xs sm:text-sm">
-            <Info className="w-5 h-5 text-stone-500 shrink-0 mt-0.5" />
-            <div className="space-y-0.5">
-              <p className="font-semibold text-stone-900">Checkout was cancelled</p>
-              <p className="text-stone-600">
+          <div className="mx-auto mb-8 flex max-w-2xl items-start gap-3 rounded-md border border-hairline bg-sunken p-4">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-ink-faint" />
+            <div className="space-y-0.5 text-[0.82rem]">
+              <p className="font-semibold text-ink">Checkout was cancelled</p>
+              <p className="leading-relaxed text-ink-muted">
                 No charges were made. You can choose a plan whenever you are ready to continue.
               </p>
             </div>
           </div>
         )}
 
-        {/* Page Title & Subtitle */}
-        <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-14 space-y-3">
-          <span className="text-xs font-semibold text-rose-900 uppercase tracking-widest">
-            Step 3 of 4: Membership Selection
-          </span>
-          <h1 className="font-serif text-3xl sm:text-4xl lg:text-[2.75rem] font-bold text-stone-950 leading-tight">
+        <div className="mx-auto mb-10 max-w-2xl space-y-3 text-center sm:mb-14">
+          <p className="eyebrow">Step 3 of 4 · Membership</p>
+          <h1 className="font-serif text-[clamp(1.9rem,5.4vw,2.6rem)] font-semibold leading-[1.1] tracking-[-0.025em] text-ink">
             {firstName}, choose your membership
           </h1>
-          <p className="text-sm sm:text-base text-stone-600 leading-relaxed">
-            Pick the plan that fits your journey. Your confidential profile form opens right after your payment is confirmed.
+          <p className="mx-auto max-w-lg text-[0.9rem] leading-relaxed text-ink-muted">
+            Pick the plan that fits your journey. Your confidential profile form opens right after
+            your payment is confirmed.
           </p>
         </div>
 
-        {/* ========================================================================= */}
-        {/* LOADING STATE: Skeleton Cards */}
-        {/* ========================================================================= */}
+        {/* LOADING */}
         {isLoading && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-pulse mb-12">
+          <div className="mb-12 grid animate-pulse grid-cols-1 gap-6 md:grid-cols-3">
             {[1, 2, 3].map(i => (
-              <div
-                key={i}
-                className="bg-white rounded-2xl p-6 border border-stone-200 space-y-4"
-              >
-                <div className="h-5 bg-stone-200 rounded w-1/3" />
-                <div className="h-8 bg-stone-200 rounded w-2/3" />
-                <div className="h-4 bg-stone-100 rounded w-full" />
-                <div className="h-10 bg-stone-200 rounded w-1/2 mt-4" />
-                <div className="space-y-2 pt-4 border-t border-stone-100">
-                  <div className="h-4 bg-stone-100 rounded w-4/5" />
-                  <div className="h-4 bg-stone-100 rounded w-3/4" />
-                  <div className="h-4 bg-stone-100 rounded w-5/6" />
+              <div key={i} className="surface space-y-4 p-6">
+                <div className="h-4 w-1/3 rounded-xs bg-sunken" />
+                <div className="h-7 w-2/3 rounded-xs bg-sunken" />
+                <div className="h-3 w-full rounded-xs bg-sunken" />
+                <div className="mt-4 h-9 w-1/2 rounded-xs bg-sunken" />
+                <div className="space-y-2 border-t border-hairline pt-4">
+                  <div className="h-3 w-4/5 rounded-xs bg-sunken" />
+                  <div className="h-3 w-3/4 rounded-xs bg-sunken" />
+                  <div className="h-3 w-5/6 rounded-xs bg-sunken" />
                 </div>
               </div>
             ))}
           </div>
         )}
 
-        {/* ========================================================================= */}
-        {/* ERROR STATE: Network failure with Retry button */}
-        {/* ========================================================================= */}
+        {/* ERROR */}
         {!isLoading && fetchError && (
-          <div className="max-w-md mx-auto my-12 bg-white rounded-2xl p-8 border border-rose-200 shadow-sm text-center space-y-4">
-            <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-700 mx-auto flex items-center justify-center">
-              <AlertCircle className="w-6 h-6" />
-            </div>
-            <h3 className="font-serif text-xl font-bold text-stone-900">
-              Unable to load plans
-            </h3>
-            <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-              {fetchError}
-            </p>
+          <div className="surface mx-auto my-12 max-w-md space-y-4 p-8 text-center">
+            <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-brand-soft text-brand">
+              <AlertCircle className="h-5 w-5" />
+            </span>
+            <h3 className="font-serif text-xl font-semibold text-ink">Unable to load plans</h3>
+            <p className="text-[0.85rem] leading-relaxed text-ink-muted">{fetchError}</p>
             <button
               type="button"
               onClick={handleRetry}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-rose-900 hover:bg-rose-950 text-white font-semibold text-xs transition-colors cursor-pointer"
+              className="btn-primary mx-auto"
             >
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>Retry</span>
+              <RefreshCw className="h-3.5 w-3.5" />
+              Retry
             </button>
           </div>
         )}
 
-        {/* ========================================================================= */}
-        {/* EMPTY STATE: No active plans */}
-        {/* ========================================================================= */}
+        {/* EMPTY */}
         {!isLoading && !fetchError && plans.length === 0 && (
-          <div className="max-w-md mx-auto my-12 bg-white rounded-2xl p-8 border border-stone-200 shadow-sm text-center space-y-5">
-            <div className="w-12 h-12 rounded-full bg-amber-50 text-amber-700 mx-auto flex items-center justify-center">
-              <Sparkles className="w-6 h-6" />
-            </div>
-            <h3 className="font-serif text-xl font-bold text-stone-900">
-              Plans Being Updated
-            </h3>
-            <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
+          <div className="surface mx-auto my-12 max-w-md space-y-5 p-8 text-center">
+            <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-gold-soft text-gold">
+              <Sparkles className="h-5 w-5" />
+            </span>
+            <h3 className="font-serif text-xl font-semibold text-ink">Plans being updated</h3>
+            <p className="text-[0.85rem] leading-relaxed text-ink-muted">
               Membership plans are being updated. Please check back shortly.
             </p>
             <a
-              href={getWhatsAppSupportUrl("Hello MySoulmates Team, I'm waiting on membership plans to open.")}
+              href={getWhatsAppSupportUrl(
+                "Hello MySoulmates Team, I'm waiting on membership plans to open."
+              )}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-950 text-white font-semibold text-xs transition-colors"
+              className="btn-secondary mx-auto"
             >
-              <MessageCircle className="w-4 h-4 text-emerald-400" />
-              <span>Chat on WhatsApp</span>
+              <MessageCircle className="h-4 w-4 text-trust" />
+              Chat on WhatsApp
             </a>
           </div>
         )}
 
-        {/* ========================================================================= */}
-        {/* DATABASE-DRIVEN PLANS GRID */}
-        {/* ========================================================================= */}
+        {/* PLANS */}
         {!isLoading && !fetchError && plans.length > 0 && (
           <div className="space-y-8">
             <div
               role="radiogroup"
               aria-label="Membership Plans"
-              className={`grid gap-6 ${
+              className={`grid gap-5 ${
                 plans.length === 1
-                  ? 'max-w-md mx-auto grid-cols-1'
+                  ? 'mx-auto max-w-md grid-cols-1'
                   : plans.length === 2
-                  ? 'max-w-3xl mx-auto grid-cols-1 md:grid-cols-2'
-                  : plans.length === 4
-                  ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4'
-                  : 'grid-cols-1 md:grid-cols-3'
+                    ? 'mx-auto max-w-3xl grid-cols-1 md:grid-cols-2'
+                    : plans.length === 4
+                      ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-4'
+                      : 'grid-cols-1 md:grid-cols-3'
               }`}
             >
               {plans.map(plan => {
@@ -290,83 +273,67 @@ export const PaymentPage: React.FC = () => {
                         handleSelectPlan(plan.id);
                       }
                     }}
-                    className={`relative rounded-2xl p-6 sm:p-7 flex flex-col justify-between transition-all duration-200 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-rose-900 ${
+                    className={`relative flex cursor-pointer flex-col justify-between rounded-lg border bg-raised p-6 transition-[border-color,box-shadow,transform] duration-200 outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-ivory ${
                       isSelected
-                        ? 'bg-white border-2 border-rose-900 shadow-xl ring-1 ring-rose-900/20'
+                        ? 'border-brand shadow-lift ring-1 ring-brand'
                         : plan.is_featured
-                        ? 'bg-white border-2 border-amber-400 shadow-md hover:border-rose-800/60'
-                        : 'bg-white border border-stone-200 shadow-sm hover:border-stone-300 hover:shadow-md'
+                          ? 'border-gold-line shadow-raise hover:border-brand-line'
+                          : 'border-hairline shadow-raise hover:border-hairline-strong'
                     }`}
                   >
-                    {/* Featured / Database Badge */}
-                    <div className="flex items-center justify-between gap-2 mb-3 min-h-[24px]">
+                    <div className="mb-4 flex min-h-[22px] items-center justify-between gap-2">
                       {plan.badge ? (
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-900 bg-amber-100/80 px-2.5 py-0.5 rounded-md">
+                        <span className="label-caps rounded-xs bg-gold-soft px-2 py-0.5 text-gold">
                           {plan.badge}
                         </span>
                       ) : (
                         <span />
                       )}
 
-                      {/* Accessible Radio indicator */}
-                      <div
-                        className={`w-5 h-5 rounded-full border flex items-center justify-center transition-colors ${
-                          isSelected
-                            ? 'border-rose-900 bg-rose-900 text-white'
-                            : 'border-stone-300 bg-stone-50'
+                      <span
+                        className={`flex h-5 w-5 items-center justify-center rounded-full border transition-colors ${
+                          isSelected ? 'border-brand bg-brand' : 'border-hairline-strong bg-raised'
                         }`}
                       >
-                        {isSelected && <div className="w-2 h-2 rounded-full bg-white" />}
-                      </div>
+                        {isSelected && <span className="h-2 w-2 rounded-full bg-white" />}
+                      </span>
                     </div>
 
-                    {/* Plan Header */}
-                    <div className="space-y-2 mb-5">
-                      <h3 className="font-serif text-xl sm:text-2xl font-bold text-stone-950">
+                    <div className="mb-5 space-y-1.5">
+                      <h3 className="font-serif text-[1.35rem] font-semibold leading-tight tracking-[-0.015em] text-ink">
                         {plan.name}
                       </h3>
                       {plan.tagline && (
-                        <p className="text-xs font-medium text-rose-900">
-                          {plan.tagline}
-                        </p>
+                        <p className="text-[0.78rem] font-semibold text-brand">{plan.tagline}</p>
                       )}
-                      <p className="text-xs text-stone-500 leading-snug">
-                        {plan.headline}
-                      </p>
+                      {plan.headline && (
+                        <p className="text-[0.78rem] leading-snug text-ink-muted">{plan.headline}</p>
+                      )}
                     </div>
 
-                    {/* Price and Duration */}
-                    <div className="py-4 border-y border-stone-100 space-y-1 mb-5">
-                      <div className="flex items-baseline gap-1.5">
-                        <span className="font-serif text-3xl sm:text-4xl font-bold text-stone-950 tabular-nums">
-                          {formatNaira(plan.price_ngn)}
-                        </span>
-                      </div>
-                      <p className="text-xs font-medium text-stone-500">
-                        {durationText}
+                    <div className="mb-5 space-y-1 border-y border-hairline py-4">
+                      <p className="font-serif text-[2rem] font-semibold leading-none tabular-nums tracking-[-0.02em] text-ink">
+                        {formatNaira(plan.price_ngn)}
                       </p>
+                      <p className="text-[0.75rem] font-medium text-ink-muted">{durationText}</p>
                     </div>
 
-                    {/* Features List */}
-                    <div className="flex-1 space-y-3 mb-6">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-stone-400">
-                        What&apos;s Included:
-                      </p>
-                      <ul className="space-y-2.5 text-xs sm:text-sm text-stone-700">
+                    <div className="mb-6 flex-1 space-y-3">
+                      <p className="label-caps text-ink-faint">What&apos;s included</p>
+                      <ul className="space-y-2.5 text-[0.82rem] text-ink-soft">
                         {plan.features.map((feature, idx) => (
                           <li key={idx} className="flex items-start gap-2.5">
-                            <div className="w-4 h-4 rounded-full bg-rose-50 text-rose-900 flex items-center justify-center shrink-0 mt-0.5">
-                              <Check className="w-3 h-3 stroke-[2.5]" />
-                            </div>
+                            <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
+                              <Check className="h-2.5 w-2.5 stroke-[3]" />
+                            </span>
                             <span className="leading-snug">{feature}</span>
                           </li>
                         ))}
                       </ul>
                     </div>
 
-                    {/* Fine Print (if present in DB) */}
                     {plan.fine_print && (
-                      <p className="text-[11px] text-stone-400 leading-tight pt-2 border-t border-stone-100">
+                      <p className="border-t border-hairline pt-2 text-[0.7rem] leading-tight text-ink-faint">
                         {plan.fine_print}
                       </p>
                     )}
@@ -375,14 +342,13 @@ export const PaymentPage: React.FC = () => {
               })}
             </div>
 
-            {/* Agreement notice under plans */}
-            <p className="text-center text-xs text-stone-500 pt-3">
+            <p className="pt-1 text-center text-[0.75rem] text-ink-faint">
               By continuing you agree to the{' '}
               <Link
                 to="/terms"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline text-stone-700 hover:text-rose-900"
+                className="underline decoration-hairline-strong underline-offset-2 hover:text-ink"
               >
                 Terms
               </Link>{' '}
@@ -391,117 +357,93 @@ export const PaymentPage: React.FC = () => {
                 to="/privacy"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline text-stone-700 hover:text-rose-900"
+                className="underline decoration-hairline-strong underline-offset-2 hover:text-ink"
               >
                 Privacy Policy
               </Link>
             </p>
 
-            {/* Error Message if checkout start failed */}
             {checkoutError && (
-              <div className="max-w-md mx-auto p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs sm:text-sm flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-rose-700 shrink-0 mt-0.5" />
-                <div className="space-y-1">
-                  <p className="font-semibold text-rose-950">Unable to proceed</p>
-                  <p className="text-rose-800 leading-relaxed">{checkoutError}</p>
+              <div className="flex mx-auto max-w-md items-start gap-3 rounded-md border border-brand-line bg-brand-soft p-4">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                <div className="space-y-0.5 text-[0.82rem]">
+                  <p className="font-semibold text-brand">Unable to proceed</p>
+                  <p className="leading-relaxed text-ink-soft">{checkoutError}</p>
                 </div>
               </div>
             )}
 
-            {/* Desktop Action Area */}
-            <div className="hidden sm:flex flex-col items-center justify-center pt-4 max-w-md mx-auto space-y-3">
+            <div className="mx-auto hidden max-w-md flex-col items-center space-y-3 pt-2 sm:flex">
               <button
                 type="button"
-                disabled={!selectedPlanId || isCheckingOut}
+                disabled={ctaDisabled}
                 onClick={handleProceedToPayment}
-                className={`w-full py-4 px-6 rounded-xl font-semibold text-base flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer ${
-                  !selectedPlanId || isCheckingOut
-                    ? 'bg-stone-200 text-stone-400 cursor-not-allowed shadow-none'
-                    : 'bg-rose-900 hover:bg-rose-950 text-white active:scale-[0.99]'
-                }`}
+                className={`w-full ${ctaDisabled ? 'btn-secondary cursor-not-allowed opacity-60' : 'btn-primary'}`}
               >
                 {isCheckingOut ? (
                   <>
-                    <div className="w-4 h-4 border-2 border-amber-300 border-t-transparent rounded-full animate-spin" />
-                    <span>Connecting to Bachs checkout...</span>
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                    Connecting to Bachs checkout…
                   </>
                 ) : (
                   <>
-                    <span>
-                      {selectedPlan
-                        ? `Continue with ${selectedPlan.name} (${formatNaira(selectedPlan.price_ngn)})`
-                        : 'Select a plan to continue'}
-                    </span>
-                    <ArrowRight className="w-4 h-4 text-amber-300" />
+                    {selectedPlan
+                      ? `Continue with ${selectedPlan.name} (${formatNaira(selectedPlan.price_ngn)})`
+                      : 'Select a plan to continue'}
+                    <ArrowRight className="h-4 w-4" />
                   </>
                 )}
               </button>
 
-              <div className="flex items-center gap-2 text-xs text-stone-500">
-                <Lock className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Encrypted checkout via Bachs · Direct profile access after confirmation</span>
-              </div>
+              <p className="flex items-center gap-1.5 text-[0.72rem] text-ink-faint">
+                <Lock className="h-3 w-3 text-trust" />
+                Encrypted checkout via Bachs · profile access after confirmation
+              </p>
             </div>
           </div>
         )}
 
-        {/* ========================================================================= */}
-        {/* TRUST SECTION: How It Works */}
-        {/* ========================================================================= */}
-        <section className="mt-16 sm:mt-24 pt-12 border-t border-stone-200">
-          <div className="text-center max-w-xl mx-auto mb-10">
-            <span className="text-xs font-semibold text-rose-900 uppercase tracking-widest">
-              Simple & Transparent
-            </span>
-            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-stone-950 mt-1">
+        {/* HOW IT WORKS */}
+        <section className="mt-16 border-t border-hairline pt-12 sm:mt-24">
+          <div className="mx-auto mb-10 max-w-xl space-y-2 text-center">
+            <p className="eyebrow">Simple &amp; transparent</p>
+            <h2 className="font-serif text-[clamp(1.5rem,4vw,1.9rem)] font-semibold tracking-[-0.02em] text-ink">
               How it works
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
-            <div className="p-6 rounded-xl bg-white border border-stone-200 space-y-3">
-              <div className="w-9 h-9 rounded-lg bg-stone-100 text-stone-900 flex items-center justify-center font-mono font-bold text-sm">
-                01
+          <div className="mx-auto grid max-w-4xl grid-cols-1 gap-5 md:grid-cols-3">
+            {[
+              {
+                n: '01',
+                title: 'Choose a plan and pay securely',
+                body: 'Paid membership filters for genuine commitment so everyone you meet is invested in finding a spouse.'
+              },
+              {
+                n: '02',
+                title: 'Complete your confidential profile',
+                body: 'Fill in your detailed background, genotype, values, partner preferences, and clear photograph.'
+              },
+              {
+                n: '03',
+                title: 'Receive your matches',
+                body: 'Our human matchmaking desk evaluates compatible members and arranges mutual introductions directly on WhatsApp.'
+              }
+            ].map(item => (
+              <div key={item.n} className="surface-flat space-y-3 p-6">
+                <span className="flex h-8 w-8 items-center justify-center rounded-sm bg-sunken font-mono text-[0.75rem] font-bold text-ink-soft">
+                  {item.n}
+                </span>
+                <h3 className="text-[0.95rem] font-semibold text-ink">{item.title}</h3>
+                <p className="text-[0.82rem] leading-relaxed text-ink-muted">{item.body}</p>
               </div>
-              <h3 className="font-semibold text-base text-stone-900">
-                Choose a plan and pay securely
-              </h3>
-              <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                Paid membership filters for genuine commitment so everyone you meet is invested in finding a spouse.
-              </p>
-            </div>
-
-            <div className="p-6 rounded-xl bg-white border border-stone-200 space-y-3">
-              <div className="w-9 h-9 rounded-lg bg-stone-100 text-stone-900 flex items-center justify-center font-mono font-bold text-sm">
-                02
-              </div>
-              <h3 className="font-semibold text-base text-stone-900">
-                Complete your confidential profile
-              </h3>
-              <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                Fill in your detailed background, genotype, values, partner preferences, and clear photograph.
-              </p>
-            </div>
-
-            <div className="p-6 rounded-xl bg-white border border-stone-200 space-y-3">
-              <div className="w-9 h-9 rounded-lg bg-stone-100 text-stone-900 flex items-center justify-center font-mono font-bold text-sm">
-                03
-              </div>
-              <h3 className="font-semibold text-base text-stone-900">
-                Receive your matches
-              </h3>
-              <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                Our human matchmaking desk evaluates compatible members and arranges mutual introductions directly on WhatsApp.
-              </p>
-            </div>
+            ))}
           </div>
         </section>
 
-        {/* ========================================================================= */}
-        {/* SMALL FAQ (3 Non-guarantee items) */}
-        {/* ========================================================================= */}
-        <section className="mt-14 max-w-2xl mx-auto space-y-4">
-          <h3 className="font-serif text-xl font-bold text-stone-950 text-center mb-6">
+        {/* FAQ */}
+        <section className="mx-auto mt-14 max-w-2xl space-y-3">
+          <h3 className="mb-5 text-center font-serif text-xl font-semibold tracking-[-0.02em] text-ink">
             Frequently asked questions
           </h3>
 
@@ -524,24 +466,22 @@ export const PaymentPage: React.FC = () => {
           ].map(item => {
             const isOpen = openFaq === item.id;
             return (
-              <div
-                key={item.id}
-                className="border border-stone-200 rounded-xl overflow-hidden bg-white"
-              >
+              <div key={item.id} className="surface-flat overflow-hidden">
                 <button
                   type="button"
                   onClick={() => setOpenFaq(isOpen ? null : item.id)}
-                  className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 font-semibold text-sm sm:text-base text-stone-900 hover:text-rose-950 transition-colors cursor-pointer"
+                  aria-expanded={isOpen}
+                  className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-[0.9rem] font-semibold text-ink"
                 >
                   <span>{item.q}</span>
                   <ChevronDown
-                    className={`w-4 h-4 text-stone-400 shrink-0 transition-transform ${
-                      isOpen ? 'rotate-180 text-rose-900' : ''
+                    className={`h-4 w-4 shrink-0 transition-transform ${
+                      isOpen ? 'rotate-180 text-brand' : 'text-ink-faint'
                     }`}
                   />
                 </button>
                 {isOpen && (
-                  <div className="px-5 pb-5 pt-1 text-xs sm:text-sm text-stone-600 leading-relaxed border-t border-stone-100">
+                  <div className="border-t border-hairline px-5 pb-5 pt-3 text-[0.82rem] leading-relaxed text-ink-muted">
                     {item.a}
                   </div>
                 )}
@@ -551,61 +491,52 @@ export const PaymentPage: React.FC = () => {
         </section>
       </main>
 
-      {/* ========================================================================= */}
-      {/* MOBILE STICKY BAR: ≤ 15% mobile viewport cap, disabled until selected */}
-      {/* ========================================================================= */}
-      <div className="sm:hidden sticky bottom-0 z-30 bg-white/95 backdrop-blur-md border-t border-stone-200 px-4 py-3 shadow-lg">
-        <div className="flex items-center justify-between gap-3 max-w-md mx-auto">
+      {/* MOBILE ACTION DOCK */}
+      <div className="mobile-dock sm:hidden">
+        <div className="mx-auto flex max-w-md items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[11px] text-stone-500 truncate">
+            <p className="truncate text-[0.7rem] text-ink-faint">
               {selectedPlan ? selectedPlan.name : 'No plan selected'}
             </p>
-            <p className="font-serif font-bold text-base text-stone-950">
+            <p className="font-serif text-[1.05rem] font-semibold tabular-nums text-ink">
               {selectedPlan ? formatNaira(selectedPlan.price_ngn) : '—'}
             </p>
           </div>
 
           <button
             type="button"
-            disabled={!selectedPlanId || isCheckingOut}
+            disabled={ctaDisabled}
             onClick={handleProceedToPayment}
-            className={`py-2.5 px-4 rounded-xl font-semibold text-xs flex items-center gap-1.5 transition-all shrink-0 cursor-pointer ${
-              !selectedPlanId || isCheckingOut
-                ? 'bg-stone-200 text-stone-400 cursor-not-allowed'
-                : 'bg-rose-900 text-white active:scale-95'
-            }`}
+            className={`shrink-0 ${ctaDisabled ? 'btn-secondary cursor-not-allowed opacity-60' : 'btn-primary'}`}
           >
             {isCheckingOut ? (
-              <span>Connecting...</span>
+              'Connecting…'
             ) : (
               <>
-                <span>Continue to payment</span>
-                <ArrowRight className="w-3.5 h-3.5 text-amber-300" />
+                Continue
+                <ArrowRight className="h-3.5 w-3.5" />
               </>
             )}
           </button>
         </div>
       </div>
 
-      {/* Footer Area */}
-      <footer className="bg-stone-900 text-stone-300 pt-10 pb-8 border-t border-stone-800 text-xs">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-6">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+      <footer className="border-t border-hairline bg-night pb-8 pt-10 text-night-ink/70">
+        <div className="mx-auto w-full max-w-5xl space-y-6 px-4 text-[0.75rem] sm:px-6">
+          <div className="flex flex-col items-center justify-between gap-4 text-center sm:flex-row sm:text-left">
             <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-md bg-rose-950 flex items-center justify-center text-amber-300">
-                <Heart className="w-3.5 h-3.5 fill-amber-300 stroke-amber-300" />
-              </div>
-              <span className="font-serif text-lg font-bold text-stone-100">
-                MySoulmates<span className="text-amber-400 text-xs font-sans ml-0.5">.com.ng</span>
+              <span className="flex h-6 w-6 items-center justify-center rounded-[7px] bg-brand text-gold-soft">
+                <Heart className="h-3.5 w-3.5 fill-current stroke-none" />
               </span>
+              <span className="font-serif text-[1.05rem] font-semibold text-night-ink">MySoulmates</span>
             </div>
 
-            <div className="flex items-center gap-4 text-stone-400">
+            <div className="flex items-center gap-4">
               <a
                 href={`mailto:${SUPPORT_EMAIL}`}
-                className="hover:text-amber-300 transition-colors flex items-center gap-1.5"
+                className="flex items-center gap-1.5 transition-colors hover:text-night-ink"
               >
-                <Mail className="w-3.5 h-3.5" />
+                <Mail className="h-3.5 w-3.5" />
                 <span>{SUPPORT_EMAIL}</span>
               </a>
               <span>·</span>
@@ -613,31 +544,31 @@ export const PaymentPage: React.FC = () => {
                 href={getWhatsAppSupportUrl()}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-amber-300 transition-colors flex items-center gap-1.5"
+                className="flex items-center gap-1.5 transition-colors hover:text-night-ink"
               >
-                <MessageCircle className="w-3.5 h-3.5 text-emerald-400" />
-                <span>WhatsApp Desk</span>
+                <MessageCircle className="h-3.5 w-3.5" />
+                <span>WhatsApp desk</span>
               </a>
             </div>
           </div>
 
-          <div className="pt-4 border-t border-stone-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-stone-500">
+          <div className="flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-4 text-night-ink/45 sm:flex-row">
             <p>© {new Date().getFullYear()} MySoulmates. All rights reserved.</p>
             <div className="flex items-center gap-3">
               <a
                 href={TELEGRAM_COMMUNITY_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-stone-300 transition-colors"
+                className="transition-colors hover:text-night-ink"
               >
                 Telegram
               </a>
               <span>·</span>
-              <Link to="/privacy" className="hover:text-stone-300 transition-colors">
+              <Link to="/privacy" className="transition-colors hover:text-night-ink">
                 Privacy Policy
               </Link>
               <span>·</span>
-              <Link to="/terms" className="hover:text-stone-300 transition-colors">
+              <Link to="/terms" className="transition-colors hover:text-night-ink">
                 Terms of Service
               </Link>
             </div>

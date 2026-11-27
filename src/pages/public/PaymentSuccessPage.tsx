@@ -133,19 +133,22 @@ export const PaymentSuccessPage: React.FC = () => {
 
   if (isInvalidParam) {
     return (
-      <div className="min-h-screen bg-[#FAF7F5] flex flex-col justify-center items-center p-4">
-        <div className="max-w-md w-full bg-white rounded-2xl p-8 border border-stone-200 text-center space-y-4">
-          <AlertCircle className="w-10 h-10 text-rose-600 mx-auto" />
-          <h2 className="font-serif text-2xl font-bold text-stone-900">Invalid Payment Reference</h2>
-          <p className="text-xs sm:text-sm text-stone-600">
-            The payment reference provided is invalid or corrupted.
-          </p>
-          <Link
-            to="/payment"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-rose-900 text-white font-semibold text-xs"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Return to Plans</span>
+      <div className="app-shell items-center justify-center bg-ivory px-4 py-16">
+        <div className="surface mx-auto w-full max-w-md space-y-5 p-8 text-center">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-soft text-brand">
+            <AlertCircle className="h-6 w-6" />
+          </span>
+          <div className="space-y-1.5">
+            <h1 className="font-serif text-2xl font-semibold tracking-[-0.02em] text-ink">
+              Invalid payment reference
+            </h1>
+            <p className="text-[0.875rem] leading-relaxed text-ink-muted">
+              The payment reference provided is invalid or corrupted.
+            </p>
+          </div>
+          <Link to="/payment" className="btn-primary w-full">
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Return to plans
           </Link>
         </div>
       </div>
@@ -153,181 +156,170 @@ export const PaymentSuccessPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF7F5] flex flex-col justify-between selection:bg-rose-900 selection:text-white">
-      {/* Header */}
-      <header className="sticky top-0 z-30 bg-[#FAF7F5]/95 backdrop-blur-md border-b border-stone-200">
-        <div className="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-rose-900 flex items-center justify-center text-amber-200">
-              <Heart className="w-4 h-4 fill-amber-300 stroke-amber-300" />
-            </div>
-            <span className="font-serif text-xl font-bold text-rose-950">
-              MySoulmates<span className="text-amber-700 text-xs font-sans ml-0.5">.com.ng</span>
+    <div className="app-shell bg-ivory paper">
+      <header className="app-bar">
+        <div className="mx-auto flex h-16 w-full max-w-2xl items-center justify-between px-4">
+          <Link to="/" className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-brand text-gold-soft">
+              <Heart className="h-4 w-4 fill-current stroke-none" />
+            </span>
+            <span className="font-serif text-[1.25rem] font-semibold tracking-[-0.02em] text-ink">
+              MySoulmates
             </span>
           </Link>
 
-          <span className="text-xs font-medium text-stone-500 flex items-center gap-1.5">
-            <Lock className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Secure Verification</span>
+          <span className="flex items-center gap-1.5 text-[0.72rem] font-medium text-ink-faint">
+            <Lock className="h-3 w-3 text-trust" />
+            Secure verification
           </span>
         </div>
       </header>
 
-      {/* Main Container */}
-      <main className="max-w-md mx-auto w-full px-4 py-12 flex-1 flex flex-col justify-center">
-        <div className="bg-white rounded-2xl p-6 sm:p-8 border border-stone-200 shadow-md space-y-6 text-center">
-          {/* POLLING STATE */}
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-12">
+        <div className="surface animate-settle space-y-6 p-6 text-center sm:p-8">
+          {/* POLLING */}
           {pollStatus === 'polling' && (
             <>
-              <div className="relative w-16 h-16 mx-auto flex items-center justify-center">
-                <div className="absolute inset-0 rounded-full border-4 border-amber-100" />
-                <div className="absolute inset-0 rounded-full border-4 border-rose-900 border-t-transparent animate-spin" />
-                <Lock className="w-6 h-6 text-rose-950" />
+              <div className="relative mx-auto flex h-16 w-16 items-center justify-center">
+                <span className="absolute inset-0 rounded-full border-4 border-sunken" />
+                <span className="absolute inset-0 animate-spin rounded-full border-4 border-brand border-t-transparent" />
+                <Lock className="h-6 w-6 text-brand" />
               </div>
 
               <div className="space-y-2">
-                <h1 className="font-serif text-2xl font-bold text-stone-950">
+                <h1 className="font-serif text-2xl font-semibold tracking-[-0.02em] text-ink">
                   Confirming your payment…
                 </h1>
-                <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                  We are securely confirming your transaction with Bachs. This usually takes just a few seconds.
+                <p className="text-[0.875rem] leading-relaxed text-ink-muted">
+                  We are securely confirming your transaction with Bachs. This usually takes just a
+                  few seconds.
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-stone-50 border border-stone-200 text-stone-500 text-xs flex items-center justify-center gap-2">
-                <Clock className="w-3.5 h-3.5 text-stone-400" />
-                <span>Checking payment confirmation… (Attempt {attempts + 1})</span>
-              </div>
+              <p className="flex items-center justify-center gap-2 rounded-sm border border-hairline bg-sunken px-3.5 py-2.5 text-[0.75rem] text-ink-muted">
+                <Clock className="h-3.5 w-3.5 text-ink-faint" />
+                Checking payment confirmation… (attempt {attempts + 1})
+              </p>
             </>
           )}
 
-          {/* FAILED OR EXPIRED STATE */}
+          {/* FAILED / EXPIRED */}
           {pollStatus === 'failed_or_expired' && (
             <>
-              <div className="w-14 h-14 rounded-full bg-rose-50 text-rose-800 mx-auto flex items-center justify-center">
-                <AlertCircle className="w-7 h-7" />
-              </div>
+              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-brand">
+                <AlertCircle className="h-6 w-6" />
+              </span>
 
               <div className="space-y-2">
-                <h1 className="font-serif text-2xl font-bold text-stone-950">
-                  Payment Not Completed
+                <h1 className="font-serif text-2xl font-semibold tracking-[-0.02em] text-ink">
+                  Payment not completed
                 </h1>
-                <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                  The payment session was cancelled, expired, or was not completed. No charges were confirmed.
+                <p className="text-[0.875rem] leading-relaxed text-ink-muted">
+                  The payment session was cancelled, expired, or was not completed. No charges were
+                  confirmed.
                 </p>
               </div>
 
-              <div className="space-y-3 pt-2">
-                <Link
-                  to="/payment"
-                  className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-rose-900 hover:bg-rose-950 text-white font-semibold text-xs transition-colors"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  <span>Choose a plan again</span>
+              <div className="space-y-2.5 pt-1">
+                <Link to="/payment" className="btn-primary w-full">
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Choose a plan again
                 </Link>
 
                 <a
-                  href={getWhatsAppSupportUrl(`Hello MySoulmates Team, my payment with reference ${shortReference} showed not completed.`)}
+                  href={getWhatsAppSupportUrl(
+                    `Hello MySoulmates Team, my payment with reference ${shortReference} showed not completed.`
+                  )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-stone-200 text-stone-700 font-semibold text-xs hover:bg-stone-50 transition-colors"
+                  className="btn-secondary w-full"
                 >
-                  <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Contact support on WhatsApp</span>
+                  <MessageCircle className="h-3.5 w-3.5 text-trust" />
+                  Contact support on WhatsApp
                 </a>
               </div>
             </>
           )}
 
-          {/* TIMEOUT STATE (> 2 minutes) */}
+          {/* TIMEOUT */}
           {pollStatus === 'timeout' && (
             <>
-              <div className="w-14 h-14 rounded-full bg-amber-50 text-amber-800 mx-auto flex items-center justify-center">
-                <Clock className="w-7 h-7" />
-              </div>
+              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-gold-soft text-gold">
+                <Clock className="h-6 w-6" />
+              </span>
 
               <div className="space-y-2">
-                <h1 className="font-serif text-2xl font-bold text-stone-950">
-                  Confirmation In Progress
+                <h1 className="font-serif text-2xl font-semibold tracking-[-0.02em] text-ink">
+                  Confirmation in progress
                 </h1>
-                <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                  Your payment is taking longer than usual to confirm. This can take a few minutes depending on bank network speeds.
+                <p className="text-[0.875rem] leading-relaxed text-ink-muted">
+                  Your payment is taking longer than usual to confirm. This can take a few minutes
+                  depending on bank network speeds.
                 </p>
               </div>
 
-              <div className="p-4 rounded-xl bg-amber-50/80 border border-amber-200 text-stone-800 text-xs text-left space-y-2">
-                <p className="font-semibold text-amber-950">
-                  Please do not pay again.
+              <div className="space-y-2 rounded-md border border-gold-line bg-gold-soft p-4 text-left text-[0.78rem]">
+                <p className="font-semibold text-ink">Please do not pay again.</p>
+                <p className="leading-relaxed text-ink-soft">
+                  If your bank has debited you, message us directly on WhatsApp with this reference
+                  code:
                 </p>
-                <p className="text-stone-700 leading-relaxed">
-                  If your bank has debited you, message us directly on WhatsApp with this reference code:
-                </p>
-                <p className="font-mono font-bold text-sm bg-white p-2 rounded border border-amber-200 text-center text-stone-950 tracking-wider">
+                <p className="rounded-xs border border-gold-line bg-raised p-2 text-center font-mono text-[0.85rem] font-bold tracking-[0.12em] text-ink">
                   {shortReference}
                 </p>
               </div>
 
-              <div className="space-y-3 pt-2">
+              <div className="space-y-2.5 pt-1">
                 <a
                   href={getWhatsAppSupportUrl(
                     `Hello MySoulmates Team, my payment is taking longer to confirm. My reference is ${shortReference}.`
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-rose-900 hover:bg-rose-950 text-white font-semibold text-xs transition-colors"
+                  className="btn-primary w-full"
                 >
-                  <MessageCircle className="w-4 h-4 text-emerald-300" />
-                  <span>Message Us on WhatsApp ({shortReference})</span>
+                  <MessageCircle className="h-4 w-4" />
+                  Message us on WhatsApp ({shortReference})
                 </a>
 
-                <button
-                  type="button"
-                  onClick={handleCheckAgain}
-                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-stone-200 text-stone-700 font-semibold text-xs hover:bg-stone-50 transition-colors cursor-pointer"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  <span>Check again</span>
+                <button type="button" onClick={handleCheckAgain} className="btn-secondary w-full">
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Check again
                 </button>
               </div>
             </>
           )}
 
-          {/* GENERIC ERROR STATE */}
+          {/* ERROR */}
           {pollStatus === 'error' && (
             <>
-              <div className="w-14 h-14 rounded-full bg-rose-50 text-rose-800 mx-auto flex items-center justify-center">
-                <AlertCircle className="w-7 h-7" />
-              </div>
+              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-brand">
+                <AlertCircle className="h-6 w-6" />
+              </span>
 
               <div className="space-y-2">
-                <h1 className="font-serif text-2xl font-bold text-stone-950">
-                  Verification Issue
+                <h1 className="font-serif text-2xl font-semibold tracking-[-0.02em] text-ink">
+                  Verification issue
                 </h1>
-                <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                <p className="text-[0.875rem] leading-relaxed text-ink-muted">
                   {errorMessage || 'Unable to verify payment status.'}
                 </p>
               </div>
 
-              <div className="space-y-3 pt-2">
-                <Link
-                  to="/payment"
-                  className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-rose-900 text-white font-semibold text-xs"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>Back to Plans</span>
-                </Link>
-              </div>
+              <Link to="/payment" className="btn-primary w-full">
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Back to plans
+              </Link>
             </>
           )}
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="py-6 text-center text-xs text-stone-400 border-t border-stone-200 bg-white">
-        <div className="max-w-4xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <footer className="border-t border-hairline bg-raised py-6">
+        <div className="mx-auto flex w-full max-w-2xl flex-col items-center justify-between gap-3 px-4 text-[0.7rem] text-ink-faint sm:flex-row">
           <p>© {new Date().getFullYear()} MySoulmates. All rights reserved.</p>
           <div className="flex items-center gap-3">
-            <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-stone-600">
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-ink">
               {SUPPORT_EMAIL}
             </a>
             <span>·</span>
@@ -335,17 +327,17 @@ export const PaymentSuccessPage: React.FC = () => {
               href={TELEGRAM_COMMUNITY_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-stone-600"
+              className="hover:text-ink"
             >
               Telegram
             </a>
             <span>·</span>
-            <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="hover:text-stone-600">
-              Privacy Policy
+            <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="hover:text-ink">
+              Privacy
             </Link>
             <span>·</span>
-            <Link to="/terms" target="_blank" rel="noopener noreferrer" className="hover:text-stone-600">
-              Terms of Service
+            <Link to="/terms" target="_blank" rel="noopener noreferrer" className="hover:text-ink">
+              Terms
             </Link>
           </div>
         </div>

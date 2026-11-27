@@ -21,7 +21,8 @@ import {
   Volume2,
 } from 'lucide-react';
 import { MemberShell } from '../../components/member/MemberShell';
-import { useMemberSession } from '../../lib/memberSession';
+import { BackButton } from '../../components/BackButton';
+import { clearMemberCaches, useMemberIdentity } from '../../hooks/useMemberData';
 import { supabaseMember } from '../../lib/supabaseMember';
 import {
   fetchMembershipStatus,
@@ -114,12 +115,16 @@ function DetailRow({
 
 export const MyAccountPage: React.FC = () => {
   const navigate = useNavigate();
-  const { loading, session } = useMemberSession();
+  const identity = useMemberIdentity();
+  const session = identity.session;
+  const loading = identity.loading;
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  /** Hydrate the editable copy once per member; later saves own the state. */
+  const hydratedFor = useRef<string | null>(null);
 
   const [profile, setProfile] = useState<MemberProfile | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
-  const [planLabel, setPlanLabel] = useState<string | null>(null);
+  const planLabel = identity.planLabel;
   const [busy, setBusy] = useState(true);
   const [pageError, setPageError] = useState<string | null>(null);
 
@@ -145,62 +150,48 @@ export const MyAccountPage: React.FC = () => {
     document.title = 'My profile | MySoulmates';
   }, []);
 
+  // Everything here already lives in the shared member cache, so opening this
+  // page is a render, not a reload: no photo signature and no plan request.
   useEffect(() => {
-    if (loading) return;
-    if (!session) {
+    if (identity.loading) return;
+    if (!identity.userId) {
       navigate('/login?next=/me', { replace: true });
       return;
     }
+    if (identity.needsProfileSetup) {
+      navigate('/profile-setup', { replace: true });
+      return;
+    }
 
-    let active = true;
-    (async () => {
-      setBusy(true);
-      const { profile: mine, error: profileError } = await fetchMyProfile(session.user.id);
-
-      if (!active) return;
-
+    const mine = identity.profile;
+    if (!mine) {
       // A failed read is not a missing profile: show the error and keep the page.
-      if (profileError) {
-        setPageError('Your profile could not load. Please try again.');
-        setBusy(false);
-        return;
-      }
+      if (identity.error) setPageError('Your profile could not load. Please try again.');
+      setBusy(false);
+      return;
+    }
 
-      if (!mine) {
-        navigate('/profile-setup', { replace: true });
-        return;
-      }
-
+    if (hydratedFor.current !== identity.userId) {
+      hydratedFor.current = identity.userId;
       setProfile(mine);
       setPageError(null);
       setPreference(mine.contact_preference ?? 'interest_first');
       setSoundOn(mine.notify_sound !== false);
       setSoundPreference(mine.notify_sound !== false);
       setPushOn(Boolean(mine.notify_push) && pushPermission() === 'granted');
+      setPhotoUrl(identity.photoUrl);
+    }
 
-      const [photo, membership] = await Promise.all([
-        signedPhotoUrl(mine.photo_paths?.[0] ?? null),
-        fetchMembershipStatus(),
-      ]);
-
-      if (!active) return;
-      setPhotoUrl(photo);
-      // Only a successful read may label the account; a failure keeps the last
-      // known plan instead of demoting a paying member to "Free member".
-      if (!membership.error) {
-        setPlanLabel(
-          membership.active
-            ? membership.planName || 'Subscribed'
-            : `Free member · ${FREE_MATE_LIMIT} profiles`
-        );
-      }
-      setBusy(false);
-    })();
-
-    return () => {
-      active = false;
-    };
-  }, [loading, session, navigate]);
+    setBusy(false);
+  }, [
+    identity.loading,
+    identity.userId,
+    identity.profile,
+    identity.photoUrl,
+    identity.error,
+    identity.needsProfileSetup,
+    navigate,
+  ]);
 
   useEffect(() => {
     if (!photo) {
@@ -247,6 +238,7 @@ export const MyAccountPage: React.FC = () => {
     } catch {
       // The login is already gone; clearing the local session is best effort.
     }
+    clearMemberCaches();
     navigate('/', { replace: true });
   };
 
@@ -439,10 +431,7 @@ export const MyAccountPage: React.FC = () => {
       active="discover"
     >
       <div className="shell py-5 sm:py-8">
-        <button type="button" onClick={() => navigate('/dashboard')} className="btn-quiet -ml-1 mb-4">
-          <ArrowLeft className="h-4 w-4" />
-          Back to matches
-        </button>
+        <BackButton label="Back to matches" fallback="/dashboard" className="mb-4" />
 
         <div className="mx-auto max-w-2xl">
           <div className="overflow-hidden rounded-lg border border-hairline bg-raised shadow-raise">

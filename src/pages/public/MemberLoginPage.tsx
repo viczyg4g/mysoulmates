@@ -11,7 +11,7 @@ import {
   ArrowLeft,
 } from 'lucide-react';
 import { supabaseMember, supabaseMemberConfigError } from '../../lib/supabaseMember';
-import { getMemberSessionToken } from '../../services/memberAccount';
+import { markMemberRegistered } from '../../lib/memberSession';
 import { getWhatsAppSupportUrl, SUPPORT_EMAIL, TELEGRAM_COMMUNITY_URL } from '../../config';
 
 function isLikelyNetworkError(message: string): boolean {
@@ -85,31 +85,9 @@ export const MemberLoginPage: React.FC = () => {
         return;
       }
 
-      const res = await getMemberSessionToken(data.session.access_token);
-
-      if (res.ok && res.token) {
-        navigate(`/access/${res.token}`, { replace: true });
-        return;
-      }
-
-      if (res.error === 'no_membership') {
-        await supabaseMember.auth.signOut().catch(() => undefined);
-        setSessionError('No active membership found for this login. Contact us on WhatsApp.');
-        setCheckingSession(false);
-        return;
-      }
-
-      if (res.error === 'unauthorized') {
-        await supabaseMember.auth.signOut().catch(() => undefined);
-        setCheckingSession(false);
-        return;
-      }
-
-      setSessionError(
-        res.message || 'Unable to verify your saved session. Please check your connection and try again.'
-      );
-      setSessionCanRetry(true);
-      setCheckingSession(false);
+      // A saved session always lands in the member area; the dashboard
+      // decides whether the profile or the paywall comes next.
+      navigate('/dashboard', { replace: true });
     } catch {
       setSessionError('Unable to reach the server. Please check your connection and try again.');
       setSessionCanRetry(true);
@@ -169,34 +147,12 @@ export const MemberLoginPage: React.FC = () => {
         return;
       }
 
-      const sessionRes = await getMemberSessionToken(data.session.access_token);
-
-      if (sessionRes.ok && sessionRes.token) {
-        setEmail('');
-        setPassword('');
-        navigate(`/access/${sessionRes.token}`, { replace: true });
-        return;
-      }
-
-      if (sessionRes.error === 'no_membership') {
-        setPassword('');
-        await supabaseMember.auth.signOut().catch(() => undefined);
-        setFormError('No active membership found for this login. Contact us on WhatsApp.');
-        return;
-      }
-
-      if (sessionRes.error === 'unauthorized') {
-        setPassword('');
-        await supabaseMember.auth.signOut().catch(() => undefined);
-        setFormError('Your session could not be verified. Please sign in again.');
-        return;
-      }
-
-      setFormError(
-        sessionRes.message ||
-          'Signed in, but could not load your membership right now. Please try again.'
-      );
-      setShowRetryForm(true);
+      // Signed in: the member area is the dashboard, profile or free plan.
+      markMemberRegistered();
+      setEmail('');
+      setPassword('');
+      const next = new URLSearchParams(window.location.search).get('next');
+      navigate(next && next.startsWith('/') ? next : '/dashboard', { replace: true });
     } catch {
       setFormError('Unable to reach the server. Please check your connection and try again.');
       setShowRetryForm(true);
@@ -221,26 +177,9 @@ export const MemberLoginPage: React.FC = () => {
         return;
       }
 
-      const sessionRes = await getMemberSessionToken(data.session.access_token);
-      if (sessionRes.ok && sessionRes.token) {
-        setEmail('');
-        setPassword('');
-        navigate(`/access/${sessionRes.token}`, { replace: true });
-        return;
-      }
-
-      if (sessionRes.error === 'no_membership') {
-        setPassword('');
-        await supabaseMember.auth.signOut().catch(() => undefined);
-        setShowRetryForm(false);
-        setFormError('No active membership found for this login. Contact us on WhatsApp.');
-        return;
-      }
-
-      setFormError(
-        sessionRes.message || 'Unable to reach the server. Please check your connection and try again.'
-      );
-      setShowRetryForm(true);
+      setEmail('');
+      setPassword('');
+      navigate('/dashboard', { replace: true });
     } catch {
       setFormError('Unable to reach the server. Please check your connection and try again.');
       setShowRetryForm(true);
@@ -251,11 +190,11 @@ export const MemberLoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF7F5] flex flex-col justify-between selection:bg-rose-900 selection:text-white">
+    <div className="min-h-screen bg-ivory flex flex-col justify-between selection:bg-rose-900 selection:text-white">
       {/* Header */}
-      <header className="sticky top-0 z-30 bg-[#FAF7F5]/95 backdrop-blur-md border-b border-stone-200">
+      <header className="sticky top-0 z-30 bg-ivory/95 backdrop-blur-md border-b border-stone-200">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2">
+          <Link to="/?browse=1" className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-rose-900 flex items-center justify-center text-amber-200">
               <Heart className="w-4 h-4 fill-amber-300 stroke-amber-300" />
             </div>
@@ -265,7 +204,7 @@ export const MemberLoginPage: React.FC = () => {
           </Link>
 
           <Link
-            to="/"
+            to="/?browse=1"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-600 hover:text-rose-900 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
@@ -469,7 +408,14 @@ export const MemberLoginPage: React.FC = () => {
                 <div className="pt-4 border-t border-stone-100 space-y-2.5 text-xs text-stone-600 leading-relaxed">
                   <p>No login yet? Open your private link from WhatsApp and create one.</p>
                   <p>
-                    Forgot your password? Use your private link, or{' '}
+                    Forgot your password?{' '}
+                    <Link
+                      to="/reset-password"
+                      className="font-semibold text-rose-900 hover:text-rose-950 underline"
+                    >
+                      Reset it by email
+                    </Link>
+                    , or{' '}
                     <a
                       href={getWhatsAppSupportUrl(
                         'Hello MySoulmates Team, I need help accessing my member login.'
@@ -480,7 +426,7 @@ export const MemberLoginPage: React.FC = () => {
                     >
                       contact us on WhatsApp
                     </a>
-                    . Email reset is coming soon.
+                    .
                   </p>
                 </div>
               </>

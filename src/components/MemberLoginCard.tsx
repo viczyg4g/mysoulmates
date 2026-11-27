@@ -233,7 +233,7 @@ export const MemberLoginCard: React.FC<MemberLoginCardProps> = ({ token }) => {
               </p>
             </div>
           ) : (
-            <div className="p-4 rounded-xl bg-[#FAF7F5] border border-stone-200 text-xs text-stone-700 leading-relaxed">
+            <div className="p-4 rounded-xl bg-ivory border border-stone-200 text-xs text-stone-700 leading-relaxed">
               {emailHint ? (
                 <p>
                   Login: <span className="font-semibold text-stone-900">{emailHint}</span>. Sign in any time at{' '}

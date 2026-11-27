@@ -1,4 +1,6 @@
 import { supabaseUrl, supabaseAnonKey, supabaseConfigError } from '../lib/supabase';
+import { supabaseMember } from '../lib/supabaseMember';
+import { clearMemberRegistration } from '../lib/memberSession';
 
 export type MemberAccountErrorCode =
   | 'invalid_token'
@@ -28,12 +30,73 @@ export interface ClaimMemberAccountResult {
   message?: string;
 }
 
+export interface DeleteMemberAccountResult {
+  ok: boolean;
+  message?: string;
+}
+
 export interface MemberSessionTokenResult {
   ok: boolean;
   token?: string;
   status?: number;
   error?: MemberAccountErrorCode;
   message?: string;
+}
+
+/**
+ * Permanently deletes the signed-in member's account.
+ *
+ * The database function acts on `auth.uid()` only, so the browser never picks
+ * which account disappears: it removes the member's profile row and then the
+ * login, which frees the email for a fresh registration.
+ */
+export async function deleteMemberAccount(): Promise<DeleteMemberAccountResult> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const db = supabaseMember as unknown as any;
+  if (!db) {
+    return { ok: false, message: 'Member accounts are not configured.' };
+  }
+
+  // Remove the member's photo files first: the account row can be recreated,
+  // but an orphaned photo in storage would be paid for forever. Best effort —
+  // the account deletion below is never blocked by a storage hiccup.
+  try {
+    const { data: auth } = await supabaseMember!.auth.getUser();
+    const userId = auth?.user?.id;
+    if (userId) {
+      const { data: profile } = await db
+        .from('profiles')
+        .select('photo_paths')
+        .eq('user_id', userId)
+        .maybeSingle();
+      const paths = Array.isArray(profile?.photo_paths)
+        ? (profile.photo_paths as string[]).filter(Boolean)
+        : [];
+      if (paths.length > 0) {
+        await supabaseMember!.storage.from('profile-photos').remove(paths);
+      }
+    }
+  } catch {
+    /* storage cleanup is best effort */
+  }
+
+  const { error } = await db.rpc('delete_my_account');
+
+  if (error) {
+    const lower = String(error.message || '').toLowerCase();
+    if (lower.includes('not_authenticated') || error.code === '28000') {
+      return { ok: false, message: 'Your session has ended. Please sign in again.' };
+    }
+    return {
+      ok: false,
+      message: 'We could not delete your account right now. Please try again.',
+    };
+  }
+
+  // The account is gone, so this device is a brand-new visitor again and should
+  // get the home page rather than being sent to a sign-in screen.
+  clearMemberRegistration();
+  return { ok: true };
 }
 
 function getEndpointUrl(): string {

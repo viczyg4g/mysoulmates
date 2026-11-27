@@ -13,6 +13,7 @@ import {
   KeyRound
 } from 'lucide-react';
 import { supabaseAdmin } from '../../lib/supabaseAdmin';
+import { InstallAppPrompt } from '../../components/InstallAppPrompt';
 import { getAdminWhoami } from '../../services/adminService';
 
 type AuthStep = 'login' | 'challenge' | 'enroll';
@@ -404,34 +405,37 @@ export const AdminLoginPage: React.FC = () => {
 
   if (isCheckingInitialSession) {
     return (
-      <div className="min-h-screen bg-[#F5F3F0] flex items-center justify-center p-4">
-        <div className="w-8 h-8 border-3 border-rose-900 border-t-transparent rounded-full animate-spin" />
+      <div className="theme-fixed min-h-screen bg-ivory flex items-center justify-center p-4">
+        <div className="w-8 h-8 border-3 border-brand border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F3F0] flex flex-col justify-between selection:bg-rose-900 selection:text-white">
+    <div className="theme-fixed min-h-screen bg-ivory flex flex-col justify-between selection:bg-brand selection:text-white">
+      <div className="w-full max-w-md mx-auto px-4 pt-4">
+        <InstallAppPrompt />
+      </div>
       <div className="flex-1 flex flex-col justify-center items-center p-4 sm:p-6">
-        <div className="max-w-md w-full bg-white rounded-2xl p-6 sm:p-8 border border-stone-200 shadow-md space-y-6">
+        <div className="max-w-md w-full bg-raised rounded-lg p-6 sm:p-8 border border-hairline shadow-raise space-y-6">
           
           {/* Brand Header */}
           <div className="text-center space-y-2">
-            <div className="w-12 h-12 rounded-xl bg-rose-900 flex items-center justify-center text-amber-300 mx-auto shadow-sm">
-              <Heart className="w-6 h-6 fill-amber-300 stroke-amber-300" />
+            <div className="w-12 h-12 rounded-md bg-brand flex items-center justify-center text-gold-soft mx-auto shadow-raise">
+              <Heart className="w-6 h-6 fill-gold-soft stroke-gold-soft" />
             </div>
-            <h1 className="font-serif text-2xl font-bold text-stone-950">
+            <h1 className="font-serif text-2xl font-bold text-ink">
               MySoulmates Admin
             </h1>
-            <p className="text-xs text-stone-500">
+            <p className="text-xs text-sunken0">
               Confidential matchmaking desk portal
             </p>
           </div>
 
           {/* Error Message */}
           {errorMessage && (
-            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-center gap-2.5">
-              <AlertCircle className="w-4 h-4 text-rose-700 shrink-0" />
+            <div className="p-3.5 rounded-md bg-brand-soft border border-brand-line text-brand text-xs flex items-center gap-2.5">
+              <AlertCircle className="w-4 h-4 text-brand shrink-0" />
               <span>{errorMessage}</span>
             </div>
           )}
@@ -442,7 +446,7 @@ export const AdminLoginPage: React.FC = () => {
           {step === 'login' && (
             <form onSubmit={handleLogin} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold uppercase tracking-wider text-stone-700">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-ink-soft">
                   Admin Email
                 </label>
                 <input
@@ -452,12 +456,12 @@ export const AdminLoginPage: React.FC = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="admin@mysoulmates.com.ng"
-                  className="w-full px-4 py-3 rounded-xl border border-stone-200 text-sm text-stone-900 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-900"
+                  className="w-full px-4 py-3 rounded-md border border-hairline text-sm text-ink bg-sunken/50 focus:bg-raised focus:outline-none focus:ring-2 focus:ring-brand"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold uppercase tracking-wider text-stone-700">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-ink-soft">
                   Password
                 </label>
                 <input
@@ -467,27 +471,27 @@ export const AdminLoginPage: React.FC = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••"
-                  className="w-full px-4 py-3 rounded-xl border border-stone-200 text-sm text-stone-900 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-900"
+                  className="w-full px-4 py-3 rounded-md border border-hairline text-sm text-ink bg-sunken/50 focus:bg-raised focus:outline-none focus:ring-2 focus:ring-brand"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isLoading}
-                className={`w-full py-3.5 px-4 rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer ${
+                className={`w-full py-3.5 px-4 rounded-md font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-raise cursor-pointer ${
                   isLoading
-                    ? 'bg-stone-300 text-stone-500 cursor-not-allowed'
-                    : 'bg-rose-900 hover:bg-rose-950 text-white active:scale-98'
+                    ? 'bg-hairline-strong text-sunken0 cursor-not-allowed'
+                    : 'bg-brand hover:bg-brand-deep text-white active:scale-98'
                 }`}
               >
                 {isLoading ? (
                   <>
-                    <div className="w-4 h-4 border-2 border-amber-300 border-t-transparent rounded-full animate-spin" />
+                    <div className="w-4 h-4 border-2 border-gold border-t-transparent rounded-full animate-spin" />
                     <span>Verifying credentials...</span>
                   </>
                 ) : (
                   <>
-                    <Lock className="w-4 h-4 text-amber-300" />
+                    <Lock className="w-4 h-4 text-gold-soft" />
                     <span>Sign In to Admin</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </>
@@ -502,20 +506,20 @@ export const AdminLoginPage: React.FC = () => {
           {step === 'challenge' && (
             <div className="space-y-5">
               <div className="text-center space-y-1">
-                <div className="w-10 h-10 rounded-full bg-rose-50 text-rose-900 mx-auto flex items-center justify-center mb-2">
-                  <ShieldCheck className="w-5 h-5 text-rose-800" />
+                <div className="w-10 h-10 rounded-full bg-brand-soft text-brand mx-auto flex items-center justify-center mb-2">
+                  <ShieldCheck className="w-5 h-5 text-brand" />
                 </div>
-                <h2 className="font-serif text-lg font-bold text-stone-900">
+                <h2 className="font-serif text-lg font-bold text-ink">
                   Two-step verification
                 </h2>
-                <p className="text-xs text-stone-600">
+                <p className="text-xs text-ink-muted">
                   Enter the 6-digit code from your authenticator app.
                 </p>
               </div>
 
               <form onSubmit={handleOtpFormSubmit} className="space-y-4">
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-stone-700 text-center">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-ink-soft text-center">
                     6-Digit Security Code
                   </label>
                   <input
@@ -528,27 +532,27 @@ export const AdminLoginPage: React.FC = () => {
                     onChange={handleOtpInputChange}
                     disabled={isVerifyingOtp}
                     placeholder="000000"
-                    className="w-full tracking-[0.4em] text-center font-mono text-2xl py-3 px-4 rounded-xl border border-stone-300 bg-stone-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-900 disabled:opacity-50"
+                    className="w-full tracking-[0.4em] text-center font-mono text-2xl py-3 px-4 rounded-md border border-hairline-strong bg-sunken focus:bg-raised focus:outline-none focus:ring-2 focus:ring-brand disabled:opacity-50"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={otpCode.length !== 6 || isVerifyingOtp}
-                  className={`w-full py-3.5 px-4 rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-md ${
+                  className={`w-full py-3.5 px-4 rounded-md font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-raise ${
                     otpCode.length !== 6 || isVerifyingOtp
-                      ? 'bg-stone-200 text-stone-400 cursor-not-allowed'
-                      : 'bg-rose-900 hover:bg-rose-950 text-white cursor-pointer active:scale-98'
+                      ? 'bg-hairline text-ink-faint cursor-not-allowed'
+                      : 'bg-brand hover:bg-brand-deep text-white cursor-pointer active:scale-98'
                   }`}
                 >
                   {isVerifyingOtp ? (
                     <>
-                      <div className="w-4 h-4 border-2 border-amber-300 border-t-transparent rounded-full animate-spin" />
+                      <div className="w-4 h-4 border-2 border-gold border-t-transparent rounded-full animate-spin" />
                       <span>Verifying code...</span>
                     </>
                   ) : (
                     <>
-                      <Check className="w-4 h-4 text-amber-300" />
+                      <Check className="w-4 h-4 text-gold-soft" />
                       <span>Verify and Continue</span>
                     </>
                   )}
@@ -559,7 +563,7 @@ export const AdminLoginPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="inline-flex items-center gap-1.5 text-xs text-stone-500 hover:text-rose-900 font-medium transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-xs text-sunken0 hover:text-brand font-medium transition-colors cursor-pointer"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>Sign out</span>
@@ -574,29 +578,29 @@ export const AdminLoginPage: React.FC = () => {
           {step === 'enroll' && (
             <div className="space-y-5">
               <div className="text-center space-y-1">
-                <div className="w-10 h-10 rounded-full bg-rose-50 text-rose-900 mx-auto flex items-center justify-center mb-2">
-                  <Smartphone className="w-5 h-5 text-rose-800" />
+                <div className="w-10 h-10 rounded-full bg-brand-soft text-brand mx-auto flex items-center justify-center mb-2">
+                  <Smartphone className="w-5 h-5 text-brand" />
                 </div>
-                <h2 className="font-serif text-lg font-bold text-stone-900">
+                <h2 className="font-serif text-lg font-bold text-ink">
                   Set up two-step verification
                 </h2>
-                <p className="text-xs text-stone-600">
+                <p className="text-xs text-ink-muted">
                   Protect your matchmaking desk account with an authenticator app.
                 </p>
               </div>
 
               {isEnrolling ? (
                 <div className="py-8 text-center space-y-3">
-                  <div className="w-8 h-8 border-3 border-rose-900 border-t-transparent rounded-full animate-spin mx-auto" />
-                  <p className="text-xs text-stone-600">Generating secure two-step factor…</p>
+                  <div className="w-8 h-8 border-3 border-brand border-t-transparent rounded-full animate-spin mx-auto" />
+                  <p className="text-xs text-ink-muted">Generating secure two-step factor…</p>
                 </div>
               ) : (
                 <>
                   {/* Numbered instructions */}
-                  <ol className="text-xs text-stone-700 space-y-2 list-decimal list-inside bg-stone-50 p-3.5 rounded-xl border border-stone-200/80">
+                  <ol className="text-xs text-ink-soft space-y-2 list-decimal list-inside bg-sunken p-3.5 rounded-md border border-hairline/80">
                     <li className="leading-relaxed">
-                      Install <strong className="text-stone-900">Google Authenticator</strong> or{' '}
-                      <strong className="text-stone-900">Microsoft Authenticator</strong> on your phone.
+                      Install <strong className="text-ink">Google Authenticator</strong> or{' '}
+                      <strong className="text-ink">Microsoft Authenticator</strong> on your phone.
                     </li>
                     <li className="leading-relaxed">
                       Scan this QR code.
@@ -608,7 +612,7 @@ export const AdminLoginPage: React.FC = () => {
 
                   {/* QR Code as <img> (never dangerouslySetInnerHTML) */}
                   {qrCodeUri && (
-                    <div className="flex flex-col items-center justify-center p-3 bg-white border border-stone-200 rounded-xl shadow-inner">
+                    <div className="flex flex-col items-center justify-center p-3 bg-raised border border-hairline rounded-md shadow-inner">
                       <img
                         src={qrCodeUri}
                         alt="Authenticator QR Code"
@@ -620,20 +624,20 @@ export const AdminLoginPage: React.FC = () => {
                   {/* Setup key in monospace box with Copy button */}
                   {enrollSecret && (
                     <div className="space-y-1.5">
-                      <div className="flex items-center justify-between text-[11px] text-stone-500 font-medium">
+                      <div className="flex items-center justify-between text-[11px] text-sunken0 font-medium">
                         <span className="flex items-center gap-1">
-                          <KeyRound className="w-3 h-3 text-amber-700" />
+                          <KeyRound className="w-3 h-3 text-gold" />
                           <span>Setup key:</span>
                         </span>
                         <button
                           type="button"
                           onClick={handleCopySecret}
-                          className="inline-flex items-center gap-1 text-xs text-rose-900 hover:text-rose-950 font-semibold cursor-pointer"
+                          className="inline-flex items-center gap-1 text-xs text-brand hover:text-brand-deep font-semibold cursor-pointer"
                         >
                           {copiedKey ? (
                             <>
-                              <Check className="w-3 h-3 text-emerald-600" />
-                              <span className="text-emerald-700">Copied!</span>
+                              <Check className="w-3 h-3 text-trust" />
+                              <span className="text-trust">Copied!</span>
                             </>
                           ) : (
                             <>
@@ -644,11 +648,11 @@ export const AdminLoginPage: React.FC = () => {
                         </button>
                       </div>
 
-                      <div className="p-2.5 bg-stone-100 rounded-lg border border-stone-300/80 font-mono text-xs text-stone-900 text-center tracking-wider break-all select-all">
+                      <div className="p-2.5 bg-sunken rounded-md border border-hairline-strong/80 font-mono text-xs text-ink text-center tracking-wider break-all select-all">
                         {enrollSecret}
                       </div>
 
-                      <p className="text-[11px] text-stone-500 leading-snug pt-1">
+                      <p className="text-[11px] text-sunken0 leading-snug pt-1">
                         If you cannot scan the code, type this key into the app. Keep a copy of this key in a password manager. It is your backup if you lose your phone.
                       </p>
                     </div>
@@ -657,7 +661,7 @@ export const AdminLoginPage: React.FC = () => {
                   {/* 6-digit code form */}
                   <form onSubmit={handleOtpFormSubmit} className="space-y-4 pt-2">
                     <div className="space-y-1.5">
-                      <label className="block text-xs font-semibold uppercase tracking-wider text-stone-700 text-center">
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-ink-soft text-center">
                         Enter 6-Digit Code
                       </label>
                       <input
@@ -670,27 +674,27 @@ export const AdminLoginPage: React.FC = () => {
                         onChange={handleOtpInputChange}
                         disabled={isVerifyingOtp}
                         placeholder="000000"
-                        className="w-full tracking-[0.4em] text-center font-mono text-2xl py-3 px-4 rounded-xl border border-stone-300 bg-stone-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-900 disabled:opacity-50"
+                        className="w-full tracking-[0.4em] text-center font-mono text-2xl py-3 px-4 rounded-md border border-hairline-strong bg-sunken focus:bg-raised focus:outline-none focus:ring-2 focus:ring-brand disabled:opacity-50"
                       />
                     </div>
 
                     <button
                       type="submit"
                       disabled={otpCode.length !== 6 || isVerifyingOtp}
-                      className={`w-full py-3.5 px-4 rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-md ${
+                      className={`w-full py-3.5 px-4 rounded-md font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-raise ${
                         otpCode.length !== 6 || isVerifyingOtp
-                          ? 'bg-stone-200 text-stone-400 cursor-not-allowed'
-                          : 'bg-rose-900 hover:bg-rose-950 text-white cursor-pointer active:scale-98'
+                          ? 'bg-hairline text-ink-faint cursor-not-allowed'
+                          : 'bg-brand hover:bg-brand-deep text-white cursor-pointer active:scale-98'
                       }`}
                     >
                       {isVerifyingOtp ? (
                         <>
-                          <div className="w-4 h-4 border-2 border-amber-300 border-t-transparent rounded-full animate-spin" />
+                          <div className="w-4 h-4 border-2 border-gold border-t-transparent rounded-full animate-spin" />
                           <span>Verifying factor...</span>
                         </>
                       ) : (
                         <>
-                          <Check className="w-4 h-4 text-amber-300" />
+                          <Check className="w-4 h-4 text-gold-soft" />
                           <span>Verify and continue</span>
                         </>
                       )}
@@ -703,7 +707,7 @@ export const AdminLoginPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="inline-flex items-center gap-1.5 text-xs text-stone-500 hover:text-rose-900 font-medium transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-xs text-sunken0 hover:text-brand font-medium transition-colors cursor-pointer"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>Sign out</span>
@@ -713,13 +717,13 @@ export const AdminLoginPage: React.FC = () => {
           )}
 
           {/* Security note */}
-          <div className="pt-2 text-center text-[11px] text-stone-400">
+          <div className="pt-2 text-center text-[11px] text-ink-faint">
             Internal team access only · All actions are audit logged
           </div>
         </div>
       </div>
 
-      <footer className="py-4 text-center text-xs text-stone-400">
+      <footer className="py-4 text-center text-xs text-ink-faint">
         MySoulmates.com.ng · Admin Gateway
       </footer>
     </div>

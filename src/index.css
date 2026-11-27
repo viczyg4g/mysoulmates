@@ -1,27 +1,705 @@
 @import "tailwindcss";
 
+/* =============================================================================
+   MySoulmates design system
+   Editorial warmth, app-grade touch ergonomics, one primary action per surface.
+   Every value below is a token; surfaces consume tokens, never raw values.
+   ============================================================================= */
+
 @theme {
-  --font-serif: 'Fraunces', Georgia, serif;
+  /* Type ------------------------------------------------------------------ */
+  --font-serif: 'Fraunces', Georgia, 'Times New Roman', serif;
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  /* Surfaces -------------------------------------------------------------- */
+  --color-ivory: #faf7f5;
+  --color-raised: #ffffff;
+  --color-sunken: #f2ebe6;
+
+  /* Ink ramp — four stops, never more than three in a single block --------- */
+  --color-ink: #1b1714;
+  --color-ink-soft: #443b36;
+  --color-ink-muted: #6e645e;
+  --color-ink-faint: #988d86;
+  --color-hairline: #e8e0da;
+  --color-hairline-strong: #d8cec7;
+
+  /* Brand + accents ------------------------------------------------------- */
+  --color-brand: #7a1b33;
+  --color-brand-deep: #5c1226;
+  --color-brand-soft: #f8eaee;
+  --color-brand-line: #e7c3ca;
+  --color-gold: #b8863b;
+  --color-gold-soft: #f7efdf;
+  --color-gold-line: #e7d5b3;
+  /* Cream used as *text* on brand fills and photo overlays; fixed in both
+     themes because those surfaces are always dark. */
+  --color-gold-cream: #f7efdf;
+  --color-trust: #2f6f52;
+  --color-trust-soft: #eaf2ed;
+  --color-trust-line: #cfe2d7;
+
+  /* Brand as *text* on a dark surface. In light mode this is the brand
+     itself; dark mode lightens it so labels and icons stay readable on
+     charcoal while the brand fill (buttons, badges) stays deep. */
+  --color-brand-accent: #7a1b33;
+
+  /* Informational accent (Telegram, notes) — a separate ramp so it can be
+     lifted in dark mode without touching the brand. */
+  --color-info: #1d4ed8;
+  --color-info-soft: #eff6ff;
+  --color-info-line: #bfdbfe;
+
+  /* Fixed surfaces. A scrim over a photo and the admin console read the same
+     in both themes, so they never inherit the themed ink ramp. */
+  --color-night: #1b1714;
+  --color-night-ink: #f6f1ed;
+  --color-scrim: #1b1714;
+
+  /* Radius scale ---------------------------------------------------------- */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-2xl: 32px;
+
+  /* Depth — light comes from above: soft, low, never floaty --------------- */
+  --shadow-raise: 0 1px 1px rgb(27 23 20 / 0.04), 0 6px 16px -10px rgb(27 23 20 / 0.16);
+  --shadow-lift: 0 1px 2px rgb(27 23 20 / 0.05), 0 18px 40px -22px rgb(27 23 20 / 0.26);
+  --shadow-sheet: 0 -1px 0 rgb(27 23 20 / 0.05), 0 -18px 40px -24px rgb(27 23 20 / 0.28);
+  --shadow-inset: inset 0 1px 2px rgb(27 23 20 / 0.06);
+
+  /* Motion ---------------------------------------------------------------- */
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --animate-fade-up: fade-up 0.6s var(--ease-out-quint) both;
+  --animate-blur-rise: blur-rise 0.7s var(--ease-out-quint) both;
+  --animate-drop-in: drop-in 0.5s var(--ease-out-quint) both;
+  --animate-settle: settle 0.35s var(--ease-out-quint) both;
 }
 
-html {
-  scroll-behavior: smooth;
-  font-family: var(--font-sans);
+@keyframes fade-up {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
-body {
-  margin: 0;
-  padding: 0;
-  min-height: 100vh;
-  background-color: #FAF7F5;
-  color: #1C1917;
+@keyframes blur-rise {
+  from { opacity: 0; transform: translate3d(0, 22px, 0); filter: blur(6px); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); }
 }
 
-.font-serif {
-  font-family: var(--font-serif);
+@keyframes drop-in {
+  from { opacity: 0; transform: translate3d(0, -8px, 0) scale(0.98); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
-.font-sans {
-  font-family: var(--font-sans);
+@keyframes settle {
+  from { opacity: 0; transform: scale(0.985); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes marquee-x {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+/* Base ------------------------------------------------------------------ */
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+    scroll-padding-top: 5.5rem;
+    font-family: var(--font-sans);
+    color-scheme: light;
+    background-color: var(--color-ivory);
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    /* A stray wide child must never make the whole app slide sideways on a
+       small phone. `clip` keeps sticky headers working (unlike hidden). */
+    overflow-x: clip;
+    background-color: var(--color-ivory);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: 'ss01', 'cv11';
+    overscroll-behavior-y: none;
+  }
+
+  h1, h2, h3 { text-wrap: balance; }
+  p, li { text-wrap: pretty; }
+
+  a, button, [role='button'] { -webkit-tap-highlight-color: transparent; }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  ::selection {
+    background: var(--color-brand);
+    color: #fff;
+  }
+
+  img, svg, video { max-width: 100%; }
+
+  input, select, textarea { font: inherit; color: inherit; }
+
+  /* Smooth, app-like momentum without hijacking the scroll */
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Layout primitives ----------------------------------------------------- */
+
+@utility app-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overscroll-behavior-y: none;
+}
+
+@utility shell {
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 1.75rem);
+}
+
+@utility shell-narrow {
+  width: 100%;
+  max-width: 48rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 1.75rem);
+}
+
+@utility section {
+  padding-block: clamp(3.5rem, 7vw, 6rem);
+}
+
+/* The measure rule: 45–75 characters, never full-width prose */
+@utility measure {
+  max-width: 34rem;
+}
+
+@utility measure-tight {
+  max-width: 26rem;
+}
+
+/* Components ------------------------------------------------------------ */
+
+/* Small caps label — always uppercase *and* tracked, never one without the other */
+@utility label-caps {
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+@utility eyebrow {
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-brand-accent);
+}
+
+@utility hairline {
+  border: 1px solid var(--color-hairline);
+}
+
+@utility rule-top {
+  border-top: 1px solid var(--color-hairline);
+}
+
+/* Raised surface: background difference carries separation; the hairline is
+   a second, quieter cue — never three separations on one element. */
+@utility surface {
+  background: var(--color-raised);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-raise);
+}
+
+@utility surface-flat {
+  background: var(--color-raised);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-lg);
+}
+
+@utility surface-sunken {
+  background: var(--color-sunken);
+  border-radius: var(--radius-lg);
+}
+
+/* One primary action per surface */
+@utility btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.75rem 1.35rem;
+  border-radius: var(--radius-md);
+  background: var(--color-brand);
+  color: #fff;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  box-shadow: var(--shadow-raise);
+  transition:
+    background-color 0.18s var(--ease-out-quint),
+    box-shadow 0.18s var(--ease-out-quint),
+    transform 0.18s var(--ease-out-quint);
+}
+
+.btn-primary:hover {
+  background: var(--color-brand-deep);
+  box-shadow: var(--shadow-lift);
+  transform: translateY(-1px);
+}
+
+.btn-primary:active {
+  transform: translateY(0) scale(0.99);
+  box-shadow: var(--shadow-raise);
+}
+
+/* Secondary: outlined, no shadow — a button should not out-rank the page */
+@utility btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--radius-md);
+  background: var(--color-raised);
+  color: var(--color-ink);
+  border: 1px solid var(--color-hairline-strong);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  transition:
+    border-color 0.18s var(--ease-out-quint),
+    background-color 0.18s var(--ease-out-quint),
+    transform 0.18s var(--ease-out-quint);
+}
+
+.btn-secondary:hover {
+  border-color: var(--color-ink-faint);
+  background: var(--color-ivory);
+  transform: translateY(-1px);
+}
+
+.btn-secondary:active { transform: translateY(0); }
+
+@utility btn-quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 40px;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-sm);
+  color: var(--color-ink-soft);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  transition: color 0.16s var(--ease-out-quint), background-color 0.16s var(--ease-out-quint);
+}
+
+.btn-quiet:hover {
+  color: var(--color-brand-accent);
+  background: var(--color-brand-soft);
+}
+
+/* Forced touch target for icon-only controls */
+@utility tap-target {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+}
+
+/* Scroll reveal — translation only, never opacity, so content can never be
+   stuck invisible if the observer or the compositor misbehaves. */
+@utility reveal {
+  transform: translate3d(0, 14px, 0);
+  transition: transform 0.6s var(--ease-out-quint);
+}
+
+@utility reveal-in {
+  transform: translate3d(0, 0, 0);
+}
+
+/* Warm paper grain — one layer, very low contrast, no image request */
+@utility paper {
+  background-image:
+    radial-gradient(circle at 18% 12%, rgb(122 27 51 / 0.045), transparent 42%),
+    radial-gradient(circle at 82% 0%, rgb(184 134 59 / 0.06), transparent 46%);
+}
+
+@utility app-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: color-mix(in oklab, var(--color-ivory) 88%, transparent);
+  backdrop-filter: saturate(1.4) blur(14px);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  border-bottom: 1px solid var(--color-hairline);
+  padding-top: env(safe-area-inset-top, 0px);
+  /* Landscape notches/tabs: keep the bar's ends out of the cutout. */
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+@utility mobile-dock {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 45;
+  background: color-mix(in oklab, var(--color-raised) 92%, transparent);
+  backdrop-filter: saturate(1.5) blur(18px);
+  -webkit-backdrop-filter: saturate(1.5) blur(18px);
+  border-top: 1px solid var(--color-hairline);
+  box-shadow: var(--shadow-sheet);
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.6rem);
+  padding-top: 0.6rem;
+  padding-left: max(1rem, env(safe-area-inset-left, 0px));
+  padding-right: max(1rem, env(safe-area-inset-right, 0px));
+}
+
+/* Native-app touch feel on mobile */
+@media (max-width: 767px) {
+  html { scroll-padding-top: 4.5rem; }
+
+  /* Anything tappable gets a real 44px hit area without changing the visual */
+  button, a[role='button'] { touch-action: manipulation; }
+}
+
+/* Homepage flourishes ----------------------------------------------------
+   Two small touches, both opt-in for motion-safe visitors only. */
+
+/* Gentle attention swell on the two intention CTAs: one 3s beat, ten quiet
+   seconds, repeat. Animating the individual `scale` property (not
+   `transform`) leaves the existing hover lift and press feedback untouched. */
+@keyframes cta-pop {
+  0% { scale: 1; }
+  11% { scale: 1.035; }
+  23% { scale: 1; }
+  100% { scale: 1; }
+}
+
+/* Tiny heart particles drifting up and out around the hero headline. */
+@keyframes heart-rise {
+  0% { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.55); }
+  15% { opacity: 0.95; }
+  32% { opacity: 0.85; transform: translate3d(0, 0, 0) scale(1); }
+  100% { opacity: 0; transform: translate3d(var(--heart-drift, 8px), -36px, 0) scale(0.85); }
+}
+
+.hero-heart {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cta-pop {
+    animation: cta-pop 13s var(--ease-out-quint) infinite;
+  }
+
+  .hero-heart {
+    animation: heart-rise var(--heart-duration, 2.2s) var(--ease-out-quint) both;
+    animation-delay: var(--heart-delay, 0.2s);
+  }
+}
+
+/* =============================================================================
+   Dark theme
+   The whole product reads its surfaces, ink and accents from the tokens above.
+   One attribute on <html> re-points them, so switching themes never means
+   hunting down individual components. `brand-accent` is the readable on-dark
+   counterpart of the brand fill, keeping white button labels intact.
+   ========================================================================== */
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Surfaces — charcoal page, a shade lighter for anything raised */
+  --color-ivory: #131110;
+  --color-raised: #1d1a18;
+  --color-sunken: #262220;
+
+  /* Ink ramp, inverted but still four stops with the same jobs */
+  --color-ink: #f7f1ed;
+  --color-ink-soft: #ded4cd;
+  --color-ink-muted: #b2a59e;
+  --color-ink-faint: #8b7f78;
+  --color-hairline: #322c29;
+  --color-hairline-strong: #453d38;
+
+  /* Brand fill stays deep (white labels keep their contrast); the accent is
+     what text, icons and focus rings use on charcoal. */
+  --color-brand: #96294a;
+  --color-brand-deep: #7b1f3a;
+  --color-brand-soft: #2b1a1f;
+  --color-brand-line: #4a2b34;
+  --color-brand-accent: #f2b7c4;
+
+  --color-gold: #d9ac67;
+  --color-gold-soft: #2a2318;
+  --color-gold-line: #4c3e27;
+  --color-trust: #8cccaa;
+  --color-trust-soft: #16241d;
+  --color-trust-line: #2d4538;
+
+  --color-info: #a9c9ee;
+  --color-info-soft: #16212d;
+  --color-info-line: #2b3d52;
+
+  /* Depth reads as absence of light, so shadows go black rather than warm */
+  --shadow-raise: 0 1px 1px rgb(0 0 0 / 0.4), 0 8px 20px -12px rgb(0 0 0 / 0.6);
+  --shadow-lift: 0 1px 2px rgb(0 0 0 / 0.45), 0 20px 44px -24px rgb(0 0 0 / 0.75);
+  --shadow-sheet: 0 -1px 0 rgb(0 0 0 / 0.5), 0 -18px 40px -24px rgb(0 0 0 / 0.8);
+  --shadow-inset: inset 0 1px 2px rgb(0 0 0 / 0.45);
+}
+
+/* Brand used as text or as a border needs the lifted accent, not the fill */
+html[data-theme='dark'] :is(.text-brand, .hover\:text-brand:hover) {
+  color: var(--color-brand-accent);
+}
+
+html[data-theme='dark'] :is(.border-brand, .focus\:border-brand:focus) {
+  border-color: var(--color-brand-accent);
+}
+
+html[data-theme='dark'] :focus-visible {
+  outline-color: var(--color-brand-accent);
+}
+
+/* Native pickers: Windows Chrome draws the popup itself unless told otherwise */
+html[data-theme='dark'] option {
+  background-color: var(--color-raised);
+  color: var(--color-ink);
+}
+
+/* -----------------------------------------------------------------------------
+   Legacy palette bridge
+   A handful of screens were written before the token system and still use raw
+   Tailwind palette names. Re-point those names at the same semantic tokens so
+   they follow the theme too — no per-element recolouring, and any component
+   migrated to tokens later simply stops needing this.
+   -------------------------------------------------------------------------- */
+
+html[data-theme='dark'] :is(.bg-white, .hover\:bg-white:hover) {
+  background-color: var(--color-raised);
+}
+
+html[data-theme='dark']
+  :is(
+    .bg-stone-50,
+    .bg-stone-50\/50,
+    .bg-stone-100,
+    .hover\:bg-stone-50:hover,
+    .hover\:bg-stone-100:hover,
+    .hover\:bg-stone-200:hover
+  ) {
+  background-color: var(--color-sunken);
+}
+
+html[data-theme='dark'] :is(.bg-stone-200, .bg-stone-300) {
+  background-color: var(--color-hairline-strong);
+}
+
+html[data-theme='dark'] :is(.border-stone-100, .border-stone-200) {
+  border-color: var(--color-hairline);
+}
+
+html[data-theme='dark'] :is(.border-stone-300, .focus\:border-rose-900:focus) {
+  border-color: var(--color-hairline-strong);
+}
+
+html[data-theme='dark'] :is(.text-stone-950, .text-stone-900) {
+  color: var(--color-ink);
+}
+
+html[data-theme='dark'] :is(.text-stone-800, .text-stone-700) {
+  color: var(--color-ink-soft);
+}
+
+html[data-theme='dark'] :is(.text-stone-600, .text-stone-500) {
+  color: var(--color-ink-muted);
+}
+
+html[data-theme='dark'] :is(.text-stone-400, .text-stone-300) {
+  color: var(--color-ink-faint);
+}
+
+html[data-theme='dark'] .placeholder\:text-stone-400::placeholder {
+  color: var(--color-ink-faint);
+}
+
+/* Cream sits on brand fills and photo overlays, which stay dark in both
+   themes, so this label colour must not follow the gold surface token. */
+html[data-theme='dark'] .text-gold-soft {
+  color: var(--color-gold-cream);
+}
+
+/* Rose: labels and links lift, tinted chips drop to the dark brand tint */
+html[data-theme='dark']
+  :is(.text-rose-950, .text-rose-900, .text-rose-800, .text-rose-700, .text-rose-600) {
+  color: var(--color-brand-accent);
+}
+
+html[data-theme='dark']
+  :is(.bg-rose-50, .bg-rose-50\/30, .bg-rose-50\/20, .bg-rose-100) {
+  background-color: var(--color-brand-soft);
+}
+
+html[data-theme='dark'] :is(.border-rose-100, .border-rose-200) {
+  border-color: var(--color-brand-line);
+}
+
+html[data-theme='dark']
+  :is(.text-emerald-950, .text-emerald-900, .text-emerald-800, .text-emerald-700, .text-emerald-600) {
+  color: var(--color-trust);
+}
+
+html[data-theme='dark'] .bg-emerald-50 {
+  background-color: var(--color-trust-soft);
+}
+
+html[data-theme='dark'] :is(.border-emerald-200, .border-emerald-300) {
+  border-color: var(--color-trust-line);
+}
+
+html[data-theme='dark']
+  :is(.text-blue-950, .text-blue-900, .text-blue-800, .text-blue-700, .text-blue-600) {
+  color: var(--color-info);
+}
+
+html[data-theme='dark'] :is(.bg-blue-50, .bg-blue-100) {
+  background-color: var(--color-info-soft);
+}
+
+html[data-theme='dark'] :is(.border-blue-200, .border-blue-300) {
+  border-color: var(--color-info-line);
+}
+
+html[data-theme='dark'] :is(.text-amber-950, .text-amber-800, .text-amber-700, .text-amber-600) {
+  color: var(--color-gold);
+}
+
+html[data-theme='dark'] .border-amber-200 {
+  border-color: var(--color-gold-line);
+}
+
+/* -----------------------------------------------------------------------------
+   Admin console
+   It is an internal, deliberately dark instrument panel with its own palette.
+   Locking the light token set on its shell keeps it exactly as designed no
+   matter which theme the member chose on the public side.
+   -------------------------------------------------------------------------- */
+
+.theme-fixed {
+  color-scheme: light;
+
+  --color-ivory: #faf7f5;
+  --color-raised: #ffffff;
+  --color-sunken: #f2ebe6;
+  --color-ink: #1b1714;
+  --color-ink-soft: #443b36;
+  --color-ink-muted: #6e645e;
+  --color-ink-faint: #988d86;
+  --color-hairline: #e8e0da;
+  --color-hairline-strong: #d8cec7;
+
+  --color-brand: #7a1b33;
+  --color-brand-deep: #5c1226;
+  --color-brand-soft: #f8eaee;
+  --color-brand-line: #e7c3ca;
+  --color-brand-accent: #7a1b33;
+
+  --color-gold: #b8863b;
+  --color-gold-soft: #f7efdf;
+  --color-gold-line: #e7d5b3;
+  --color-trust: #2f6f52;
+  --color-trust-soft: #eaf2ed;
+  --color-trust-line: #cfe2d7;
+
+  --color-info: #1d4ed8;
+  --color-info-soft: #eff6ff;
+  --color-info-line: #bfdbfe;
+
+  --color-night: #1b1714;
+  --color-night-ink: #f6f1ed;
+  --color-scrim: #1b1714;
+
+  --shadow-raise: 0 1px 1px rgb(27 23 20 / 0.04), 0 6px 16px -10px rgb(27 23 20 / 0.16);
+  --shadow-lift: 0 1px 2px rgb(27 23 20 / 0.05), 0 18px 40px -22px rgb(27 23 20 / 0.26);
+  --shadow-sheet: 0 -1px 0 rgb(27 23 20 / 0.05), 0 -18px 40px -24px rgb(27 23 20 / 0.28);
+  --shadow-inset: inset 0 1px 2px rgb(27 23 20 / 0.06);
+}
+
+/* -----------------------------------------------------------------------------
+   Theme swap transition
+   Enabled only for the ~400ms swap (and only when motion is welcome), so it
+   never delays hover feedback or competes with the page's own animations.
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-transition :where(
+      body,
+      main,
+      header,
+      footer,
+      nav,
+      section,
+      article,
+      aside,
+      div,
+      p,
+      span,
+      a,
+      button,
+      input,
+      select,
+      textarea,
+      label,
+      li,
+      h1,
+      h2,
+      h3,
+      h4,
+      h5,
+      h6,
+      svg,
+      path
+    ) {
+    transition-property: background-color, border-color, color, fill, stroke, box-shadow;
+    transition-duration: 0.3s;
+    transition-timing-function: var(--ease-out-quint);
+  }
 }

@@ -1,35 +1,24 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import {
-  ArrowLeft,
-  ArrowRight,
-  Loader2,
-  Lock,
-  MapPin,
-  Search,
-  Sparkles,
-  UserRound,
-  X,
-} from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, Lock, MapPin, Search, Sparkles, UserRound, X } from 'lucide-react';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MemberShell } from '../../components/member/MemberShell';
 import { MateSearchBar } from '../../components/member/MateSearchBar';
-import { useMemberSession } from '../../lib/memberSession';
+import { memberKeys } from '../../lib/queryClient';
+import { useMemberIdentity } from '../../hooks/useMemberData';
+import { useBackToClose } from '../../hooks/useBackToClose';
 import { NIGERIAN_STATES } from '../../constants/profileOptions';
 import {
   FREE_MATE_LIMIT,
   fetchMateFeed,
-  fetchMembershipStatus,
-  fetchMyProfile,
   matchMates,
   searchMates,
-  signedPhotoUrl,
   signedPhotoUrls,
   type MateFeedCard,
   type MateMatchCard,
   type MateSearchCard,
-  type MemberProfile,
 } from '../../services/memberProfile';
-import type { MateSearchValues } from '../../utils/mateSearch';
+import { EMPTY_MATE_SEARCH, type MateSearchValues } from '../../utils/mateSearch';
 
 interface MateView extends MateFeedCard {
   photoUrl: string | null;
@@ -87,11 +76,22 @@ function LockedTile({ mate, onOpen }: { mate: TileMate; onOpen: () => void }) {
   );
 }
 
-function MateTile({ mate, onOpen }: { mate: TileMate; onOpen: () => void }) {
+function MateTile({
+  mate,
+  onOpen,
+  onPrefetch,
+}: {
+  mate: TileMate;
+  onOpen: () => void;
+  onPrefetch?: () => void;
+}) {
   return (
     <button
       type="button"
       onClick={onOpen}
+      onPointerEnter={onPrefetch}
+      onTouchStart={onPrefetch}
+      onFocus={onPrefetch}
       className="group overflow-hidden rounded-lg border border-hairline bg-raised text-left shadow-raise transition-shadow hover:shadow-lift"
     >
       <div className="relative aspect-[4/5] overflow-hidden bg-sunken">
@@ -99,7 +99,10 @@ function MateTile({ mate, onOpen }: { mate: TileMate; onOpen: () => void }) {
           <img
             src={mate.photoUrl}
             alt={mate.full_name}
+            width={400}
+            height={500}
             loading="lazy"
+            decoding="async"
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
         ) : (
@@ -120,6 +123,22 @@ function MateTile({ mate, onOpen }: { mate: TileMate; onOpen: () => void }) {
         {mate.state_of_residence}
       </div>
     </button>
+  );
+}
+
+/** Card placeholders that hold the grid's shape while the first feed loads. */
+function CardSkeletons({ count = 8 }: { count?: number }) {
+  return (
+    <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" aria-hidden>
+      {Array.from({ length: count }).map((_, index) => (
+        <div key={index} className="overflow-hidden rounded-lg border border-hairline bg-raised">
+          <div className="aspect-[4/5] animate-pulse bg-sunken" />
+          <div className="px-3 py-2">
+            <div className="h-2 w-16 animate-pulse rounded bg-sunken" />
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -148,7 +167,7 @@ function ConnectionMeter({
   return (
     <div className="mt-4 rounded-md border border-hairline bg-raised px-3.5 py-3 shadow-raise">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <p className="text-[0.82rem] font-semibold text-ink">
+        <p className="text-[0.82rem] font-semibold text-ink" data-testid="connections-used">
           {used} of {allowance} connections used
         </p>
         <p className="text-[0.75rem] text-ink-muted">
@@ -163,353 +182,204 @@ function ConnectionMeter({
         aria-valuenow={used}
         aria-label="Connections used"
       >
-        <div className="h-full rounded-full bg-brand transition-[width] duration-500" style={{ width: `${percent}%` }} />
+        <div
+          className="h-full rounded-full bg-brand transition-[width] duration-500"
+          style={{ width: `${percent}%` }}
+        />
       </div>
     </div>
   );
 }
 
+const FILTER_PARAMS = ['minAge', 'maxAge', 'state', 'genotype', 'q'] as const;
+
+function filtersFrom(params: URLSearchParams): MateSearchValues {
+  return {
+    minAge: params.get('minAge') ?? '',
+    maxAge: params.get('maxAge') ?? '',
+    state: params.get('state') ?? '',
+    genotype: params.get('genotype') ?? '',
+    keywords: params.get('q') ?? '',
+  };
+}
+
+function filterSignature(filters: MateSearchValues): string {
+  return JSON.stringify([
+    filters.minAge,
+    filters.maxAge,
+    filters.state,
+    filters.genotype,
+    filters.keywords,
+  ]);
+}
+
+function toFilters(filters: MateSearchValues) {
+  return {
+    minAge: filters.minAge ? Number(filters.minAge) : null,
+    maxAge: filters.maxAge ? Number(filters.maxAge) : null,
+    states: filters.state ? [filters.state] : null,
+    genotypes: filters.genotype ? [filters.genotype] : null,
+    keywords: filters.keywords || null,
+  };
+}
+
 export const MemberDashboardPage: React.FC = () => {
   const navigate = useNavigate();
-  const { loading, session } = useMemberSession();
+  const queryClient = useQueryClient();
+  const identity = useMemberIdentity();
+  const profile = identity.profile;
 
-  const [profile, setProfile] = useState<MemberProfile | null>(null);
-  const [mates, setMates] = useState<MateView[]>([]);
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-  const [planName, setPlanName] = useState<string | null>(null);
-  const [matchLimit, setMatchLimit] = useState<number | null>(null);
-  const [used, setUsed] = useState(0);
-  const [allowance, setAllowance] = useState(FREE_MATE_LIMIT);
-  /** `null` until the database has answered — the UI never guesses "free". */
-  const [subscribed, setSubscribed] = useState<boolean | null>(null);
-  const [dataError, setDataError] = useState<string | null>(null);
-  const [feedError, setFeedError] = useState<string | null>(null);
-  const [feedAttempt, setFeedAttempt] = useState(0);
-  const [busy, setBusy] = useState(true);
-  const [page, setPage] = useState(0);
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  /** The results view lives in the URL, so a reload or BACK restores it. */
+  const view = searchParams.get('view');
+  const filters = useMemo(() => filtersFrom(searchParams), [searchParams]);
+  const signature = useMemo(() => filterSignature(filters), [filters]);
+  const hasFilters = useMemo(() => Object.values(filters).some(Boolean), [filters]);
+
   const [lockedPrompt, setLockedPrompt] = useState(false);
-  /** Where the feed is looking; null until the member's profile has loaded. */
-  const [feedState, setFeedState] = useState<string | null>(null);
-
-  // Search is a separate mode from the weekly match grid: `null` means the
-  // default grid, an array (including an empty one) means search results.
-  const [searchResults, setSearchResults] = useState<SearchResultView[] | null>(null);
-  const [searchBusy, setSearchBusy] = useState(false);
-  const [searchError, setSearchError] = useState<string | null>(null);
-
-  // "Find my match" is a third mode: `null` means not showing, otherwise the
-  // ranked shortlist (best fit first).
-  const [matches, setMatches] = useState<MatchView[] | null>(null);
-  const [matchBusy, setMatchBusy] = useState(false);
-  const [matchError, setMatchError] = useState<string | null>(null);
-
-  // Supabase re-emits the session on token refresh; the identity load must not
-  // run (or toggle the feed's loading flag) again for the same member.
-  const loadedUserId = useRef<string | null>(null);
-
-  /** Bumped to force a reload of the profile and feed after a frozen page wakes. */
-  const [feedReload, setFeedReload] = useState(0);
-  /** True while a search/match result view owns the current history entry. */
-  const resultViewPushed = useRef(false);
-  /** Only the newest search or match request may write results. */
-  const requestId = useRef(0);
-
-  const seeking = useMemo<'woman' | 'man'>(
-    () => (profile?.gender === 'woman' ? 'man' : 'woman'),
-    [profile]
-  );
-
-  const homeState = profile?.state_of_residence?.trim() || '';
-  const unlimited = subscribed === true && matchLimit === null;
+  useBackToClose(lockedPrompt, () => setLockedPrompt(false));
 
   useEffect(() => {
     document.title = 'Your matches | MySoulmates';
   }, []);
 
-  // Identity, plan and allowance. The feed itself is loaded by the effect below
-  // so changing the location re-queries without reloading the profile.
+  // Signed out members go to the sign-in screen and come straight back.
   useEffect(() => {
-    if (loading) return;
-    if (!session) {
-      navigate('/login?next=/dashboard', { replace: true });
+    if (identity.loading) return;
+    if (identity.userId) return;
+    navigate('/login?next=/dashboard', { replace: true });
+  }, [identity.loading, identity.userId, navigate]);
+
+  useEffect(() => {
+    if (identity.needsProfileSetup) navigate('/profile-setup', { replace: true });
+  }, [identity.needsProfileSetup, navigate]);
+
+  /** Where the feed looks: an explicit pick from the URL, else home state. */
+  const homeState = profile?.state_of_residence?.trim() || '';
+  const explicitLocation = searchParams.has('location');
+  const feedState = explicitLocation ? searchParams.get('location') || '' : homeState;
+  const feedReady = explicitLocation || Boolean(profile);
+
+  // The feed is cached per location, so coming BACK re-renders the same cards
+  // in the same commit — no spinner, no refetch inside staleTime.
+  const feedQuery = useQuery({
+    queryKey: memberKeys.discover(feedState),
+    queryFn: async () => {
+      const { cards, error } = await fetchMateFeed(feedState);
+      if (error) throw new Error(error);
+      const photoUrls = await signedPhotoUrls(cards.map((card) => card.photo_path));
+      return cards.map((card) => ({
+        ...card,
+        photoUrl: card.photo_path ? photoUrls[card.photo_path] ?? null : null,
+      })) as MateView[];
+    },
+    enabled: feedReady,
+    placeholderData: keepPreviousData,
+  });
+
+  const mates = feedQuery.data ?? [];
+  const feedError = feedQuery.error ? (feedQuery.error as Error).message : null;
+  /** True only when there is nothing cached at all to draw. */
+  const feedPending = feedQuery.isPending;
+
+  const searchQuery = useQuery({
+    queryKey: memberKeys.search(signature),
+    queryFn: async () => {
+      const { results, error } = await searchMates(toFilters(filters));
+      if (error) throw new Error(error);
+      const urls = await signedPhotoUrls(results.map((card) => card.photo_path));
+      return results.map((card) => ({
+        ...card,
+        photoUrl: card.photo_path ? urls[card.photo_path] ?? null : null,
+      })) as SearchResultView[];
+    },
+    enabled: view === 'results' && hasFilters,
+    placeholderData: keepPreviousData,
+  });
+
+  const matchQuery = useQuery({
+    queryKey: memberKeys.match(signature),
+    queryFn: async () => {
+      const { matches: ranked, error } = await matchMates(toFilters(filters));
+      if (error) throw new Error(error);
+      const urls = await signedPhotoUrls(ranked.map((card) => card.photo_path));
+      return ranked.map((card) => ({
+        ...card,
+        photoUrl: card.photo_path ? urls[card.photo_path] ?? null : null,
+      })) as MatchView[];
+    },
+    enabled: view === 'match',
+    placeholderData: keepPreviousData,
+  });
+
+  const page = Math.max(Number(searchParams.get('page') || '0') || 0, 0);
+  const setPage = (next: number) => {
+    const params = new URLSearchParams(searchParams);
+    if (next <= 0) params.delete('page');
+    else params.set('page', String(next));
+    setSearchParams(params, { replace: true });
+  };
+
+  const setLocation = (value: string, keepFilters = false) => {
+    const params = new URLSearchParams(keepFilters ? searchParams : {});
+    if (value) params.set('location', value);
+    params.delete('page');
+    setSearchParams(params, { replace: true });
+  };
+
+  const openView = (kind: 'results' | 'match', values: MateSearchValues) => {
+    const params = new URLSearchParams(searchParams);
+    params.set('view', kind);
+    params.delete('page');
+    params.set('minAge', values.minAge);
+    params.set('maxAge', values.maxAge);
+    params.set('state', values.state);
+    params.set('genotype', values.genotype);
+    params.set('q', values.keywords);
+    for (const key of FILTER_PARAMS) if (!params.get(key)) params.delete(key);
+    navigate({ search: params.toString() }, { state: { ...(history.state || {}), fromGrid: true } });
+  };
+
+  const closeView = () => {
+    // A view opened from the grid pushed one entry; BACK pops it again.
+    if ((history.state as { fromGrid?: boolean } | null)?.fromGrid) {
+      navigate(-1);
       return;
     }
-    if (loadedUserId.current === session.user.id) return;
-    loadedUserId.current = session.user.id;
-
-    let active = true;
-    (async () => {
-      try {
-        const { profile: mine, error } = await fetchMyProfile(session.user.id);
-
-        if (!active) return;
-
-        // A failed read is not "you have no profile". Keep the latch open so the
-        // retry can load it again instead of bouncing a paid member to setup.
-        if (error) {
-          loadedUserId.current = null;
-          setDataError('Your account details could not load.');
-          setBusy(false);
-          return;
-        }
-
-        if (!mine) {
-          navigate('/profile-setup', { replace: true });
-          return;
-        }
-
-        setProfile(mine);
-        setDataError(null);
-
-        // Start discovery as soon as the feed's location is known: a slow photo
-        // signature or plan check must never hold the profiles back.
-        setFeedState(mine.state_of_residence?.trim() || '');
-
-        const [photo, membership] = await Promise.all([
-          signedPhotoUrl(mine.photo_paths?.[0] ?? null),
-          fetchMembershipStatus(),
-        ]);
-
-        if (!active) return;
-        setAvatarUrl(photo);
-
-        // Only a successful answer may change the plan. On failure the last
-        // known plan stays on screen and the banner offers a retry, so a paying
-        // member is never relabelled "Free member".
-        if (membership.error) {
-          setDataError('Your plan could not be checked just now.');
-        } else {
-          setSubscribed(membership.active);
-          setPlanName(membership.planName);
-          setMatchLimit(membership.matchLimit);
-          setAllowance(membership.allowance);
-          setUsed(membership.used);
-        }
-      } catch {
-        // A dropped connection must not leave the page loading forever.
-        if (!active) return;
-        loadedUserId.current = null;
-        setBusy(false);
-        setDataError('Your account details could not load.');
-      }
-    })();
-
-    return () => {
-      active = false;
-    };
-  }, [loading, session, navigate, feedReload]);
-
-  useEffect(() => {
-    if (feedState === null) return;
-
-    let active = true;
-    (async () => {
-      setBusy(true);
-      setFeedError(null);
-      try {
-        const { cards, error } = await fetchMateFeed(feedState);
-
-        if (!active) return;
-
-        if (error) {
-          // The feed shows the reason with a retry; the plan is not touched.
-          setFeedError(error);
-          setMates([]);
-          return;
-        }
-
-        setMates(cards.map((card) => ({ ...card, photoUrl: null })));
-        setPage(0);
-
-        const photoUrls = await signedPhotoUrls(cards.map((card) => card.photo_path));
-        if (!active) return;
-        setMates(
-          cards.map((card) => ({
-            ...card,
-            photoUrl: card.photo_path ? photoUrls[card.photo_path] ?? null : null,
-          }))
-        );
-      } catch {
-        if (!active) return;
-        setFeedError('These profiles could not load. Please try again.');
-      } finally {
-        if (active) setBusy(false);
-      }
-    })();
-
-    return () => {
-      active = false;
-    };
-  }, [feedState, feedReload, feedAttempt]);
-
-  /** Reload identity and feed in place, without a full page refresh. */
-  const retryEverything = () => {
-    loadedUserId.current = null;
-    setDataError(null);
-    setFeedError(null);
-    setBusy(true);
-    setFeedReload((count) => count + 1);
+    const params = new URLSearchParams(searchParams);
+    params.delete('view');
+    for (const key of FILTER_PARAMS) params.delete(key);
+    setSearchParams(params, { replace: true });
   };
 
-  // A results view gets its own history entry, so the phone's back button
-  // returns to the profile grid instead of leaving the dashboard mid-request.
-  const openResultView = () => {
-    if (resultViewPushed.current) return;
-    resultViewPushed.current = true;
-    try {
-      window.history.pushState(
-        { mateResults: true },
-        '',
-        `${window.location.pathname}?view=results`
-      );
-    } catch {
-      // History is a nicety; the views still work without it.
-    }
-  };
-
-  const resetResultViews = () => {
-    requestId.current += 1;
-    setMatches(null);
-    setMatchError(null);
-    setMatchBusy(false);
-    setSearchResults(null);
-    setSearchError(null);
-    setSearchBusy(false);
-  };
-
-  /** Close a results view; going back through history keeps the stack clean. */
-  const closeResultView = (fromHistory = false) => {
-    resetResultViews();
-    if (resultViewPushed.current) {
-      resultViewPushed.current = false;
-      if (!fromHistory) window.history.back();
-    }
-  };
-
-  useEffect(() => {
-    const onPopState = () => {
-      // Back after "Find my match" lands here: drop the results and show the grid.
-      if (!resultViewPushed.current) return;
-      resultViewPushed.current = false;
-      resetResultViews();
-    };
-
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
-  }, []);
-
-  // A tab restored from the back/forward cache keeps its old React state,
-  // including a spinner whose request died while the page was frozen. Reload
-  // everything so the dashboard never sits on a loader with no result.
-  useEffect(() => {
-    const onPageShow = (event: PageTransitionEvent) => {
-      if (!event.persisted) return;
-      loadedUserId.current = null;
-      resetResultViews();
-      setBusy(true);
-      setFeedReload((count) => count + 1);
-    };
-
-    window.addEventListener('pageshow', onPageShow);
-    return () => window.removeEventListener('pageshow', onPageShow);
-  }, []);
-
-  // A reload while the results URL is open starts from the grid, not a stale view.
-  useEffect(() => {
-    if (!window.location.search.includes('view=results')) return;
-    window.history.replaceState(window.history.state, '', window.location.pathname);
-  }, []);
-
-  const handleSearch = async (values: MateSearchValues) => {
-    const id = ++requestId.current;
-    openResultView();
-    setSearchBusy(true);
-    setSearchError(null);
-    setMatches(null);
-
-    try {
-      const { results, error } = await searchMates({
-        minAge: values.minAge ? Number(values.minAge) : null,
-        maxAge: values.maxAge ? Number(values.maxAge) : null,
-        states: values.state ? [values.state] : null,
-        genotypes: values.genotype ? [values.genotype] : null,
-        keywords: values.keywords || null,
-      });
-
-      if (requestId.current !== id) return;
-
-      if (error) {
-        setSearchError(error);
-        setSearchResults([]);
-        return;
-      }
-
-      setSearchResults(results.map((card) => ({ ...card, photoUrl: null })));
-
-      const urls = await signedPhotoUrls(results.map((card) => card.photo_path));
-      if (requestId.current !== id) return;
-      setSearchResults(
-        results.map((card) => ({
-          ...card,
-          photoUrl: card.photo_path ? urls[card.photo_path] ?? null : null,
-        }))
-      );
-    } catch {
-      if (requestId.current !== id) return;
-      setSearchError('That search could not run. Please try again.');
-      setSearchResults([]);
-    } finally {
-      if (requestId.current === id) setSearchBusy(false);
-    }
+  /** Put the tile in the cache and open the profile — the page paints at once. */
+  const openMate = (mate: TileMate) => {
+    queryClient.setQueryData(memberKeys.mateCard(mate.id), mate);
+    navigate(`/mates/${mate.id}`);
   };
 
   /**
-   * The compatibility shortlist. The database ranks the visible pool from both
-   * profiles; any filters the member set are passed as soft preferences.
+   * Warming the tile data costs nothing. The full profile is deliberately NOT
+   * prefetched: `member_mate_detail` is what consumes a connection, so only an
+   * explicit tap may call it.
    */
-  const handleMatch = async (values: MateSearchValues) => {
-    const id = ++requestId.current;
-    openResultView();
-    setMatches([]);
-    setMatchBusy(true);
-    setMatchError(null);
-    setSearchResults(null);
-    setSearchError(null);
-
-    try {
-      const { matches: ranked, error } = await matchMates({
-        minAge: values.minAge ? Number(values.minAge) : null,
-        maxAge: values.maxAge ? Number(values.maxAge) : null,
-        states: values.state ? [values.state] : null,
-        genotypes: values.genotype ? [values.genotype] : null,
-      });
-
-      if (requestId.current !== id) return;
-
-      if (error) {
-        setMatchError(error);
-        return;
-      }
-
-      setMatches(ranked.map((card) => ({ ...card, photoUrl: null })));
-
-      const urls = await signedPhotoUrls(ranked.map((card) => card.photo_path));
-      if (requestId.current !== id) return;
-      setMatches(
-        ranked.map((card) => ({
-          ...card,
-          photoUrl: card.photo_path ? urls[card.photo_path] ?? null : null,
-        }))
-      );
-    } catch {
-      if (requestId.current !== id) return;
-      setMatchError('Your matches could not load just now. Please try again.');
-    } finally {
-      if (requestId.current === id) setMatchBusy(false);
-    }
+  const prefetchMate = (mate: TileMate) => {
+    if (queryClient.getQueryData(memberKeys.mateCard(mate.id))) return;
+    queryClient.setQueryData(memberKeys.mateCard(mate.id), mate);
   };
 
-  const clearSearch = () => closeResultView();
+  const plan = identity.plan;
+  const subscribed: boolean | null = plan ? plan.active : null;
+  const planName = plan?.planName ?? null;
+  const allowance = plan?.allowance ?? FREE_MATE_LIMIT;
+  const used = plan?.used ?? 0;
+  const unlimited = Boolean(plan?.active) && plan?.matchLimit === null;
+
+  const seeking = useMemo<'woman' | 'man'>(
+    () => (profile?.gender === 'woman' ? 'man' : 'woman'),
+    [profile]
+  );
 
   const unlockedCount = mates.filter((mate) => mate.unlocked).length;
   const lockedCount = Math.max(mates.length - unlockedCount, 0);
@@ -517,24 +387,24 @@ export const MemberDashboardPage: React.FC = () => {
   const pageMates = mates.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
   const firstName = profile?.full_name?.split(' ')[0];
 
-  const planLabel =
-    subscribed === null
-      ? 'Checking your plan…'
-      : subscribed
-        ? planName || 'Subscribed'
-        : `Free member · ${FREE_MATE_LIMIT} profiles`;
-
   const connectionsLeft = Math.max(allowance - used, 0);
   const lockedTitle =
     subscribed === true ? 'All connections used' : 'Subscribe to open other profiles';
 
+  const searchResults = view === 'results' ? searchQuery.data ?? null : null;
+  const matches = view === 'match' ? matchQuery.data ?? null : null;
+  const searchBusy = searchQuery.isFetching;
+  const matchBusy = matchQuery.isFetching;
+  const searchError = searchQuery.error ? (searchQuery.error as Error).message : null;
+  const matchError = matchQuery.error ? (matchQuery.error as Error).message : null;
+
+  const retryEverything = () => {
+    identity.refresh();
+    void feedQuery.refetch();
+  };
+
   return (
-    <MemberShell
-      displayName={profile?.full_name}
-      avatarUrl={avatarUrl}
-      planLabel={planLabel}
-      active="discover"
-    >
+    <MemberShell active="discover">
       <div className="shell py-6 sm:py-9">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -545,11 +415,16 @@ export const MemberDashboardPage: React.FC = () => {
               {firstName ? `${firstName}, here are this week’s matches` : 'This week’s matches'}
             </h1>
             <p className="mt-2 max-w-md text-[0.88rem] leading-relaxed text-ink-muted">
-              {subscribed === true
-                ? 'Tap any profile to open it — each one you open uses a connection from your plan.'
-                : subscribed === false
-                  ? `Free members see ${FREE_MATE_LIMIT} profiles in full. Unlock the rest with a membership.`
-                  : 'Checking what your plan can open…'}
+              {subscribed === true ? (
+                'Tap any profile to open it — each one you open uses a connection from your plan.'
+              ) : subscribed === false ? (
+                `Free members see ${FREE_MATE_LIMIT} profiles in full. Unlock the rest with a membership.`
+              ) : (
+                <span
+                  aria-hidden
+                  className="inline-block h-3 w-56 animate-pulse rounded bg-sunken"
+                />
+              )}
             </p>
           </div>
 
@@ -578,10 +453,7 @@ export const MemberDashboardPage: React.FC = () => {
             <select
               id="feed-location"
               value={feedState ?? ''}
-              onChange={(event) => {
-                setFeedState(event.target.value);
-                setPage(0);
-              }}
+              onChange={(event) => setLocation(event.target.value, view !== null)}
               className="rounded-sm border border-hairline bg-ivory px-2.5 py-1.5 text-[0.79rem] text-ink focus:border-brand-line focus:outline-none focus:ring-2 focus:ring-brand/15"
             >
               <option value="">Other locations (all)</option>
@@ -593,14 +465,7 @@ export const MemberDashboardPage: React.FC = () => {
               <option value="Outside Nigeria">Outside Nigeria</option>
             </select>
             {homeState && feedState !== homeState && (
-              <button
-                type="button"
-                onClick={() => {
-                  setFeedState(homeState);
-                  setPage(0);
-                }}
-                className="btn-quiet"
-              >
+              <button type="button" onClick={() => setLocation('')} className="btn-quiet">
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Back to {homeState}
               </button>
@@ -608,9 +473,9 @@ export const MemberDashboardPage: React.FC = () => {
           </div>
         )}
 
-        {dataError && (
+        {identity.error && (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-hairline bg-sunken px-3.5 py-2.5 text-[0.78rem] text-ink-muted">
-            <span>{dataError}</span>
+            <span>{identity.error}</span>
             <button type="button" onClick={retryEverything} className="btn-quiet">
               Try again
             </button>
@@ -618,16 +483,18 @@ export const MemberDashboardPage: React.FC = () => {
         )}
 
         <MateSearchBar
+          key={signature}
+          initialValues={filters}
           busy={searchBusy}
           matchBusy={matchBusy}
-          active={searchResults !== null || matches !== null}
+          active={view !== null}
           seeking={seeking}
-          onSearch={handleSearch}
-          onMatch={handleMatch}
-          onClear={clearSearch}
+          onSearch={(values) => openView('results', values)}
+          onMatch={(values) => openView('match', values)}
+          onClear={closeView}
         />
 
-        {searchResults === null && matches === null && !busy && mates.length > 0 && (
+        {view === null && !feedPending && mates.length > 0 && subscribed !== null && (
           <div className="mt-4 flex items-center gap-2 rounded-md border border-gold-line bg-gold-soft px-3.5 py-2.5 text-[0.78rem] text-ink-soft">
             <Lock className="h-3.5 w-3.5 shrink-0 text-gold" />
             <span>
@@ -637,13 +504,11 @@ export const MemberDashboardPage: React.FC = () => {
                     ? `${connectionsLeft} of ${allowance} connections left — tap any profile to open it.`
                     : `All ${allowance} connections used. Upgrade to open more profiles.`}
                 </>
-              ) : subscribed === false ? (
+              ) : (
                 <>
                   Showing {unlockedCount} of {mates.length} available profiles in full
                   {lockedCount > 0 ? ` — ${lockedCount} locked.` : '.'}
                 </>
-              ) : (
-                <>Checking your connections…</>
               )}
             </span>
           </div>
@@ -666,10 +531,8 @@ export const MemberDashboardPage: React.FC = () => {
               </p>
             )}
 
-            {matchBusy ? (
-              <div className="flex items-center justify-center py-20">
-                <Loader2 className="h-6 w-6 animate-spin text-brand" />
-              </div>
+            {matchQuery.isPending ? (
+              <CardSkeletons count={4} />
             ) : matches.length === 0 ? (
               matchError ? null : (
                 <div className="mt-4 rounded-lg border border-dashed border-hairline-strong bg-raised px-6 py-12 text-center">
@@ -700,7 +563,11 @@ export const MemberDashboardPage: React.FC = () => {
                       </div>
 
                       {mate.unlocked ? (
-                        <MateTile mate={mate} onOpen={() => navigate(`/mates/${mate.id}`)} />
+                        <MateTile
+                          mate={mate}
+                          onOpen={() => openMate(mate)}
+                          onPrefetch={() => prefetchMate(mate)}
+                        />
                       ) : (
                         <LockedTile mate={mate} onOpen={() => setLockedPrompt(true)} />
                       )}
@@ -727,7 +594,7 @@ export const MemberDashboardPage: React.FC = () => {
                   </div>
                 )}
 
-                <button type="button" onClick={() => closeResultView()} className="btn-quiet mt-4">
+                <button type="button" onClick={closeView} className="btn-quiet mt-4">
                   Back to all profiles
                 </button>
               </>
@@ -737,7 +604,7 @@ export const MemberDashboardPage: React.FC = () => {
           <section className="mt-6" aria-live="polite">
             <p className="eyebrow">Search results</p>
             <h2 className="mt-1 font-serif text-lg font-semibold text-ink">
-              {searchBusy
+              {searchQuery.isPending
                 ? 'Searching…'
                 : `${searchResults.length} ${
                     searchResults.length === 1 ? 'profile' : 'profiles'
@@ -753,10 +620,8 @@ export const MemberDashboardPage: React.FC = () => {
               </p>
             )}
 
-            {searchBusy ? (
-              <div className="flex items-center justify-center py-20">
-                <Loader2 className="h-6 w-6 animate-spin text-brand" />
-              </div>
+            {searchQuery.isPending ? (
+              <CardSkeletons />
             ) : searchResults.length === 0 ? (
               <div className="mt-4 rounded-lg border border-dashed border-hairline-strong bg-raised px-6 py-12 text-center">
                 <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-sunken text-ink-faint">
@@ -778,7 +643,8 @@ export const MemberDashboardPage: React.FC = () => {
                       <MateTile
                         key={mate.id}
                         mate={mate}
-                        onOpen={() => navigate(`/mates/${mate.id}`)}
+                        onOpen={() => openMate(mate)}
+                        onPrefetch={() => prefetchMate(mate)}
                       />
                     ) : (
                       <LockedTile
@@ -803,10 +669,8 @@ export const MemberDashboardPage: React.FC = () => {
               </>
             )}
           </section>
-        ) : busy ? (
-          <div className="flex items-center justify-center py-24">
-            <Loader2 className="h-6 w-6 animate-spin text-brand" />
-          </div>
+        ) : feedPending ? (
+          <CardSkeletons />
         ) : feedError ? (
           <div className="mt-6 rounded-lg border border-hairline bg-raised px-6 py-12 text-center shadow-raise">
             <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-sunken text-ink-faint">
@@ -820,7 +684,7 @@ export const MemberDashboardPage: React.FC = () => {
             </p>
             <button
               type="button"
-              onClick={() => setFeedAttempt((count) => count + 1)}
+              onClick={() => void feedQuery.refetch()}
               className="btn-primary mt-4"
             >
               Try again
@@ -839,34 +703,27 @@ export const MemberDashboardPage: React.FC = () => {
               regularly.
             </p>
             {feedState && (
-              <button
-                type="button"
-                onClick={() => {
-                  setFeedState('');
-                  setPage(0);
-                }}
-                className="btn-secondary mt-4"
-              >
+              <button type="button" onClick={() => setLocation('')} className="btn-secondary mt-4">
                 Show all locations
               </button>
             )}
           </div>
         ) : (
           <>
-            <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            <div
+              data-testid="discover-grid"
+              className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
+            >
               {pageMates.map((mate) =>
                 mate.unlocked ? (
                   <MateTile
                     key={mate.id}
                     mate={mate}
-                    onOpen={() => navigate(`/mates/${mate.id}`)}
+                    onOpen={() => openMate(mate)}
+                    onPrefetch={() => prefetchMate(mate)}
                   />
                 ) : (
-                  <LockedTile
-                    key={mate.id}
-                    mate={mate}
-                    onOpen={() => setLockedPrompt(true)}
-                  />
+                  <LockedTile key={mate.id} mate={mate} onOpen={() => setLockedPrompt(true)} />
                 )
               )}
             </div>
@@ -881,7 +738,7 @@ export const MemberDashboardPage: React.FC = () => {
             <div className="mt-5 flex items-center justify-between gap-3">
               <button
                 type="button"
-                onClick={() => setPage((current) => Math.max(current - 1, 0))}
+                onClick={() => setPage(Math.max(page - 1, 0))}
                 disabled={page === 0}
                 className="btn-quiet disabled:opacity-40"
               >
@@ -893,7 +750,7 @@ export const MemberDashboardPage: React.FC = () => {
               </p>
               <button
                 type="button"
-                onClick={() => setPage((current) => Math.min(current + 1, pageCount - 1))}
+                onClick={() => setPage(Math.min(page + 1, pageCount - 1))}
                 disabled={page >= pageCount - 1}
                 className="btn-secondary !min-h-[40px] disabled:opacity-40"
               >

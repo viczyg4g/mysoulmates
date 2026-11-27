@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Check, Loader2, Sparkles, Star } from 'lucide-react';
 import { Header } from '../../components/Header';
 import { MemberShell } from '../../components/member/MemberShell';
-import { useMemberSession } from '../../lib/memberSession';
+import { useMemberIdentity } from '../../hooks/useMemberData';
 import { fetchPlans } from '../../services/plans';
 import { startCheckoutForLead } from '../../services/checkout';
 import { submitLead } from '../../services/leadService';
@@ -24,7 +24,9 @@ const naira = new Intl.NumberFormat('en-NG', {
 
 export const PlansPage: React.FC = () => {
   const navigate = useNavigate();
-  const { loading, session } = useMemberSession();
+  const identity = useMemberIdentity();
+  const session = identity.session;
+  const loading = identity.loading;
 
   const [plans, setPlans] = useState<Plan[]>([]);
   const [profile, setProfile] = useState<MemberProfile | null>(null);
@@ -57,19 +59,16 @@ export const PlansPage: React.FC = () => {
         return;
       }
 
-      const [planResult, mine, membership] = await Promise.all([
-        fetchPlans(),
-        fetchMyProfile(session.user.id),
-        fetchMembershipStatus(),
-      ]);
+      const [planResult] = await Promise.all([fetchPlans()]);
 
       if (!active) return;
 
+      const mine = identity.profile;
       setPlans(planResult.data);
-      setProfile(mine.profile);
-      setDisplayName(mine.profile?.full_name);
-      setLeadId(mine.profile?.lead_id ?? storageService.getLead()?.id ?? null);
-      if (!membership.error) setMembership(membership);
+      setProfile(mine ?? null);
+      setDisplayName(mine?.full_name);
+      setLeadId(mine?.lead_id ?? storageService.getLead()?.id ?? null);
+      if (identity.plan) setMembership(identity.plan);
       if (planResult.error) setError(planResult.error);
       setLoadingPlans(false);
     })();
@@ -77,7 +76,7 @@ export const PlansPage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [loading, session]);
+  }, [loading, session, identity.profile, identity.plan]);
 
   const handleChoose = async (plan: Plan) => {
     setError(null);
@@ -216,8 +215,8 @@ export const PlansPage: React.FC = () => {
           Your {endedPlan} plan has ended. Renew it below to open profiles again.
         </div>
       ) : session ? (
-        <div className="mt-5 rounded-md border border-hairline bg-sunken px-3.5 py-2.5 text-[0.8rem] text-ink-muted">
-          Checking your plan…
+        <div className="mt-5 rounded-md border border-hairline bg-sunken px-3.5 py-2.5">
+          <span aria-hidden className="inline-block h-3 w-40 animate-pulse rounded bg-hairline" />
         </div>
       ) : null}
 
@@ -361,7 +360,7 @@ export const PlansPage: React.FC = () => {
   return (
     <MemberShell
       displayName={displayName}
-      planLabel={membership ? activePlan || 'Free member' : 'Checking plan…'}
+      planLabel={membership ? activePlan || 'Free member' : undefined}
       active="plans"
     >
       {content}

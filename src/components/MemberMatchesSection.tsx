@@ -369,7 +369,7 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
           <span className="text-[11px] font-semibold text-stone-500 uppercase tracking-wider">
             About {c.full_name}
           </span>
-          <p className="text-xs sm:text-sm text-stone-800 leading-relaxed bg-[#FAF7F5] p-4 rounded-xl border border-stone-200/80 whitespace-pre-wrap">
+          <p className="text-xs sm:text-sm text-stone-800 leading-relaxed bg-ivory p-4 rounded-xl border border-stone-200/80 whitespace-pre-wrap">
             {c.bio}
           </p>
         </div>
@@ -567,7 +567,7 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
           onClick={() => setReportingIntroId(null)}
         >
           <div
-            className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl border border-stone-200 text-left"
+            className="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto overscroll-contain p-6 space-y-4 shadow-xl border border-stone-200 text-left"
             onClick={e => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-stone-100 pb-3">
