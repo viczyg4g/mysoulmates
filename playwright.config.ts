@@ -7,6 +7,8 @@ const PORT = 4173;
 /** Set E2E_BASE_URL to run the same suite against a deployed preview. */
 const DEPLOYED_URL = process.env.E2E_BASE_URL?.replace(/\/+$/, '');
 const BASE_URL = DEPLOYED_URL || `http://127.0.0.1:${PORT}`;
+/** Written by global setup when a preview sits behind Vercel protection. */
+const BYPASS_STATE = process.env.E2E_BYPASS_SECRET ? './.auth/vercel-bypass.json' : undefined;
 
 /**
  * Navigation suite for the member area.
@@ -28,6 +30,7 @@ export default defineConfig({
     // The service worker would serve a stale shell between tests.
     serviceWorkers: 'block',
     trace: 'retain-on-failure',
+    storageState: BYPASS_STATE,
   },
   projects: [
     { name: 'desktop-chrome', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } } },
