@@ -4,7 +4,9 @@ import dotenv from 'dotenv';
 dotenv.config({ path: '.env.local' });
 
 const PORT = 4173;
-const BASE_URL = `http://127.0.0.1:${PORT}`;
+/** Set E2E_BASE_URL to run the same suite against a deployed preview. */
+const DEPLOYED_URL = process.env.E2E_BASE_URL?.replace(/\/+$/, '');
+const BASE_URL = DEPLOYED_URL || `http://127.0.0.1:${PORT}`;
 
 /**
  * Navigation suite for the member area.
@@ -32,10 +34,13 @@ export default defineConfig({
     { name: 'android', use: { ...devices['Pixel 7'] } },
     { name: 'iphone', use: { ...devices['iPhone 14'] } },
   ],
-  webServer: {
-    command: `npx vite preview --port ${PORT} --strictPort --host 127.0.0.1`,
-    url: BASE_URL,
-    reuseExistingServer: true,
-    timeout: 90_000,
-  },
+  // A deployed preview is already serving, so nothing local is started.
+  webServer: DEPLOYED_URL
+    ? undefined
+    : {
+        command: `npx vite preview --port ${PORT} --strictPort --host 127.0.0.1`,
+        url: BASE_URL,
+        reuseExistingServer: true,
+        timeout: 90_000,
+      },
 });
