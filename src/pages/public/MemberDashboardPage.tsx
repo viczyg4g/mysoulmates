@@ -86,7 +86,7 @@ function LockedTile({ mate, onOpen }: { mate: TileMate; onOpen: () => void }) {
         </div>
       )}
       <div className="absolute inset-0 bg-gradient-to-t from-scrim/90 via-scrim/45 to-scrim/10" />
-      <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full glass-photo px-2.5 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.08em]">
+      <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full glass-photo-flat px-2.5 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.08em]">
         <Lock className="h-3 w-3" /> Locked
       </span>
       <span className="absolute inset-x-3 bottom-3 flex items-center gap-1.5 text-[0.7rem] font-semibold text-white">
@@ -141,7 +141,7 @@ function MateTile({
           {mate.full_name.split(' ')[0]}, {mate.age}
         </p>
         <p className="mt-0.5 truncate text-[0.68rem] leading-snug text-white/80">{mate.occupation}</p>
-        <span className="mt-1.5 inline-flex max-w-full items-center gap-1 rounded-full glass-photo px-2 py-0.5 text-[0.62rem] font-medium">
+        <span className="mt-1.5 inline-flex max-w-full items-center gap-1 rounded-full glass-photo-flat px-2 py-0.5 text-[0.62rem] font-medium">
           <MapPin className="h-3 w-3 shrink-0" />
           <span className="truncate">{mate.state_of_residence}</span>
         </span>
@@ -188,7 +188,7 @@ function ConnectionsCard({
   const lockedCount = Math.max(totalCount - unlockedCount, 0);
 
   return (
-    <div className="glass flex flex-col justify-between rounded-[22px] p-4 shadow-raise">
+    <div className="glass flex min-h-[144px] flex-col justify-between rounded-[22px] p-4 shadow-raise">
       <p className="inline-flex items-center gap-1.5 text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-ink-faint">
         <Heart className="h-3.5 w-3.5 text-brand" />
         Connections

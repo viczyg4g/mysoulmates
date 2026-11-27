@@ -421,6 +421,14 @@
   color: #fff;
 }
 
+/* The same glass look without the blur pass — for small pills that sit on
+   every card, where a backdrop-filter per tile costs far more than it shows. */
+@utility glass-photo-flat {
+  background: var(--color-glass-photo);
+  border: 1px solid var(--color-glass-photo-line);
+  color: #fff;
+}
+
 @utility no-scrollbar {
   scrollbar-width: none;
   -ms-overflow-style: none;
