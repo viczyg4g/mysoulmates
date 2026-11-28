@@ -174,8 +174,11 @@ export async function uploadMemberPhoto(userId: string, file: File): Promise<{
   const extension = (optimised.name.split('.').pop() || 'jpg').toLowerCase();
   const path = `${userId}/${Date.now()}.${extension}`;
 
+  // A member's photo path never changes once uploaded, so the browser and the
+  // CDN may keep it indefinitely: revisiting Discover then costs no photo
+  // traffic at all.
   const { error } = await supabaseMember!.storage.from(BUCKET).upload(path, optimised, {
-    cacheControl: '3600',
+    cacheControl: '31536000',
     upsert: false,
     contentType: optimised.type || 'image/jpeg',
   });

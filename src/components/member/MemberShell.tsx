@@ -10,6 +10,7 @@ import { AccountMenuButton } from './AccountMenuButton';
 import { ForegroundRefresh } from './ForegroundRefresh';
 import { unlockNotificationSound } from '../../services/notifications';
 import { useMemberIdentity } from '../../hooks/useMemberData';
+import { useAutoHideDock } from '../../hooks/useAutoHideDock';
 
 export interface MemberShellProps {
   children: React.ReactNode;
@@ -43,6 +44,8 @@ export const MemberShell: React.FC<MemberShellProps> = ({
 }) => {
   const [needsPreference, setNeedsPreference] = useState(false);
   const [preferenceAsked, setPreferenceAsked] = useState(false);
+  // The dock steps out of the way while the member reads downwards.
+  const dockRef = useAutoHideDock<HTMLElement>();
 
   const identity = useMemberIdentity();
   const userId = identity.userId;
@@ -181,7 +184,9 @@ export const MemberShell: React.FC<MemberShellProps> = ({
         </header>
       )}
 
-      <main className="flex-1 pb-32 md:pb-10">
+      {/* The dock floats 1.5rem above the bottom edge and is 68px tall, so every
+          page keeps at least that much clear space under its last control. */}
+      <main className="flex-1 pb-[calc(env(safe-area-inset-bottom,0px)+9.5rem)] md:pb-10">
         {/* Fresh plan / notifications when the app comes back to the foreground. */}
         <ForegroundRefresh />
         <AnnouncementNotice />
@@ -195,7 +200,12 @@ export const MemberShell: React.FC<MemberShellProps> = ({
       />
 
       {/* Mobile dock: a floating glass bar, three destinations, thumb reach */}
-      <nav className="md:hidden member-dock" aria-label="Member navigation">
+      <nav
+        ref={dockRef}
+        data-hidden="false"
+        className="md:hidden member-dock"
+        aria-label="Member navigation"
+      >
         <div className="flex h-full items-center justify-between gap-1 px-1.5">
           <Link
             to="/dashboard"

@@ -135,6 +135,8 @@ export const ScrollRestoration: React.FC = () => {
   const navigationType = useNavigationType();
   const previousKey = useRef<string | null>(null);
   const latestY = useRef(0);
+  const previousPath = useRef<string | null>(null);
+  const previousSearch = useRef<string>('');
 
   // Our own restoration must win over the browser's own guess.
   useEffect(() => {
@@ -173,12 +175,27 @@ export const ScrollRestoration: React.FC = () => {
   useLayoutEffect(() => {
     load();
 
+    const samePage = previousPath.current === location.pathname;
+    const previousParams = new URLSearchParams(previousSearch.current);
+    const nextParams = new URLSearchParams(location.search);
+    // Paging is a `replace` on the same page: it must leave the member exactly
+    // where they are. Any other query change (a new filter, a search view) is
+    // still a fresh view and starts at the top.
+    previousParams.delete('page');
+    nextParams.delete('page');
+    const pageOnly = samePage && previousParams.toString() === nextParams.toString();
+
     previousKey.current = location.key;
+    previousPath.current = location.pathname;
+    previousSearch.current = location.search;
 
     if (navigationType === 'POP') {
       const target = positions.get(location.key) ?? 0;
       latestY.current = target;
       restoreScroll(target);
+    } else if (pageOnly) {
+      // Carry the offset onto the replaced entry so BACK still restores it.
+      positions.set(location.key, window.scrollY);
     } else {
       latestY.current = 0;
       positions.set(location.key, 0);
@@ -186,7 +203,7 @@ export const ScrollRestoration: React.FC = () => {
     }
 
     persistSoon();
-  }, [location.key, navigationType]);
+  }, [location.key, location.pathname, location.search, navigationType]);
 
   // A phone that backgrounds the tab may never fire another scroll event;
   // saving on pagehide keeps the last position.
