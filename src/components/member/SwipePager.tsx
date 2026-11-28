@@ -30,7 +30,10 @@ interface SwipePagerProps {
   page: number;
   pageCount: number;
   onPageChange: (page: number) => void;
-  renderPage: (page: number, isCurrent: boolean) => React.ReactNode;
+  /** `warm` is false until the first page has painted — see the dashboard. */
+  renderPage: (page: number, isCurrent: boolean, warm: boolean) => React.ReactNode;
+  /** Neighbouring pages may load their photos only once the first page is up. */
+  warm?: boolean;
   /** Off while a search or match view replaces the grid. */
   enabled?: boolean;
   label?: string;
@@ -44,6 +47,7 @@ export const SwipePager: React.FC<SwipePagerProps> = ({
   pageCount,
   onPageChange,
   renderPage,
+  warm = true,
   enabled = true,
   label = 'Match pages',
   className = '',
@@ -267,7 +271,7 @@ export const SwipePager: React.FC<SwipePagerProps> = ({
             aria-hidden={panelPage !== page}
             data-page={panelPage + 1}
           >
-            {renderPage(panelPage, panelPage === page)}
+            {renderPage(panelPage, panelPage === page, warm)}
           </div>
         ))}
       </div>

@@ -72,7 +72,15 @@ const SWIPE_HINT_KEY = 'mysoulmates:discover-swipe-hint';
 const GLASS_BUTTON =
   'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full glass-photo text-white transition-colors hover:bg-white/25';
 
-function LockedTile({ mate, onOpen }: { mate: TileMate; onOpen: () => void }) {
+function LockedTile({
+  mate,
+  onOpen,
+  deferred = false,
+}: {
+  mate: TileMate;
+  onOpen: () => void;
+  deferred?: boolean;
+}) {
   return (
     <button
       type="button"
@@ -84,6 +92,7 @@ function LockedTile({ mate, onOpen }: { mate: TileMate; onOpen: () => void }) {
         src={mate.photoUrl}
         alt=""
         name={mate.full_name}
+        deferred={deferred}
         className="scale-[1.04] blur-[3px] transition-transform duration-500 group-hover:scale-[1.07]"
       />
       <div className="absolute inset-0 bg-gradient-to-t from-scrim/90 via-scrim/45 to-scrim/10" />
@@ -104,6 +113,7 @@ function MateTile({
   onPrefetch,
   delay = 0,
   eager = false,
+  deferred = false,
 }: {
   mate: TileMate;
   onOpen: () => void;
@@ -111,6 +121,8 @@ function MateTile({
   delay?: number;
   /** First visible row: fetched with high priority instead of lazily. */
   eager?: boolean;
+  /** A page waiting off screen: hold the photo until the first page is up. */
+  deferred?: boolean;
 }) {
   return (
     <button
@@ -127,6 +139,7 @@ function MateTile({
         alt={mate.full_name}
         name={mate.full_name}
         eager={eager}
+        deferred={deferred}
         className="transition-transform duration-500 group-hover:scale-[1.03]"
       />
 
@@ -465,6 +478,21 @@ export const MemberDashboardPage: React.FC = () => {
   const previousPage = useRef(page);
   const warmedPhotos = useRef(new Set<string>());
   const [hint, setHint] = useState<'hidden' | 'shown' | 'leaving'>('hidden');
+  /** False until the first page has painted: nothing off-screen competes with it. */
+  const [warm, setWarm] = useState(false);
+
+  useEffect(() => {
+    let timer = 0;
+    const markWarm = () => {
+      timer = window.setTimeout(() => setWarm(true), 250);
+    };
+    if (document.readyState === 'complete') markWarm();
+    else window.addEventListener('load', markWarm, { once: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('load', markWarm);
+    };
+  }, []);
 
   const dismissHint = useCallback(() => {
     try {
@@ -503,7 +531,7 @@ export const MemberDashboardPage: React.FC = () => {
   // images. This only reads cards already in the cache: it never asks for a
   // profile, marks nothing as viewed and spends no connection.
   useEffect(() => {
-    if (view !== null || pageCount < 2) return;
+    if (!warm || view !== null || pageCount < 2) return;
     const connection = (
       navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
     ).connection;
@@ -521,7 +549,7 @@ export const MemberDashboardPage: React.FC = () => {
         image.src = url;
       }
     }
-  }, [page, pageCount, mates, view]);
+  }, [warm, page, pageCount, mates, view]);
 
   // The one-time swipe hint: three seconds, or the first swipe.
   useEffect(() => {
@@ -992,9 +1020,10 @@ export const MemberDashboardPage: React.FC = () => {
               <SwipePager
                 page={page}
                 pageCount={pageCount}
+                warm={warm}
                 onPageChange={setPage}
                 onSwipe={dismissHint}
-                renderPage={(panelPage, isCurrent) => {
+                renderPage={(panelPage, isCurrent, isWarm) => {
                   const panelMates = mates.slice(
                     panelPage * PAGE_SIZE,
                     panelPage * PAGE_SIZE + PAGE_SIZE
@@ -1010,6 +1039,7 @@ export const MemberDashboardPage: React.FC = () => {
                             key={mate.id}
                             mate={mate}
                             eager={isCurrent && index < 3}
+                            deferred={!isCurrent && !isWarm}
                             delay={index * 45}
                             onOpen={() => openMate(mate)}
                             onPrefetch={() => prefetchMate(mate)}
@@ -1018,6 +1048,7 @@ export const MemberDashboardPage: React.FC = () => {
                           <LockedTile
                             key={mate.id}
                             mate={mate}
+                            deferred={!isCurrent && !isWarm}
                             onOpen={() => setLockedPrompt(true)}
                           />
                         )

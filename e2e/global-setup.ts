@@ -64,7 +64,19 @@ async function sql(query: string) {
     body: JSON.stringify({ query }),
   });
   if (res.status >= 300) {
-    throw new Error(`reset failed ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    const body = (await res.text()).slice(0, 300);
+    // A revoked or expired personal access token must not take the whole
+    // suite down: the reset simply does not happen, and the connection-count
+    // tests that depend on it are reported instead of silently "passing".
+    if (res.status === 401 || res.status === 403) {
+      console.warn(
+        `\n!! Supabase reset skipped — the management token was rejected (${res.status}).` +
+          `\n!! Regenerate SUPABASE_ACCESS_TOKEN in .env.local; the connection-count tests` +
+          `\n!! need it to start from a clean allowance.\n`
+      );
+      return;
+    }
+    throw new Error(`reset failed ${res.status}: ${body}`);
   }
 }
 

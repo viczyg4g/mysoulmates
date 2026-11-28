@@ -51,6 +51,11 @@ interface MemberPhotoProps {
   height?: number;
   /** First visible row only. */
   eager?: boolean;
+  /**
+   * The photo exists but must not be fetched yet (a page waiting just off
+   * screen): the tint and shimmer hold its place until the page is warm.
+   */
+  deferred?: boolean;
 }
 
 export const MemberPhoto: React.FC<MemberPhotoProps> = ({
@@ -61,6 +66,7 @@ export const MemberPhoto: React.FC<MemberPhotoProps> = ({
   width = 400,
   height = 560,
   eager = false,
+  deferred = false,
 }) => {
   const imageRef = useRef<HTMLImageElement | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -82,7 +88,7 @@ export const MemberPhoto: React.FC<MemberPhotoProps> = ({
         style={{ backgroundImage: tint }}
       />
 
-      {src ? (
+      {src && !deferred ? (
         <img
           ref={imageRef}
           src={src}
@@ -96,7 +102,7 @@ export const MemberPhoto: React.FC<MemberPhotoProps> = ({
           onLoad={() => setLoaded(true)}
           className={`photo-image ${loaded ? 'is-loaded' : ''} ${className}`}
         />
-      ) : (
+      ) : src ? null : (
         <span
           className="absolute inset-0 flex items-center justify-center text-white/85"
           aria-label={alt ? `${alt} has no photo` : undefined}
