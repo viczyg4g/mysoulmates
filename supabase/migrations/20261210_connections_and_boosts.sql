@@ -1457,12 +1457,20 @@ begin
   -- The credit belongs to the individual plan payment that opened this period,
   -- so a renewal (a new payment) earns a new credit and a reload never does.
   -- Admin-granted memberships have no payment; they are keyed on their period.
+  -- The membership view finds the payment either through the profile's lead or
+  -- through the verified email on the session; match both here so the credit
+  -- is always tied to the payment that bought the period.
   select pay.id into v_payment_id
   from public.payments pay
+  left join public.leads l on l.id = pay.lead_id
   where pay.status = 'paid'
     and pay.plan_id = v_plan.plan_id
     and pay.paid_at is not null
     and pay.paid_at = v_plan.paid_at
+    and (
+      pay.lead_id = (select p.lead_id from public.profiles p where p.user_id = v_uid limit 1)
+      or lower(l.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+    )
   order by pay.created_at desc
   limit 1;
 

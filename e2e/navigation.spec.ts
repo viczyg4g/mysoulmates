@@ -267,7 +267,9 @@ test.describe('connection allowance', () => {
     await cards.nth(4).click();
 
     await expect(page.getByTestId('mate-name')).toBeVisible();
-    await expect(page.getByRole('heading', { name: /Interested in|Connect on WhatsApp/ })).toBeVisible();
+    // In full means: not blurred, no "locked" notice, and the About section is read.
+    await expect(page.getByText('This profile is locked')).toHaveCount(0);
+    await expect(page.getByText(/^About /)).toBeVisible();
     expect(await connectionUsed(page)).toBe(before);
 
     await page.goBack();
