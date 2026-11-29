@@ -224,7 +224,7 @@ test.describe('connection allowance', () => {
     await signIn(page);
   });
 
-  test('4. reopening the same profile never costs another connection', async ({ page }) => {
+  test('4. opening and reopening a profile never uses a connection', async ({ page }) => {
     await page.goto('/dashboard');
     await page.getByTestId('discover-grid').first().waitFor({ state: 'visible' });
 
@@ -234,8 +234,8 @@ test.describe('connection allowance', () => {
     await card.click();
     await expect(page).toHaveURL(/\/mates\//);
     await expect(page.getByTestId('mate-name')).toBeVisible();
-    const afterFirstOpen = await connectionUsed(page);
-    expect(afterFirstOpen).toBe(start + 1);
+    // Reading a profile is free now: only tapping Connect spends.
+    expect(await connectionUsed(page)).toBe(start);
 
     // Five there-and-back trips through the same profile.
     for (let trip = 0; trip < 5; trip += 1) {
@@ -248,26 +248,30 @@ test.describe('connection allowance', () => {
 
     await page.goBack();
     await page.getByTestId('discover-grid').first().waitFor({ state: 'visible' });
-    expect(await connectionUsed(page)).toBe(afterFirstOpen);
+    expect(await connectionUsed(page)).toBe(start);
   });
 
-  test('5. a profile opened for the first time costs exactly one', async ({ page }) => {
-    // Start from a clean allowance so the card below is definitely new.
+  test('5. with connections left, any profile opens in full for free', async ({ page }) => {
     await resetUnlocks();
     await page.goto('/dashboard');
     await page.getByTestId('discover-grid').first().waitFor({ state: 'visible' });
 
     const before = await connectionUsed(page);
     expect(before).toBe(0);
+
+    // A card well past the old "newest 4" gift opens just like the first one.
     const grid = page.getByTestId('discover-grid').first();
-    await grid.locator('button').nth(0).click();
+    const cards = grid.locator('button');
+    const count = await cards.count();
+    expect(count).toBeGreaterThan(4);
+    await cards.nth(4).click();
+
     await expect(page.getByTestId('mate-name')).toBeVisible();
-    // The profile itself already reports the new allowance.
-    expect(await connectionUsed(page)).toBe(before + 1);
+    await expect(page.getByRole('heading', { name: /Interested in|Connect on WhatsApp/ })).toBeVisible();
+    expect(await connectionUsed(page)).toBe(before);
 
     await page.goBack();
     await grid.first().waitFor({ state: 'visible' });
-
-    expect(await connectionUsed(page)).toBe(before + 1);
+    expect(await connectionUsed(page)).toBe(before);
   });
 });

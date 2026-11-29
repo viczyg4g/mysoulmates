@@ -863,6 +863,12 @@ html[data-theme='dark'] .border-amber-200 {
 
 /* The swipe stage. `pan-y` leaves vertical scrolling (and pull-to-refresh) to
    the browser while the horizontal gesture stays ours. */
+/* A paid Boost: a thin gold border and a soft glow. No label, no text. */
+.boost-card {
+  border: 2px solid #f5b544;
+  box-shadow: 0 0 18px rgba(245, 181, 68, 0.35);
+}
+
 .swipe-viewport {
   overflow: hidden;
   touch-action: pan-y;

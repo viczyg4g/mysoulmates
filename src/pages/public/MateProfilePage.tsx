@@ -22,7 +22,7 @@ import { memberKeys, queryClient } from '../../lib/queryClient';
 import { useApplyConnectionUsage, useMemberIdentity } from '../../hooks/useMemberData';
 import { useBackToClose } from '../../hooks/useBackToClose';
 import {
-  FREE_MATE_LIMIT,
+  FREE_CONNECTIONS,
   fetchMateDetail,
   signedPhotoUrls,
   type MateDetail,
@@ -278,13 +278,11 @@ export const MateProfilePage: React.FC = () => {
                   </>
                 ) : detail.locked ? (
                   <div className="mt-4 rounded-md border border-gold-line bg-gold-soft p-4">
-                    <p className="text-[0.85rem] font-semibold text-ink">
-                      {detail.subscription_active ? 'All connections used' : 'Subscribe to open other profiles'}
-                    </p>
+                    <p className="text-[0.85rem] font-semibold text-ink">No connections left</p>
                     <p className="mt-1 text-[0.8rem] leading-relaxed text-ink-muted">
-                      {detail.subscription_active
-                        ? `Your plan opens ${unlocksAllowance} profiles and all of them have been used. Upgrade to open more.`
-                        : `Your free plan opens ${FREE_MATE_LIMIT} profiles in full. A membership opens any profile you choose, up to the number in your plan.`}
+                      All {unlocksAllowance || FREE_CONNECTIONS} of your connections have been used,
+                      so other profiles are locked. People you already connected with stay open —
+                      renew or upgrade to connect with someone new.
                     </p>
                     <Link to="/plans" className="btn-primary mt-3 w-full">
                       <Sparkles className="h-4 w-4" />
@@ -309,7 +307,7 @@ export const MateProfilePage: React.FC = () => {
                           </p>
                           <p className="text-[0.72rem] text-ink-muted">
                             {connectionsLeft > 0
-                              ? `${connectionsLeft} left — tap any profile on your dashboard to open it`
+                              ? `${connectionsLeft} left — browse freely, Connect only when you're sure`
                               : 'All connections used'}
                           </p>
                         </div>

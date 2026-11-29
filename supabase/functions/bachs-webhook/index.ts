@@ -311,6 +311,154 @@ Deno.serve(async (req: Request) => {
     const data = event.data || {};
     let payment: any = null;
 
+    // 4a. Boost purchases arrive through this same webhook with
+    //     metadata.product_type = 'boost'. They are handled before the plan
+    //     lookup so a boost reference is never reported as an unknown payment.
+    const isBoost =
+      data?.metadata?.product_type === "boost" ||
+      (typeof data?.reference === "string" && data.reference.length > 0 && data?.metadata?.boost_purchase_id);
+
+    if (isBoost) {
+      const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      let purchase: any = null;
+
+      const purchaseKey =
+        typeof data.metadata?.boost_purchase_id === "string" && UUID.test(data.metadata.boost_purchase_id)
+          ? data.metadata.boost_purchase_id
+          : typeof data.reference === "string" && UUID.test(data.reference)
+          ? data.reference
+          : null;
+
+      if (purchaseKey) {
+        const { data: found, error: findErr } = await supabase
+          .from("boost_purchases")
+          .select("id, user_id, package_id, amount_naira, currency, status")
+          .eq("id", purchaseKey)
+          .maybeSingle();
+
+        if (findErr) {
+          console.error("Database error looking up boost purchase:", findErr);
+          return new Response(JSON.stringify({ error: "Database error." }), { status: 500 });
+        }
+        purchase = found;
+      }
+
+      if (!purchase) {
+        console.warn("Boost webhook for unknown purchase. Reference:", data.reference);
+        await supabase
+          .from("webhook_events")
+          .update({ processed: true })
+          .eq("event_id", event.id);
+        return new Response(JSON.stringify({ status: "boost_not_found" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+
+      if (event.type !== "collection.succeeded") {
+        if (purchase.status === "pending") {
+          await supabase
+            .from("boost_purchases")
+            .update({
+              status: "failed",
+              note: shortNote("Boost payment not completed", data),
+            })
+            .eq("id", purchase.id);
+        }
+
+        await supabase
+          .from("webhook_events")
+          .update({ processed: true })
+          .eq("event_id", event.id);
+
+        return new Response(JSON.stringify({ status: "boost_recorded_" + event.type }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+
+      if (purchase.status === "paid") {
+        await supabase
+          .from("webhook_events")
+          .update({ processed: true })
+          .eq("event_id", event.id);
+        return new Response(JSON.stringify({ status: "boost_already_paid" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+
+      const boostCents = Math.round(parseFloat(String(data.amount || "0")) * 100);
+      const boostExpected = Math.round(parseFloat(String(purchase.amount_naira || "0")) * 100);
+
+      if (data.currency !== "NGN" || boostCents < boostExpected) {
+        await supabase
+          .from("boost_purchases")
+          .update({
+            status: "failed",
+            note: `Review required. currency=${data.currency}, received=${data.amount}, expected=${purchase.amount_naira}`,
+          })
+          .eq("id", purchase.id);
+
+        await supabase
+          .from("webhook_events")
+          .update({ processed: true })
+          .eq("event_id", event.id);
+
+        await notifyTelegram(
+          `A boost payment needs review (amount or currency did not match).\nReceived ${naira(data.amount)}, expected ${naira(purchase.amount_naira)}.`
+        );
+
+        return new Response(JSON.stringify({ status: "boost_needs_review" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+
+      const { error: boostPayErr } = await supabase
+        .from("boost_purchases")
+        .update({
+          status: "paid",
+          paid_at: new Date().toISOString(),
+          bachs_checkout_id: data.checkout_id || null,
+        })
+        .eq("id", purchase.id)
+        .in("status", ["pending", "failed"]);
+
+      if (boostPayErr) {
+        console.error("Database error marking boost purchase paid:", boostPayErr);
+        return new Response(JSON.stringify({ error: "Failed to update the boost purchase." }), {
+          status: 500,
+        });
+      }
+
+      // One payment can only ever create one boost.
+      const { data: granted, error: grantErr } = await supabase.rpc("grant_boost_from_purchase", {
+        p_purchase_id: purchase.id,
+      });
+
+      if (grantErr) {
+        console.error("Failed to grant the boost:", grantErr);
+        return new Response(JSON.stringify({ error: "Failed to activate the boost." }), {
+          status: 500,
+        });
+      }
+
+      await supabase
+        .from("webhook_events")
+        .update({ processed: true })
+        .eq("event_id", event.id);
+
+      await notifyTelegram(
+        `Boost payment received.\nAmount: ${naira(data.amount)}\nPurchase: ${purchase.id}`
+      );
+
+      return new Response(JSON.stringify({ status: "boost_success", granted }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
     const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
     if (data.reference && typeof data.reference === "string" && UUID_REGEX.test(data.reference)) {

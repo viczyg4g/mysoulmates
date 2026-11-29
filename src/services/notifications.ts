@@ -19,7 +19,9 @@ export interface AppNotification {
     | 'interest_accepted'
     | 'intro_request_received'
     | 'intro_approved'
-    | 'admin_new_intro_request';
+    | 'admin_new_intro_request'
+    | 'boost_started'
+    | 'boost_ended';
   actor_profile_id: string | null;
   interest_id: string | null;
   title: string;

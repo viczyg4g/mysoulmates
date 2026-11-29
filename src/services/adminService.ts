@@ -314,6 +314,25 @@ export async function updateMatch(params: {
 // STAGE 6C ACTIONS: Plans & Payments
 // =========================================================================
 
+/**
+ * Calls a SECURITY DEFINER admin RPC with the admin's own Supabase session.
+ * The function itself checks `is_admin()`; the browser is never trusted.
+ */
+export async function callAdminRpc<T>(
+  fn: string,
+  params: Record<string, unknown> = {}
+): Promise<ApiResult<T>> {
+  if (!supabaseAdmin) {
+    return { data: null, error: 'Database client not initialized.', status: 500 };
+  }
+
+  const { data, error } = await supabaseAdmin.rpc(fn, params);
+  if (error) {
+    return { data: null, error: error.message, status: 400 };
+  }
+  return { data: data as T, error: null, status: 200 };
+}
+
 export async function getAdminPlans(): Promise<ApiResult<AdminPlansResult>> {
   return callAdminApi<AdminPlansResult>('list-plans');
 }
@@ -346,6 +365,122 @@ export async function getAdminPayments(params: {
   page_size?: number;
 }): Promise<ApiResult<AdminPaymentsResult>> {
   return callAdminApi<AdminPaymentsResult>('list-payments', params);
+}
+
+export interface AdminBoostPackage {
+  id: string;
+  label: string;
+  duration_minutes: number;
+  price_ngn: number;
+  is_active: boolean;
+  sort_order: number;
+  badge_text: string | null;
+}
+
+export interface AdminBoostPaymentRow {
+  id: string;
+  member: string;
+  package_label: string;
+  duration_minutes: number;
+  amount_naira: number;
+  status: 'pending' | 'paid' | 'failed' | 'refunded';
+  payment_ref: string | null;
+  created_at: string;
+  paid_at: string | null;
+}
+
+export interface AdminBoostPaymentsResult {
+  ok: boolean;
+  rows: AdminBoostPaymentRow[];
+  paid_total: number;
+  refunded_total: number;
+}
+
+export interface AdminActiveBoost {
+  id: string;
+  member: string;
+  state_of_residence: string | null;
+  source: 'paid' | 'free_plan' | 'admin';
+  starts_at: string;
+  ends_at: string;
+  minutes_left: number;
+}
+
+export interface AdminMemberHit {
+  id: string;
+  full_name: string;
+  state_of_residence: string | null;
+}
+
+export async function getAdminBoostPackages(): Promise<ApiResult<AdminBoostPackage[]>> {
+  return callAdminRpc<AdminBoostPackage[]>('admin_boost_packages');
+}
+
+export async function saveAdminBoostPackage(input: {
+  id?: string | null;
+  label: string;
+  duration_minutes: number;
+  price_naira: number;
+  is_active: boolean;
+  sort_order: number;
+  badge_text?: string | null;
+}): Promise<ApiResult<{ ok: boolean; id?: string; error?: string }>> {
+  return callAdminRpc('admin_save_boost_package', {
+    p_id: input.id ?? null,
+    p_label: input.label,
+    p_duration_minutes: input.duration_minutes,
+    p_price_naira: input.price_naira,
+    p_is_active: input.is_active,
+    p_sort_order: input.sort_order,
+    p_badge_text: input.badge_text ?? null,
+  });
+}
+
+export async function deleteAdminBoostPackage(
+  id: string
+): Promise<ApiResult<{ ok: boolean }>> {
+  return callAdminRpc('admin_delete_boost_package', { p_id: id });
+}
+
+export async function getAdminBoostPayments(params: {
+  from?: string | null;
+  to?: string | null;
+  search?: string;
+}): Promise<ApiResult<AdminBoostPaymentsResult>> {
+  return callAdminRpc('admin_boost_payments', {
+    p_from: params.from ?? null,
+    p_to: params.to ?? null,
+    p_search: params.search?.trim() || null,
+  });
+}
+
+export async function getAdminActiveBoosts(): Promise<ApiResult<AdminActiveBoost[]>> {
+  return callAdminRpc<AdminActiveBoost[]>('admin_active_boosts');
+}
+
+export async function endAdminBoost(id: string): Promise<ApiResult<{ ok: boolean }>> {
+  return callAdminRpc('admin_end_boost', { p_boost_id: id });
+}
+
+export async function findAdminMember(search: string): Promise<ApiResult<AdminMemberHit[]>> {
+  return callAdminRpc<AdminMemberHit[]>('admin_find_member', { p_search: search });
+}
+
+export async function grantAdminBoost(
+  profileId: string,
+  minutes: number
+): Promise<ApiResult<{ ok: boolean; error?: string }>> {
+  return callAdminRpc('admin_grant_boost', { p_profile_id: profileId, p_minutes: minutes });
+}
+
+export async function setAdminPlanFreeBoosts(
+  planId: string,
+  freeBoosts: number
+): Promise<ApiResult<{ ok: boolean; error?: string }>> {
+  return callAdminRpc('admin_set_plan_free_boosts', {
+    p_plan_id: planId,
+    p_free_boosts: freeBoosts,
+  });
 }
 
 export async function getAdminPaymentsSummary(params?: {

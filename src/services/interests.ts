@@ -67,6 +67,26 @@ export interface InterestState {
   cooldown: boolean;
   profile_complete: boolean;
   limit_reached: boolean;
+  /** Connections this member can still spend right now. */
+  connections_used: number;
+  connections_total: number;
+  connections_left: number;
+  already_connected: boolean;
+}
+
+export interface UseConnectionResult {
+  ok: boolean;
+  error?: string;
+  /** What the server actually did with the connection. */
+  action?: 'whatsapp' | 'interest' | 'intro';
+  status?: string;
+  type?: string;
+  interest_id?: string;
+  already?: boolean;
+  contact?: string | null;
+  connections_used?: number;
+  connections_total?: number;
+  connections_left?: number;
 }
 
 export interface InterestItem {
@@ -105,6 +125,26 @@ export async function fetchInterestState(profileId: string): Promise<InterestSta
   const { data, error } = await db.rpc('profile_interest_state', { p_profile_id: profileId });
   if (error || !data?.ok) return null;
   return data as InterestState;
+}
+
+/**
+ * The only call that spends a connection.
+ *
+ * It checks the balance, records the pair, decreases the balance and performs
+ * the contact action in one server transaction. Repeating it for the same
+ * person never spends a second connection.
+ */
+export async function useConnection(
+  profileId: string,
+  note?: string | null
+): Promise<UseConnectionResult> {
+  if (!db) return { ok: false, error: 'not_configured' };
+  const { data, error } = await db.rpc('use_connection', {
+    p_profile_id: profileId,
+    p_note: note?.trim() ? note.trim().slice(0, 300) : null,
+  });
+  if (error) return { ok: false, error: error.message };
+  return (data as UseConnectionResult) ?? { ok: false, error: 'unknown' };
 }
 
 export async function sendInterest(

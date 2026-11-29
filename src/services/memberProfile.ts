@@ -251,11 +251,13 @@ export async function updateMyProfile(
 export interface MateFeedCard extends MateCard {
   country_of_residence: string | null;
   religion: string | null;
-  /** One of the four free gift profiles (free members only). */
+  /** Retired: free members now hold a balance instead of a fixed gift list. */
   gift: boolean;
-  /** Already opened inside the current paid period. */
+  /** A profile this member has already spent a connection on, or opened. */
   opened: boolean;
-  /** Whether tapping this card opens it for this member right now. */
+  /** True while the member is paying for a Boost (no label is drawn). */
+  boosted: boolean;
+  /** Whether this card is readable in full for this member right now. */
   unlocked: boolean;
 }
 
@@ -268,11 +270,10 @@ export const ALL_LOCATIONS = '__all__';
 /**
  * Discovery feed for the signed-in member.
  *
- * `state` is where the member actually lives: free members see the four-newest
- * gift profiles first and then members in that state; a paid member sees the
- * members in that state, and can open any of them while the plan's allowance
- * lasts. `mate_feed` also decides `unlocked`, so a card never lies about what
- * tapping it will do.
+ * `state` is where the member actually lives. Every member with connections
+ * left can read every profile; once the balance is used up only the people
+ * they connected with stay open. `mate_feed` decides `unlocked` (and `boosted`)
+ * itself, so a card never lies about what tapping it will do.
  *
  * `ALL_LOCATIONS` asks the same query for every state at once: the RPC takes
  * no state filter, which is how it already treats an unknown location, and it
@@ -324,10 +325,12 @@ export interface MateSearchFilters {
 export interface MateSearchCard extends MateCard {
   country_of_residence: string | null;
   religion: string | null;
-  /** Paid detail: only present on cards the member's plan has unlocked. */
+  /** Paid detail: only present on cards the member can read in full. */
   genotype: string | null;
-  /** Whether this card falls inside the member's current allowance. */
+  /** Whether this card is readable in full for this member right now. */
   unlocked: boolean;
+  /** True while the member is paying for a Boost. */
+  boosted: boolean;
 }
 
 /**
@@ -520,7 +523,9 @@ export async function signedPhotoUrl(path: string | null): Promise<string | null
 export interface MembershipStatus {
   active: boolean;
   planName: string | null;
+  /** `null` means unlimited connections. */
   matchLimit: number | null;
+  /** Connections available in the current period (plan, or the free 3). */
   allowance: number;
   used: number;
   /** End of the current paid period, when the plan has one. */
@@ -540,7 +545,7 @@ export async function fetchMembershipStatus(): Promise<MembershipStatus> {
     active: false,
     planName: null,
     matchLimit: null,
-    allowance: FREE_MATE_LIMIT,
+    allowance: FREE_CONNECTIONS,
     used: 0,
     expiresAt: null,
   };
@@ -577,7 +582,7 @@ export async function fetchMembershipStatus(): Promise<MembershipStatus> {
     expires_at?: string | null;
   };
 
-  const allowance = Number(row.allowance ?? FREE_MATE_LIMIT);
+  const allowance = Number(row.allowance ?? FREE_CONNECTIONS);
   return {
     active: Boolean(row.active),
     planName: row.plan_name ?? null,
@@ -590,8 +595,12 @@ export async function fetchMembershipStatus(): Promise<MembershipStatus> {
   };
 }
 
-/** Number of mate cards a free member may see before the paywall. */
-export const FREE_MATE_LIMIT = 4;
+/**
+ * Free connections every account receives once. The real balance is stored on
+ * the server (`connection_grants`); this constant is only used for copy and as
+ * the last-resort value while the balance loads.
+ */
+export const FREE_CONNECTIONS = 3;
 
 export interface MateDetail {
   locked: boolean;

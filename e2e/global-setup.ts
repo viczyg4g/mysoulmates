@@ -88,7 +88,11 @@ export default async function globalSetup() {
   await writeBypassState();
 
   await sql(`
+    delete from public.member_connections
+     where user_id in (select id from auth.users where email = '${EMAIL}');
     delete from public.member_unlocks
+     where user_id in (select id from auth.users where email = '${EMAIL}');
+    delete from public.boosts
      where user_id in (select id from auth.users where email = '${EMAIL}');
     -- Give the QA member a home state that actually has members in it, so the
     -- Discover feed is never legitimately empty during the run.
@@ -100,6 +104,8 @@ export default async function globalSetup() {
 /** Clears opened profiles again — used before the connection-count tests. */
 export async function resetUnlocks() {
   await sql(`
+    delete from public.member_connections
+     where user_id in (select id from auth.users where email = '${EMAIL}');
     delete from public.member_unlocks
      where user_id in (select id from auth.users where email = '${EMAIL}');
   `);

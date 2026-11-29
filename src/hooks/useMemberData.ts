@@ -21,7 +21,7 @@ import {
   writeSnapshot,
 } from '../lib/memberSnapshot';
 import {
-  FREE_MATE_LIMIT,
+  FREE_CONNECTIONS,
   fetchMembershipStatus,
   fetchMyProfile,
   signedPhotoUrl,
@@ -151,7 +151,7 @@ export function useMemberIdentity(): MemberIdentity {
   const planLabel = plan
     ? plan.active
       ? plan.planName || 'Subscribed'
-      : `Free member · ${FREE_MATE_LIMIT} profiles`
+      : `Free member · ${FREE_CONNECTIONS} connections`
     : null;
 
   const profileError = profileQuery.error as Error | null;
@@ -191,7 +191,7 @@ export function useConnections(): {
   known: boolean;
 } {
   const { plan } = useMemberIdentity();
-  if (!plan) return { used: 0, allowance: FREE_MATE_LIMIT, left: FREE_MATE_LIMIT, unlimited: false, known: false };
+  if (!plan) return { used: 0, allowance: FREE_CONNECTIONS, left: FREE_CONNECTIONS, unlimited: false, known: false };
   const unlimited = plan.active && plan.matchLimit === null;
   return {
     used: plan.used,

@@ -10,6 +10,7 @@ import {
   MessageCircle,
   ShieldBan,
   Sparkles,
+  Zap,
 } from 'lucide-react';
 import {
   blockProfile,
@@ -17,8 +18,8 @@ import {
   fetchInterestState,
   reportProfile,
   respondToInterest,
-  sendInterest,
   unblockProfile,
+  useConnection,
   whatsappUrl,
   type ContactPreference,
   type InterestState,
@@ -34,6 +35,8 @@ interface Props {
 
 const SAFETY =
   'Take your time, meet in a public place first, and never send money to anyone you meet here.';
+
+type ConfirmKind = 'whatsapp' | 'interest' | 'intro';
 
 export const InterestActionCard: React.FC<Props> = ({
   profileId,
@@ -51,11 +54,18 @@ export const InterestActionCard: React.FC<Props> = ({
   const [reporting, setReporting] = useState(false);
   const [reported, setReported] = useState(false);
   const [waBusy, setWaBusy] = useState(false);
+  /** Set after a direct-WhatsApp connection succeeded. */
+  const [whatsappUnlocked, setWhatsappUnlocked] = useState(false);
+  /** Which commit button is waiting for its confirmation. */
+  const [confirm, setConfirm] = useState<ConfirmKind | null>(null);
+  /** Mirror of the balance so the dialog is right after a spend. */
+  const [connectionsLeft, setConnectionsLeft] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     const next = await fetchInterestState(profileId);
     setState(next);
     setSentStatus(next?.my_status ?? null);
+    if (next) setConnectionsLeft(next.connections_left);
   }, [profileId]);
 
   useEffect(() => {
@@ -70,11 +80,19 @@ export const InterestActionCard: React.FC<Props> = ({
         ? contactPreference
         : 'team_only';
 
-  const connected = Boolean(state?.connected) || sentStatus === 'accepted' || sentStatus === 'admin_approved';
+  const connected =
+    Boolean(state?.connected) ||
+    whatsappUnlocked ||
+    sentStatus === 'accepted' ||
+    sentStatus === 'admin_approved';
   const pending =
     sentStatus === 'pending' || sentStatus === 'admin_reviewing' || sentStatus === 'admin_rejected';
   const declined = sentStatus === 'declined';
   const blocked = Boolean(state?.blocked);
+
+  const left = connectionsLeft ?? state?.connections_left ?? 0;
+  const total = state?.connections_total ?? 0;
+  const outOfConnections = left <= 0 && !connected && !state?.already_connected;
 
   const openWhatsApp = async () => {
     setWaBusy(true);
@@ -82,37 +100,54 @@ export const InterestActionCard: React.FC<Props> = ({
     const number = await fetchContact(profileId);
     setWaBusy(false);
     if (!number) {
-      setError("This number isn't available yet. Send an interest and connect once they accept.");
+      setError("This number isn't available yet. Connect first, then try again.");
       return;
     }
     window.open(whatsappUrl(number, firstName), '_blank', 'noopener,noreferrer');
   };
 
-  const send = async () => {
+  /** The confirmation's "Yes, connect". This is the only place that spends. */
+  const spend = async (kind: ConfirmKind) => {
+    setConfirm(null);
     setBusy(true);
     setError(null);
-    const result = await sendInterest(profileId, note);
+
+    const result = await useConnection(profileId, kind === 'whatsapp' ? null : note);
     setBusy(false);
+
+    if (typeof result.connections_left === 'number') setConnectionsLeft(result.connections_left);
+    if (typeof result.connections_total === 'number') {
+      setState((current) =>
+        current ? { ...current, connections_total: result.connections_total! } : current
+      );
+    }
 
     if (!result.ok) {
       if (result.error === 'limit_reached') {
         setState((current) => (current ? { ...current, limit_reached: true } : current));
+        setConnectionsLeft(0);
       } else if (result.error === 'cooldown') {
         setState((current) => (current ? { ...current, cooldown: true } : current));
-      } else if (result.error === 'blocked') {
-        setError('You cannot send an interest to this member.');
+      } else if (result.error === 'blocked' || result.error === 'profile_not_found') {
+        setError('You cannot connect with this member.');
       } else if (result.error === 'profile_incomplete') {
         setState((current) => (current ? { ...current, profile_complete: false } : current));
-      } else if (result.error === 'direct_contact') {
-        await openWhatsApp();
       } else {
-        setError('We could not send that just now. Please try again.');
+        setError('We could not complete that just now. Please try again.');
       }
       return;
     }
 
-    setSentStatus((result.status as string) || 'pending');
-    setNote('');
+    if (result.action === 'whatsapp') {
+      setWhatsappUnlocked(true);
+      if (result.contact) {
+        window.open(whatsappUrl(result.contact, firstName), '_blank', 'noopener,noreferrer');
+      }
+    } else if (result.status) {
+      setSentStatus(result.status);
+      setNote('');
+    }
+
     await load();
     onChanged?.();
   };
@@ -152,6 +187,48 @@ export const InterestActionCard: React.FC<Props> = ({
   const cardClass = 'mt-6 rounded-lg border border-hairline bg-ivory p-4';
   const safety = <p className="mt-3 text-[0.72rem] leading-relaxed text-ink-faint">{SAFETY}</p>;
 
+  const confirmLabel =
+    confirm === 'whatsapp'
+      ? 'Connect on WhatsApp'
+      : confirm === 'intro'
+        ? 'Request an introduction'
+        : "I'm interested";
+
+  const confirmation = confirm ? (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Confirm connection"
+      className="mt-4 rounded-md border border-gold-line bg-gold-soft p-4"
+    >
+      <p className="text-[0.85rem] font-semibold leading-relaxed text-ink">
+        Use 1 of your {Math.max(left, 1)} connections to connect with {firstName}?
+      </p>
+      <p className="mt-1 text-[0.74rem] leading-relaxed text-ink-muted">
+        You have {left} of {total} left. A connection is only used when you tap Connect.
+      </p>
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+        <button
+          type="button"
+          onClick={() => void spend(confirm)}
+          disabled={busy}
+          className="btn-primary flex-1 !min-h-[42px] !text-[0.82rem] disabled:opacity-60"
+        >
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}
+          Yes, connect
+        </button>
+        <button
+          type="button"
+          onClick={() => setConfirm(null)}
+          className="btn-quiet flex-1 !min-h-[42px] !text-[0.82rem]"
+        >
+          Cancel
+        </button>
+      </div>
+      <p className="mt-2 text-[0.68rem] text-ink-faint">This will {confirmLabel.toLowerCase()}.</p>
+    </div>
+  ) : null;
+
   if (blocked) {
     return (
       <div className={cardClass}>
@@ -176,8 +253,8 @@ export const InterestActionCard: React.FC<Props> = ({
             You're connected! <span aria-hidden="true">🎉</span>
           </h2>
           <p className="mt-1 text-[0.8rem] leading-relaxed text-ink-muted">
-            {firstName} accepted. Start with a polite hello — your number is never shown on this
-            page, it is fetched only when you tap the button.
+            {firstName} is one of your connections. Start with a polite hello — the number is
+            fetched only when you tap the button.
           </p>
           <button
             type="button"
@@ -206,12 +283,12 @@ export const InterestActionCard: React.FC<Props> = ({
           </Link>
           {safety}
         </>
-      ) : state?.limit_reached && !pending ? (
+      ) : outOfConnections && !pending ? (
         <>
-          <h2 className="text-[0.95rem] font-semibold text-ink">Subscribe to open other profiles</h2>
+          <h2 className="text-[0.95rem] font-semibold text-ink">No connections left</h2>
           <p className="mt-1 text-[0.8rem] leading-relaxed text-ink-muted">
-            Your free plan opens 4 profiles in full. A membership opens any profile you choose, up
-            to the number in your plan — and lets you send your interest.
+            Your connections are used up, so other profiles are locked. The people you have already
+            connected with stay open forever. Renew or upgrade to connect with someone new.
           </p>
           <Link to="/plans" className="btn-primary mt-3 w-full">
             <Sparkles className="h-4 w-4" /> View plans
@@ -226,17 +303,18 @@ export const InterestActionCard: React.FC<Props> = ({
           </p>
           <button
             type="button"
-            onClick={openWhatsApp}
-            disabled={waBusy}
+            onClick={() => setConfirm('whatsapp')}
+            disabled={busy}
             className="btn-primary mt-3 w-full disabled:opacity-60"
           >
-            {waBusy ? (
+            {busy ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
               <MessageCircle className="h-4 w-4" />
             )}
             Connect on WhatsApp
           </button>
+          {confirmation}
           {error && <p className="mt-2 text-[0.75rem] text-brand">{error}</p>}
           {safety}
         </>
@@ -272,10 +350,16 @@ export const InterestActionCard: React.FC<Props> = ({
                 className="mt-1 w-full rounded-md border border-hairline-strong bg-raised px-3 py-2 text-[0.84rem] leading-relaxed text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none"
               />
               <p className="mt-1 text-right text-[0.66rem] text-ink-faint">{note.length}/300</p>
-              <button type="button" onClick={send} disabled={busy} className="btn-primary mt-2 w-full disabled:opacity-60">
+              <button
+                type="button"
+                onClick={() => setConfirm('intro')}
+                disabled={busy}
+                className="btn-primary mt-2 w-full disabled:opacity-60"
+              >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <HeartHandshake className="h-4 w-4" />}
                 Request an introduction
               </button>
+              {confirmation}
               {state?.cooldown && (
                 <p className="mt-2 text-[0.72rem] leading-relaxed text-ink-muted">
                   You already reached out recently. You can request again after 30 days.
@@ -327,10 +411,16 @@ export const InterestActionCard: React.FC<Props> = ({
                 className="mt-1 w-full rounded-md border border-hairline-strong bg-raised px-3 py-2 text-[0.84rem] leading-relaxed text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none"
               />
               <p className="mt-1 text-right text-[0.66rem] text-ink-faint">{note.length}/300</p>
-              <button type="button" onClick={send} disabled={busy} className="btn-primary mt-2 w-full disabled:opacity-60">
+              <button
+                type="button"
+                onClick={() => setConfirm('interest')}
+                disabled={busy}
+                className="btn-primary mt-2 w-full disabled:opacity-60"
+              >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Heart className="h-4 w-4" />}
                 I'm interested
               </button>
+              {confirmation}
               {state?.cooldown && (
                 <p className="mt-2 text-[0.72rem] leading-relaxed text-ink-muted">
                   You already reached out recently. You can try again after 30 days.

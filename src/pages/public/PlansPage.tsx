@@ -9,6 +9,7 @@ import { fetchPlans } from '../../services/plans';
 import { startCheckoutForLead } from '../../services/checkout';
 import { submitLead } from '../../services/leadService';
 import {
+  FREE_CONNECTIONS,
   fetchMyProfile,
   fetchMembershipStatus,
   updateMyProfile,
@@ -195,8 +196,8 @@ export const PlansPage: React.FC = () => {
           Unlock every profile
         </h1>
         <p className="mt-2 text-[0.9rem] leading-relaxed text-ink-muted">
-          Free members see four matches in full. A membership opens the number of profiles in
-          your plan, with their full details and WhatsApp contact.
+          Browse freely. A connection is only used when you tap Connect. A membership adds more
+          connections, with full details and WhatsApp contact.
         </p>
       </header>
 
@@ -223,17 +224,17 @@ export const PlansPage: React.FC = () => {
 
       {exhausted && membership && (
         <div className="mt-3 rounded-md border border-gold-line bg-gold-soft px-3.5 py-2.5 text-[0.8rem] text-ink-soft">
-          All {membership.allowance} connections used. Renew {membership.planName} to open more
-          profiles.
+          All {membership.allowance} connections used. Renew {membership.planName} to connect with
+          someone new.
         </div>
       )}
 
       {/* The free route stays above the prices, so nobody is trapped by the plans. */}
       <div className="mt-6 rounded-lg border border-hairline bg-raised p-4 shadow-raise sm:flex sm:items-center sm:justify-between sm:gap-6">
         <div>
-          <p className="text-[0.92rem] font-semibold text-ink">Not ready to pay yet?</p>
+          <p className="text-[0.92rem] font-semibold text-ink">Free account</p>
           <p className="mt-1 text-[0.82rem] leading-relaxed text-ink-muted">
-            Continue with a free profile and see your first matches — no payment needed.
+            Start free with {FREE_CONNECTIONS} connections · Browse every profile
           </p>
         </div>
         <button type="button" onClick={goFree} className="btn-secondary mt-3 w-full sm:mt-0 sm:w-auto">
@@ -277,7 +278,8 @@ export const PlansPage: React.FC = () => {
                   </div>
                   {featured && (
                     <span className="flex shrink-0 items-center gap-1 rounded-full bg-gold-soft px-2 py-0.5 text-[0.62rem] font-semibold uppercase tracking-[0.1em] text-gold">
-                      <Star className="h-2.5 w-2.5 fill-current" /> Popular
+                      <Star className="h-2.5 w-2.5 fill-current" />
+                      {plan.badge || 'MOST POPULAR'}
                     </span>
                   )}
                 </div>
@@ -287,7 +289,9 @@ export const PlansPage: React.FC = () => {
                 </p>
                 <p className="mt-1 text-[0.7rem] text-ink-faint">
                   {plan.duration_days ? `${plan.duration_days} days access` : 'Premium access'}
-                  {plan.match_limit ? ` · open any ${plan.match_limit} profiles` : ''}
+                  {plan.match_limit
+                    ? ` · ${plan.match_limit} connections`
+                    : ' · Unlimited connections'}
                 </p>
 
                 <ul className="mt-4 flex-1 space-y-2">

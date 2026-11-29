@@ -18,7 +18,14 @@ import {
   CheckCircle2,
   Clock
 } from 'lucide-react';
-import { getAdminPlans, updateAdminPlan, createAdminPlan, reorderAdminPlans } from '../../services/adminService';
+import {
+  getAdminPlans,
+  updateAdminPlan,
+  createAdminPlan,
+  reorderAdminPlans,
+  setAdminPlanFreeBoosts,
+} from '../../services/adminService';
+import { AdminBoostsSection } from '../../components/admin/AdminBoostsSection';
 import { AdminPlan, UpdatePlanInput, CreatePlanInput } from '../../types/admin';
 import { formatNaira } from '../../utils/format';
 
@@ -45,6 +52,8 @@ export const AdminPlansPage: React.FC = () => {
   const [matchLimit, setMatchLimit] = useState<number>(3);
   const [isNoWeeklyCap, setIsNoWeeklyCap] = useState(false);
   const [weeklyIntroCap, setWeeklyIntroCap] = useState<number>(1);
+  /** 1-hour Boosts the plan includes, saved with its own RPC. */
+  const [freeBoosts, setFreeBoosts] = useState<number>(0);
   const [sortOrder, setSortOrder] = useState<number>(0);
   const [isFeatured, setIsFeatured] = useState(false);
   const [isActive, setIsActive] = useState(false);
@@ -305,6 +314,7 @@ export const AdminPlansPage: React.FC = () => {
       setWeeklyIntroCap(plan.weekly_intro_cap);
     }
 
+    setFreeBoosts(Number(plan.free_boosts ?? 0));
     setSortOrder(plan.sort_order ?? 0);
     setIsFeatured(Boolean(plan.is_featured));
     setIsActive(Boolean(plan.is_active));
@@ -329,6 +339,7 @@ export const AdminPlansPage: React.FC = () => {
     setMatchLimit(3);
     setIsNoWeeklyCap(false);
     setWeeklyIntroCap(1);
+    setFreeBoosts(0);
     setSortOrder(plans.length * 10);
     setIsFeatured(false);
     setIsActive(false); // Forced false on new plans
@@ -469,6 +480,15 @@ export const AdminPlansPage: React.FC = () => {
         return;
       }
 
+      if (res.data?.plan?.id) {
+        const boostsSaved = await setAdminPlanFreeBoosts(res.data.plan.id, Number(freeBoosts) || 0);
+        if (boostsSaved.error) {
+          setSaveError('Plan saved, but the free Boost count did not save. Edit it again.');
+          await loadPlans();
+          return;
+        }
+      }
+
       await loadPlans();
       closeDrawer();
     } else if (editingPlan) {
@@ -501,6 +521,13 @@ export const AdminPlansPage: React.FC = () => {
         } else {
           setSaveError(res.error);
         }
+        return;
+      }
+
+      const boostsSaved = await setAdminPlanFreeBoosts(editingPlan.id, Number(freeBoosts) || 0);
+      if (boostsSaved.error) {
+        setSaveError('Plan saved, but the free Boost count did not save. Edit it again.');
+        await loadPlans();
         return;
       }
 
@@ -901,6 +928,11 @@ export const AdminPlansPage: React.FC = () => {
       )}
 
       {/* ========================================================================= */}
+      {/* BOOSTS: packages, purchases, live boosts, grants (same section)          */}
+      {/* ========================================================================= */}
+      <AdminBoostsSection />
+
+      {/* ========================================================================= */}
       {/* DRAWER / MODAL: PLAN EDITOR & LIVE PREVIEW                                */}
       {/* ========================================================================= */}
       {(editingPlan || isCreating) && (
@@ -1058,7 +1090,7 @@ export const AdminPlansPage: React.FC = () => {
                     3. Match Allowances & Duration
                   </h3>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     {/* Duration Days */}
                     <div className="space-y-2 p-3 bg-sunken rounded-md border border-hairline">
                       <label className="text-xs font-semibold text-ink-soft block">
@@ -1115,6 +1147,25 @@ export const AdminPlansPage: React.FC = () => {
                           <span className="text-xs text-sunken0">intros</span>
                         </div>
                       )}
+                    </div>
+
+                    {/* Free boosts included */}
+                    <div className="space-y-2 p-3 bg-sunken rounded-md border border-hairline">
+                      <label className="text-xs font-semibold text-ink-soft block">
+                        Free boosts included
+                      </label>
+                      <p className="text-[11px] text-sunken0">1-hour Boosts granted with this plan.</p>
+                      <div className="flex items-center gap-2 pt-1">
+                        <input
+                          type="number"
+                          min={0}
+                          max={20}
+                          value={freeBoosts}
+                          onChange={(e) => setFreeBoosts(Number(e.target.value))}
+                          className="w-full px-2.5 py-1.5 rounded-md border border-hairline-strong text-xs font-mono"
+                        />
+                        <span className="text-xs text-sunken0">boost{freeBoosts === 1 ? '' : 's'}</span>
+                      </div>
                     </div>
 
                     {/* Weekly Cap */}

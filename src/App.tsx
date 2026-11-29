@@ -40,6 +40,9 @@ const InterestsPage = lazy(() =>
 const PlansPage = lazy(() =>
   import('./pages/public/PlansPage').then((m) => ({ default: m.PlansPage }))
 );
+const BoostPage = lazy(() =>
+  import('./pages/public/BoostPage').then((m) => ({ default: m.BoostPage }))
+);
 const MyAccountPage = lazy(() =>
   import('./pages/public/MyAccountPage').then((m) => ({ default: m.MyAccountPage }))
 );
@@ -169,6 +172,14 @@ export default function App() {
           element={
             <Suspense fallback={<PageSkeleton />}>
               <PlansPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/boost"
+          element={
+            <Suspense fallback={<PageSkeleton />}>
+              <BoostPage />
             </Suspense>
           }
         />

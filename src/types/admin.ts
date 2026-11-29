@@ -431,6 +431,8 @@ export interface AdminPlan {
   duration_days: number | null;
   match_limit: number | null;
   weekly_intro_cap: number | null;
+  /** 1-hour Boosts included with the plan (stored on the plan row). */
+  free_boosts: number;
   sort_order: number;
   is_featured: boolean;
   is_active: boolean;

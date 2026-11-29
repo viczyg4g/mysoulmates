@@ -32,7 +32,6 @@ import {
   updateMyProfile,
   uploadMemberPhoto,
   deleteMemberPhoto,
-  FREE_MATE_LIMIT,
   type MemberProfile,
 } from '../../services/memberProfile';
 import {
