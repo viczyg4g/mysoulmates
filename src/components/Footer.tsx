@@ -80,7 +80,7 @@ export const Footer: React.FC = () => {
                 href={getWhatsAppSupportUrl()}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-stone-800 text-stone-200 hover:bg-stone-700 hover:text-white text-xs font-medium border border-stone-700 transition-colors"
+                className="inline-flex max-w-full items-center gap-2 px-3.5 py-2 rounded-lg bg-stone-800 text-stone-200 hover:bg-stone-700 hover:text-white text-xs font-medium border border-stone-700 transition-colors"
               >
                 <MessageCircle className="w-4 h-4 text-emerald-400" />
                 WhatsApp Helpdesk
@@ -96,7 +96,7 @@ export const Footer: React.FC = () => {
               </div>
             </div>
 
-            <div className="pt-4 flex items-center gap-3 text-xs text-stone-500">
+            <div className="pt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
               <a
                 href={TELEGRAM_COMMUNITY_URL}
                 target="_blank"

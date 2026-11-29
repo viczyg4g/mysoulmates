@@ -421,6 +421,116 @@ async function syncMutualPairs(supabase: any): Promise<Set<string>> {
   return mutualPairsSet;
 }
 
+/**
+ * Delete one person by profile id.
+ *
+ * Storage is cleared first (the profile's own photo paths, the member's upload
+ * folder and the legacy payment-id folders), then one database call removes
+ * the profile, its payments and lead(s), the member_accounts row and the
+ * auth.users login, so the email and WhatsApp number are free to register
+ * again. Used by both the single delete and the bulk action.
+ */
+async function deleteMemberProfile(
+  supabase: any,
+  profileId: string,
+  includePaid: boolean,
+  confirmName: string | null,
+  adminEmail: string
+): Promise<{ ok: boolean; status: number; error?: string; deleted?: any }> {
+  const { data: profile, error: profErr } = await supabase
+    .from("profiles")
+    .select("id, user_id, lead_id, full_name, photo_paths")
+    .eq("id", profileId)
+    .maybeSingle();
+
+  if (profErr) {
+    console.error("Error loading profile for delete:", profErr);
+    return { ok: false, status: 500, error: "Could not load this person." };
+  }
+  if (!profile) {
+    return { ok: false, status: 404, error: "Person not found." };
+  }
+
+  // Same safety gate the console shows: paid records need the checkbox and the
+  // first name typed. Bulk deletes have no name field, so they pass null.
+  if (includePaid && confirmName !== null) {
+    const first = String(profile.full_name || "").trim().split(/\s+/)[0] || "";
+    if (!first || cleanString(confirmName).toLowerCase() !== first.toLowerCase()) {
+      return { ok: false, status: 409, error: "paid_confirmation_required" };
+    }
+  }
+
+  let photosDeleted = 0;
+
+  const paths = (profile.photo_paths || []).filter(Boolean);
+  if (paths.length > 0) {
+    const { error: removeErr } = await supabase.storage
+      .from("profile-photos")
+      .remove(paths);
+    if (!removeErr) photosDeleted += paths.length;
+  }
+
+  if (profile.user_id) {
+    const own = await removeStorageFolderFiles(supabase, "profile-photos", profile.user_id);
+    if (!own.ok) return { ok: false, status: 500, error: "storage_failed" };
+    photosDeleted += own.count;
+  }
+
+  if (profile.lead_id) {
+    const { data: pays } = await supabase
+      .from("payments")
+      .select("id")
+      .eq("lead_id", profile.lead_id);
+    for (const pay of pays || []) {
+      const folder = await removeStorageFolderFiles(supabase, "profile-photos", pay.id);
+      if (!folder.ok) return { ok: false, status: 500, error: "storage_failed" };
+      photosDeleted += folder.count;
+    }
+  }
+
+  const { data, error } = await supabase.rpc("admin_delete_member", {
+    p_profile_id: profileId,
+    p_include_paid: includePaid,
+  });
+
+  if (error) {
+    const message = String(error.message || "");
+    if (message.includes("paid_confirmation_required")) {
+      return { ok: false, status: 409, error: "paid_confirmation_required" };
+    }
+    if (message.includes("profile_not_found")) {
+      return { ok: false, status: 404, error: "Person not found." };
+    }
+    console.error("admin_delete_member failed:", error);
+    return { ok: false, status: 500, error: "partial_failure" };
+  }
+
+  const deleted = {
+    profiles: 0,
+    payments: 0,
+    introductions: 0,
+    reports: 0,
+    match_pairs: 0,
+    followups: 0,
+    lead: 0,
+    ...(data?.deleted || {}),
+    photos: photosDeleted,
+  };
+
+  await supabase.from("admin_audit").insert({
+    admin_email: adminEmail,
+    action: "delete_member",
+    target_type: "profile",
+    target_id: profileId,
+    details: {
+      profile_id: profileId,
+      login_removed: Boolean(data?.login_removed),
+      counts: deleted,
+    },
+  });
+
+  return { ok: true, status: 200, deleted };
+}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -3811,23 +3921,46 @@ ACTION: delete-preview (Stage 6D)
 --------------------------------------------------------------------------------
 */
 if (action === "delete-preview") {
+  const profileIdIn = cleanString(body?.profile_id);
   let targetLeadId = cleanString(body?.lead_id);
-  if (!targetLeadId || !UUID_REGEX.test(targetLeadId)) {
+  const hasProfileId = Boolean(profileIdIn && UUID_REGEX.test(profileIdIn));
+
+  if (!hasProfileId && (!targetLeadId || !UUID_REGEX.test(targetLeadId))) {
     return new Response(
-      JSON.stringify({ error: "Invalid lead ID." }),
+      JSON.stringify({ error: "Invalid lead or profile ID." }),
       { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
 
-  // Load lead
-  let { data: lead, error: leadErr } = await supabase
-    .from("leads")
-    .select("id, full_name")
-    .eq("id", targetLeadId)
-    .maybeSingle();
+  if (!UUID_REGEX.test(targetLeadId)) targetLeadId = "";
 
-  // If not found directly, check if targetLeadId is actually a profile_id
-  if (!lead) {
+  // The console now sends a profile id, which also covers members who have no
+  // registration lead at all (self-service signups, some imports).
+  let profileRow: any = null;
+  if (hasProfileId) {
+    const { data: byId } = await supabase
+      .from("profiles")
+      .select("id, lead_id, full_name, user_id, photo_paths, payment_id")
+      .eq("id", profileIdIn)
+      .maybeSingle();
+    profileRow = byId ?? null;
+  }
+
+  if (!targetLeadId && profileRow?.lead_id) targetLeadId = profileRow.lead_id;
+
+  // Load lead
+  let lead: any = null;
+  if (targetLeadId) {
+    const { data: leadRow } = await supabase
+      .from("leads")
+      .select("id, full_name")
+      .eq("id", targetLeadId)
+      .maybeSingle();
+    lead = leadRow ?? null;
+  }
+
+  // If not found directly, check if the id given was actually a profile id
+  if (!lead && targetLeadId) {
     const { data: profLookup } = await supabase
       .from("profiles")
       .select("lead_id")
@@ -3845,31 +3978,41 @@ if (action === "delete-preview") {
     }
   }
 
-  if (!lead) {
+  if (!lead && !profileRow) {
     return new Response(
       JSON.stringify({ error: "Person not found." }),
       { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
 
-  const firstName = lead.full_name?.trim().split(/\s+/)[0] || "Member";
+  const firstName =
+    (profileRow?.full_name || lead?.full_name || "Member").trim().split(/\s+/)[0] || "Member";
 
   // 1. Profiles
-  const { data: profs } = await supabase
-    .from("profiles")
-    .select("id, payment_id")
-    .eq("lead_id", targetLeadId);
+  let profs: any[] = [];
+  if (targetLeadId) {
+    const { data: profRows } = await supabase
+      .from("profiles")
+      .select("id, payment_id")
+      .eq("lead_id", targetLeadId);
+    profs = profRows || [];
+  }
+  if (profileRow && !profs.some((p: any) => p.id === profileRow.id)) profs.push(profileRow);
 
-  const profilesCount = profs?.length || 0;
-  const profileIds = (profs || []).map((p: any) => p.id);
+  const profilesCount = profs.length;
+  const profileIds = profs.map((p: any) => p.id);
 
   // 2. Payments
-  const { data: pays } = await supabase
-    .from("payments")
-    .select("id, status")
-    .eq("lead_id", targetLeadId);
+  let pays: any[] = [];
+  if (targetLeadId) {
+    const { data: payRows } = await supabase
+      .from("payments")
+      .select("id, status")
+      .eq("lead_id", targetLeadId);
+    pays = payRows || [];
+  }
 
-  const paymentsCount = pays?.length || 0;
+  const paymentsCount = pays.length;
   const hasPaidPayment = (pays || []).some(
     (p: any) => p.status === "paid" || p.status === "needs_review"
   );
@@ -3882,7 +4025,7 @@ if (action === "delete-preview") {
   );
 
   // 3. Photos (in profile-photos bucket)
-  let photosCount = 0;
+  let photosCount = (profileRow?.photo_paths || []).filter(Boolean).length;
   for (const pid of paymentIds) {
     const { data: files } = await supabase.storage
       .from("profile-photos")
@@ -3956,12 +4099,14 @@ if (action === "delete-preview") {
   }
 
   // 7. Followups
-  const { count: fCount } = await supabase
-    .from("lead_followups")
-    .select("lead_id", { count: "exact", head: true })
-    .eq("lead_id", targetLeadId);
-
-  const followupsCount = fCount || 0;
+  let followupsCount = 0;
+  if (targetLeadId) {
+    const { count: fCount } = await supabase
+      .from("lead_followups")
+      .select("lead_id", { count: "exact", head: true })
+      .eq("lead_id", targetLeadId);
+    followupsCount = fCount || 0;
+  }
 
   return new Response(
     JSON.stringify({
@@ -4095,6 +4240,26 @@ if (action === "delete-person") {
     return new Response(
       JSON.stringify({ error: "Confirmation text must be 'DELETE'." }),
       { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
+
+  // A profile id is the reliable key: it exists for every member, including
+  // the ones with no registration lead.
+  const profileIdInput = cleanString(body?.profile_id);
+  if (profileIdInput && UUID_REGEX.test(profileIdInput)) {
+    const result = await deleteMemberProfile(
+      supabase,
+      profileIdInput,
+      Boolean(body?.include_paid),
+      cleanString(body?.confirm_name),
+      adminRecord.email
+    );
+
+    return new Response(
+      JSON.stringify(
+        result.ok ? { ok: true, deleted: result.deleted } : { error: result.error, deleted: result.deleted }
+      ),
+      { status: result.status, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
 
@@ -4350,6 +4515,66 @@ if (action === "bulk-delete-people") {
     return new Response(
       JSON.stringify({ error: "Confirmation text must be 'DELETE'." }),
       { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
+
+  // The profiles page selects profile ids. Deleting by profile works for every
+  // member, including those without a lead.
+  if (Array.isArray(body?.profile_ids) && body.profile_ids.length > 0) {
+    const rawProfileIds = body.profile_ids;
+    if (rawProfileIds.length > 50) {
+      return new Response(
+        JSON.stringify({ error: "profile_ids must contain at most 50 ids." }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const cleaned = rawProfileIds.map((id: any) => cleanString(id));
+    for (const id of cleaned) {
+      if (!UUID_REGEX.test(id)) {
+        return new Response(
+          JSON.stringify({ error: `Invalid UUID: ${id}` }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+    }
+
+    const includePaidBulk = Boolean(body?.include_paid);
+    const results: Array<{ lead_id: string; status: string; error?: string }> = [];
+    let deletedCount = 0;
+    let skippedPaidCount = 0;
+    let errorCount = 0;
+
+    for (const profileId of Array.from(new Set(cleaned))) {
+      const result = await deleteMemberProfile(
+        supabase,
+        profileId,
+        includePaidBulk,
+        null,
+        adminRecord.email
+      );
+
+      if (result.ok) {
+        deletedCount += 1;
+        results.push({ lead_id: profileId, status: "deleted" });
+      } else if (result.error === "paid_confirmation_required") {
+        skippedPaidCount += 1;
+        results.push({ lead_id: profileId, status: "skipped_paid" });
+      } else {
+        errorCount += 1;
+        results.push({ lead_id: profileId, status: "error", error: result.error });
+      }
+    }
+
+    return new Response(
+      JSON.stringify({
+        ok: true,
+        deleted_count: deletedCount,
+        skipped_paid_count: skippedPaidCount,
+        error_count: errorCount,
+        results,
+      }),
+      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
 
@@ -4621,6 +4846,730 @@ if (action === "bulk-delete-people") {
         JSON.stringify({ ok: true, ordered_ids: orderedIds }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
+    }
+
+    // -----------------------------------------------------------------
+    // Stage 9: broadcast messages, manual membership and password resets
+    // -----------------------------------------------------------------
+    if (action === "create-announcement") {
+      const title = cleanString(body.title).slice(0, 120);
+      const messageBody = cleanString(body.body).slice(0, 2000);
+
+      if (title.length < 3 || messageBody.length < 3) {
+        return new Response(
+          JSON.stringify({ error: "Add a title and a message." }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      // Only one message is live at a time.
+      await supabase
+        .from("announcements")
+        .update({ is_active: false, deactivated_at: new Date().toISOString() })
+        .eq("is_active", true);
+
+      const { data: created, error: createErr } = await supabase
+        .from("announcements")
+        .insert({
+          title,
+          body: messageBody,
+          is_active: true,
+          created_by: adminRecord.email,
+        })
+        .select("id, title, body, is_active, created_at")
+        .single();
+
+      if (createErr || !created) {
+        console.error("Error creating announcement:", createErr);
+        return new Response(
+          JSON.stringify({ error: "Failed to publish the message." }),
+          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      await supabase.from("admin_audit").insert({
+        admin_email: adminRecord.email,
+        action: "create_announcement",
+        target_type: "announcement",
+        target_id: created.id,
+        details: { title },
+      });
+
+      return new Response(JSON.stringify({ ok: true, announcement: created }), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "list-announcements") {
+      const { data: rows, error: listErr } = await supabase
+        .from("announcements")
+        .select("id, title, body, is_active, created_by, created_at, deactivated_at")
+        .order("created_at", { ascending: false })
+        .limit(50);
+
+      if (listErr) {
+        console.error("Error listing announcements:", listErr);
+        return new Response(
+          JSON.stringify({ error: "Failed to load messages." }),
+          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      return new Response(JSON.stringify({ ok: true, rows: rows || [] }), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "deactivate-announcement") {
+      const announcementId = body.id;
+      if (!announcementId || typeof announcementId !== "string" || !UUID_REGEX.test(announcementId)) {
+        return new Response(
+          JSON.stringify({ error: "Invalid message identifier." }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const { error: offErr } = await supabase
+        .from("announcements")
+        .update({ is_active: false, deactivated_at: new Date().toISOString() })
+        .eq("id", announcementId);
+
+      if (offErr) {
+        console.error("Error deactivating announcement:", offErr);
+        return new Response(
+          JSON.stringify({ error: "Failed to take the message down." }),
+          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      await supabase.from("admin_audit").insert({
+        admin_email: adminRecord.email,
+        action: "deactivate_announcement",
+        target_type: "announcement",
+        target_id: announcementId,
+        details: {},
+      });
+
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "member-access") {
+      const profileId = body.profile_id;
+      if (!profileId || typeof profileId !== "string" || !UUID_REGEX.test(profileId)) {
+        return new Response(
+          JSON.stringify({ error: "Invalid profile identifier." }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("id, user_id, full_name, status")
+        .eq("id", profileId)
+        .maybeSingle();
+
+      if (!profile) {
+        return new Response(JSON.stringify({ error: "Profile not found." }), {
+          status: 404,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      let email: string | null = null;
+      if (profile.user_id) {
+        const { data: authUser } = await supabase.auth.admin.getUserById(profile.user_id);
+        email = authUser?.user?.email ?? null;
+      }
+
+      const { data: manual } = await supabase
+        .from("manual_memberships")
+        .select("id, plan_id, granted_at, expires_at, revoked_at, granted_by, note, plans ( name )")
+        .eq("profile_id", profileId)
+        .maybeSingle();
+
+      const manualActive = Boolean(
+        manual &&
+          !manual.revoked_at &&
+          (!manual.expires_at || new Date(manual.expires_at).getTime() > Date.now())
+      );
+
+      return new Response(
+        JSON.stringify({
+          has_account: Boolean(profile.user_id),
+          email,
+          manual: manual
+            ? {
+                plan_id: manual.plan_id,
+                plan_name: (manual as any).plans?.name || null,
+                granted_at: manual.granted_at,
+                expires_at: manual.expires_at,
+                revoked_at: manual.revoked_at,
+                granted_by: manual.granted_by,
+                note: manual.note,
+                active: manualActive,
+              }
+            : null,
+        }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    if (action === "grant-membership") {
+      const profileId = body.profile_id;
+      const planId = body.plan_id;
+      if (!profileId || typeof profileId !== "string" || !UUID_REGEX.test(profileId)) {
+        return new Response(
+          JSON.stringify({ error: "Invalid profile identifier." }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+      if (!planId || typeof planId !== "string" || !UUID_REGEX.test(planId)) {
+        return new Response(
+          JSON.stringify({ error: "Choose a plan first." }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("id, user_id")
+        .eq("id", profileId)
+        .maybeSingle();
+
+      if (!profile) {
+        return new Response(JSON.stringify({ error: "Profile not found." }), {
+          status: 404,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (!profile.user_id) {
+        return new Response(
+          JSON.stringify({ error: "This profile has no login yet. Create an account first." }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const { data: plan } = await supabase
+        .from("plans")
+        .select("id, name, duration_days")
+        .eq("id", planId)
+        .maybeSingle();
+
+      if (!plan) {
+        return new Response(JSON.stringify({ error: "Plan not found." }), {
+          status: 404,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      let expiresAt: string | null = null;
+      const requestedDays = Number(body.days);
+      const durationDays = Number(plan.duration_days);
+      const days = Number.isFinite(requestedDays) && requestedDays > 0 ? requestedDays : durationDays;
+      if (Number.isFinite(days) && days > 0) {
+        expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+      }
+
+      const note = cleanString(body.note).slice(0, 500) || null;
+      const nowIso = new Date().toISOString();
+
+      const { error: grantErr } = await supabase.from("manual_memberships").upsert(
+        {
+          profile_id: profileId,
+          plan_id: planId,
+          granted_at: nowIso,
+          expires_at: expiresAt,
+          revoked_at: null,
+          granted_by: adminRecord.email,
+          note,
+        },
+        { onConflict: "profile_id" }
+      );
+
+      if (grantErr) {
+        console.error("Error granting membership:", grantErr);
+        return new Response(
+          JSON.stringify({ error: "Failed to upgrade this member." }),
+          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      await supabase.from("admin_audit").insert({
+        admin_email: adminRecord.email,
+        action: "grant_membership",
+        target_type: "profile",
+        target_id: profileId,
+        details: { plan_id: planId, plan_name: plan.name, expires_at: expiresAt, note },
+      });
+
+      return new Response(
+        JSON.stringify({
+          ok: true,
+          membership: { plan_name: plan.name, expires_at: expiresAt },
+        }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    if (action === "revoke-membership") {
+      const profileId = body.profile_id;
+      if (!profileId || typeof profileId !== "string" || !UUID_REGEX.test(profileId)) {
+        return new Response(
+          JSON.stringify({ error: "Invalid profile identifier." }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const { error: revokeErr } = await supabase
+        .from("manual_memberships")
+        .update({ revoked_at: new Date().toISOString() })
+        .eq("profile_id", profileId);
+
+      if (revokeErr) {
+        console.error("Error revoking membership:", revokeErr);
+        return new Response(
+          JSON.stringify({ error: "Failed to remove the upgrade." }),
+          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      await supabase.from("admin_audit").insert({
+        admin_email: adminRecord.email,
+        action: "revoke_membership",
+        target_type: "profile",
+        target_id: profileId,
+        details: {},
+      });
+
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "set-member-password") {
+      const profileId = body.profile_id;
+      if (!profileId || typeof profileId !== "string" || !UUID_REGEX.test(profileId)) {
+        return new Response(
+          JSON.stringify({ error: "Invalid profile identifier." }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("id, user_id, full_name")
+        .eq("id", profileId)
+        .maybeSingle();
+
+      if (!profile?.user_id) {
+        return new Response(
+          JSON.stringify({ error: "This profile has no login yet." }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const requested =
+        typeof body.new_password === "string" ? body.new_password.trim() : "";
+      let password = requested;
+      const generated = !password;
+
+      if (generated) {
+        const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+        const bytes = new Uint8Array(10);
+        crypto.getRandomValues(bytes);
+        const tail = Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
+        const digitBytes = new Uint8Array(2);
+        crypto.getRandomValues(digitBytes);
+        const digits = String(1000 + ((digitBytes[0] * 256 + digitBytes[1]) % 9000));
+        password = `Soul${tail}${digits}`;
+      } else if (password.length < 8 || password.length > 72) {
+        return new Response(
+          JSON.stringify({ error: "Use a password of 8 to 72 characters." }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const { error: pwErr } = await supabase.auth.admin.updateUserById(profile.user_id, {
+        password,
+      });
+
+      if (pwErr) {
+        console.error("Error setting member password:", pwErr.message);
+        return new Response(
+          JSON.stringify({ error: "Failed to set the password." }),
+          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      await supabase.from("admin_audit").insert({
+        admin_email: adminRecord.email,
+        action: "set_member_password",
+        target_type: "profile",
+        target_id: profileId,
+        details: { generated, full_name: profile.full_name },
+      });
+
+      return new Response(
+        JSON.stringify({ ok: true, password, generated }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // -------------------------------------------------------------
+    // ACTION: consent-based introduction requests
+    // -------------------------------------------------------------
+    if (action === "list-intro-requests") {
+      const { data: rows, error: rowsErr } = await supabase
+        .from("interests")
+        .select(
+          "id,sender_profile_id,receiver_profile_id,note,status,type,created_at,responded_at,expires_at"
+        )
+        .eq("type", "intro_request")
+        .order("created_at", { ascending: false })
+        .limit(200);
+
+      if (rowsErr) {
+        console.error("Error listing intro requests:", rowsErr.message);
+        return new Response(
+          JSON.stringify({ error: "Could not load introduction requests." }),
+          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const profileIds = Array.from(
+        new Set(
+          (rows || []).flatMap((row: any) => [row.sender_profile_id, row.receiver_profile_id])
+        )
+      ).filter(Boolean);
+
+      const { data: profiles } = profileIds.length
+        ? await supabase
+            .from("profiles")
+            .select(
+              "id,full_name,age,gender,occupation,state_of_residence,state_of_origin,photo_paths,status,is_admin,contact_preference"
+            )
+            .in("id", profileIds)
+        : { data: [] as any[] };
+
+      const profileMap = new Map<string, any>(
+        (profiles || []).map((profile: any) => [profile.id, profile])
+      );
+
+      const senderIds = Array.from(new Set((rows || []).map((row: any) => row.sender_profile_id)));
+
+      const [{ data: recentInterests }, { data: openReports }] = await Promise.all([
+        senderIds.length
+          ? supabase
+              .from("interests")
+              .select("sender_profile_id,created_at")
+              .in("sender_profile_id", senderIds)
+              .gte("created_at", new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString())
+          : Promise.resolve({ data: [] as any[] }),
+        senderIds.length
+          ? supabase
+              .from("reports")
+              .select("reported_profile_id,status")
+              .in("reported_profile_id", senderIds)
+              .eq("status", "open")
+          : Promise.resolve({ data: [] as any[] }),
+      ]);
+
+      const sentCount = new Map<string, number>();
+      for (const item of recentInterests || []) {
+        sentCount.set(item.sender_profile_id, (sentCount.get(item.sender_profile_id) || 0) + 1);
+      }
+      const reportCount = new Map<string, number>();
+      for (const item of openReports || []) {
+        reportCount.set(
+          item.reported_profile_id,
+          (reportCount.get(item.reported_profile_id) || 0) + 1
+        );
+      }
+
+      const sum = (profile: any) =>
+        profile
+          ? {
+              id: profile.id,
+              full_name: profile.full_name,
+              age: profile.age,
+              gender: profile.gender,
+              occupation: profile.occupation,
+              state_of_residence: profile.state_of_residence,
+              state_of_origin: profile.state_of_origin,
+              status: profile.status,
+              contact_preference: profile.contact_preference,
+              photo_path: (profile.photo_paths || [])[0] || null,
+            }
+          : null;
+
+      const requests = (rows || []).map((row: any) => ({
+        id: row.id,
+        note: row.note,
+        status: row.status,
+        created_at: row.created_at,
+        responded_at: row.responded_at,
+        expires_at: row.expires_at,
+        sender: sum(profileMap.get(row.sender_profile_id)),
+        receiver: sum(profileMap.get(row.receiver_profile_id)),
+        sender_recent_interests: sentCount.get(row.sender_profile_id) || 0,
+        sender_open_reports: reportCount.get(row.sender_profile_id) || 0,
+      }));
+
+      return new Response(JSON.stringify({ requests }), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "forward-intro-request") {
+      const interestId = typeof body.interest_id === "string" ? body.interest_id : "";
+      if (!UUID_REGEX.test(interestId)) {
+        return new Response(JSON.stringify({ error: "Invalid request id." }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const { data: item, error: itemErr } = await supabase
+        .from("interests")
+        .select("id,type,status,sender_profile_id,receiver_profile_id,receiver_id,note")
+        .eq("id", interestId)
+        .maybeSingle();
+
+      if (itemErr || !item) {
+        return new Response(JSON.stringify({ error: "Request not found." }), {
+          status: 404,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      if (item.type !== "intro_request") {
+        return new Response(JSON.stringify({ error: "Not an introduction request." }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      if (!item.receiver_id) {
+        return new Response(
+          JSON.stringify({ error: "This member has no account to notify yet." }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const { data: senderProfile } = await supabase
+        .from("profiles")
+        .select("full_name")
+        .eq("id", item.sender_profile_id)
+        .maybeSingle();
+
+      const senderFirst = (senderProfile?.full_name || "A member").split(" ")[0];
+
+      const { error: updateErr } = await supabase
+        .from("interests")
+        .update({
+          status: "pending",
+          responded_at: null,
+          expires_at: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
+        })
+        .eq("id", interestId);
+
+      if (updateErr) {
+        console.error("Error forwarding intro request:", updateErr.message);
+        return new Response(JSON.stringify({ error: "Could not forward the request." }), {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      await supabase.from("notifications").insert({
+        user_id: item.receiver_id,
+        type: "intro_request_received",
+        actor_profile_id: item.sender_profile_id,
+        interest_id: item.id,
+        title: "The MySoulmates team has an introduction for you",
+        body: `${senderFirst} asked us to introduce you. Tap to view their profile.`,
+        url: `/mates/${item.sender_profile_id}`,
+      });
+
+      await supabase.from("admin_audit").insert({
+        admin_email: adminRecord.email,
+        action: "forward_intro_request",
+        target_type: "interest",
+        target_id: interestId,
+        details: { sender_profile_id: item.sender_profile_id },
+      });
+
+      return new Response(JSON.stringify({ ok: true, status: "pending" }), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "reject-intro-request") {
+      const interestId = typeof body.interest_id === "string" ? body.interest_id : "";
+      if (!UUID_REGEX.test(interestId)) {
+        return new Response(JSON.stringify({ error: "Invalid request id." }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Deliberately silent: the sender keeps seeing "Introduction requested".
+      const { error: rejectErr } = await supabase
+        .from("interests")
+        .update({ status: "admin_rejected", responded_at: new Date().toISOString() })
+        .eq("id", interestId)
+        .eq("type", "intro_request");
+
+      if (rejectErr) {
+        return new Response(JSON.stringify({ error: "Could not update the request." }), {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      await supabase.from("admin_audit").insert({
+        admin_email: adminRecord.email,
+        action: "reject_intro_request",
+        target_type: "interest",
+        target_id: interestId,
+        details: {},
+      });
+
+      return new Response(JSON.stringify({ ok: true, status: "admin_rejected" }), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "admin-contact") {
+      const profileId = typeof body.profile_id === "string" ? body.profile_id : "";
+      if (!UUID_REGEX.test(profileId)) {
+        return new Response(JSON.stringify({ error: "Invalid profile id." }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const { data: privateRow } = await supabase
+        .from("private_contacts")
+        .select("whatsapp_number")
+        .eq("profile_id", profileId)
+        .maybeSingle();
+
+      let number = privateRow?.whatsapp_number || null;
+      if (!number) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("whatsapp,lead_id")
+          .eq("id", profileId)
+          .maybeSingle();
+        number = profile?.whatsapp || null;
+        if (!number && profile?.lead_id) {
+          const { data: lead } = await supabase
+            .from("leads")
+            .select("whatsapp")
+            .eq("id", profile.lead_id)
+            .maybeSingle();
+          number = lead?.whatsapp || null;
+        }
+      }
+
+      return new Response(JSON.stringify({ whatsapp: number }), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "list-profile-reports") {
+      const { data: rows, error: reportsErr } = await supabase
+        .from("reports")
+        .select("id,reason,details,status,created_at,reporter_profile_id,reported_profile_id")
+        .order("created_at", { ascending: false })
+        .limit(200);
+
+      if (reportsErr) {
+        return new Response(JSON.stringify({ error: "Could not load reports." }), {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const ids = Array.from(
+        new Set(
+          (rows || []).flatMap((row: any) => [row.reporter_profile_id, row.reported_profile_id])
+        )
+      ).filter(Boolean);
+      const { data: profiles } = ids.length
+        ? await supabase
+            .from("profiles")
+            .select("id,full_name,age,occupation,state_of_residence,photo_paths,status")
+            .in("id", ids)
+        : { data: [] as any[] };
+      const map = new Map<string, any>((profiles || []).map((p: any) => [p.id, p]));
+
+      const brief = (profile: any) =>
+        profile
+          ? {
+              id: profile.id,
+              full_name: profile.full_name,
+              age: profile.age,
+              occupation: profile.occupation,
+              state_of_residence: profile.state_of_residence,
+              status: profile.status,
+              photo_path: (profile.photo_paths || [])[0] || null,
+            }
+          : null;
+
+      return new Response(
+        JSON.stringify({
+          reports: (rows || []).map((row: any) => ({
+            id: row.id,
+            reason: row.reason,
+            details: row.details,
+            status: row.status,
+            created_at: row.created_at,
+            reporter: brief(map.get(row.reporter_profile_id)),
+            reported: brief(map.get(row.reported_profile_id)),
+          })),
+        }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    if (action === "resolve-profile-report") {
+      const reportId = typeof body.report_id === "string" ? body.report_id : "";
+      const nextStatus = typeof body.status === "string" ? body.status : "dismissed";
+      if (!UUID_REGEX.test(reportId) || !["reviewing", "dismissed", "actioned"].includes(nextStatus)) {
+        return new Response(JSON.stringify({ error: "Invalid report update." }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const { error: resolveErr } = await supabase
+        .from("reports")
+        .update({ status: nextStatus })
+        .eq("id", reportId);
+
+      if (resolveErr) {
+        return new Response(JSON.stringify({ error: "Could not update the report." }), {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     return new Response(

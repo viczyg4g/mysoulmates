@@ -13,6 +13,11 @@ export interface StartCheckoutParams {
   planId: string;
 }
 
+export interface StartCheckoutForLeadParams {
+  planId: string;
+  leadId: string;
+}
+
 export interface CheckoutResult {
   status: 'redirect' | 'error';
   redirectUrl?: string;
@@ -39,6 +44,28 @@ export async function startCheckout(
     };
   }
 
+  return requestCheckout(lead.id, params.planId);
+}
+
+/**
+ * Start checkout for a member whose registration reference lives on their
+ * account rather than in this browser session.
+ */
+export async function startCheckoutForLead(
+  params: StartCheckoutForLeadParams
+): Promise<CheckoutResult> {
+  if (!params.planId || !params.leadId) {
+    return {
+      status: 'error',
+      message: 'Missing plan or registration reference. Please refresh and try again.',
+    };
+  }
+
+  return requestCheckout(params.leadId, params.planId);
+}
+
+async function requestCheckout(leadId: string, planId: string): Promise<CheckoutResult> {
+
   if (!supabaseUrl || !supabaseAnonKey) {
     console.error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY');
     return {
@@ -57,8 +84,8 @@ export async function startCheckout(
         'apikey': supabaseAnonKey,
       },
       body: JSON.stringify({
-        lead_id: lead.id,
-        plan_id: params.planId,
+        lead_id: leadId,
+        plan_id: planId,
       }),
     });
 

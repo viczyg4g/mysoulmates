@@ -431,6 +431,8 @@ export interface AdminPlan {
   duration_days: number | null;
   match_limit: number | null;
   weekly_intro_cap: number | null;
+  /** 1-hour Boosts included with the plan (stored on the plan row). */
+  free_boosts: number;
   sort_order: number;
   is_featured: boolean;
   is_active: boolean;
@@ -534,6 +536,84 @@ export interface AdminPaymentsSummary {
   pending_count: number;
   by_plan: PlanRevenueStat[];
   truncated: boolean;
+}
+
+// =========================================================================
+// STAGE 9 TYPES: Member access, broadcast messages
+// =========================================================================
+
+export interface MemberManualGrant {
+  plan_id: string;
+  plan_name: string | null;
+  granted_at: string;
+  expires_at: string | null;
+  revoked_at: string | null;
+  granted_by: string | null;
+  note: string | null;
+  active: boolean;
+}
+
+export interface MemberAccessResult {
+  has_account: boolean;
+  email: string | null;
+  manual: MemberManualGrant | null;
+}
+
+export interface AdminAnnouncement {
+  id: string;
+  title: string;
+  body: string;
+  is_active: boolean;
+  created_by: string | null;
+  created_at: string;
+  deactivated_at: string | null;
+}
+
+export interface AdminAnnouncementsResult {
+  ok: boolean;
+  rows: AdminAnnouncement[];
+}
+
+export interface EmailBroadcast {
+  id: string;
+  subject: string;
+  body: string;
+  audience: string;
+  recipients: number;
+  sent_count: number;
+  failed_count: number;
+  status: 'sending' | 'sent' | 'partial' | 'failed';
+  error: string | null;
+  created_by: string | null;
+  created_at: string;
+  finished_at: string | null;
+}
+
+export interface EmailBroadcastAudienceResult {
+  ok: boolean;
+  count: number;
+  skipped_test: number;
+}
+
+export interface EmailBroadcastHistoryResult {
+  ok: boolean;
+  rows: EmailBroadcast[];
+}
+
+export interface EmailBroadcastSendResult {
+  ok: boolean;
+  recipients: number;
+  sent: number;
+  failed: number;
+  skipped_test: number;
+  status: string;
+  broadcast: EmailBroadcast | null;
+}
+
+export interface SetMemberPasswordResult {
+  ok: boolean;
+  password: string;
+  generated: boolean;
 }
 
 // =========================================================================

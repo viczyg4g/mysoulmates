@@ -1,15 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import {
-  Heart,
-  ArrowLeft,
-  Shield,
-  FileText,
-  Calendar,
-  Mail,
-  MessageCircle,
-  ChevronRight
-} from 'lucide-react';
+import { Heart, ArrowLeft, Shield, Calendar, Mail, MessageCircle, ChevronRight } from 'lucide-react';
 import { LegalDocument } from '../content/legal';
 import { SUPPORT_EMAIL, getWhatsAppSupportUrl, TELEGRAM_COMMUNITY_URL } from '../config';
 
@@ -19,69 +10,58 @@ interface LegalPageProps {
 
 export const LegalPage: React.FC<LegalPageProps> = ({ doc }) => {
   return (
-    <div className="min-h-screen bg-[#FAF7F5] flex flex-col justify-between selection:bg-rose-900 selection:text-white">
-      {/* Top Header */}
-      <header className="sticky top-0 z-30 bg-[#FAF7F5]/95 backdrop-blur-md border-b border-stone-200">
-        <div className="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2 group">
-            <div className="w-8 h-8 rounded-lg bg-rose-900 flex items-center justify-center text-amber-200 transition-transform group-hover:scale-105">
-              <Heart className="w-4 h-4 fill-amber-300 stroke-amber-300" />
-            </div>
-            <span className="font-serif text-xl font-bold text-rose-950">
-              MySoulmates<span className="text-amber-700 text-xs font-sans ml-0.5">.com.ng</span>
+    <div className="app-shell bg-ivory">
+      <header className="app-bar">
+        <div className="mx-auto flex h-16 w-full max-w-4xl items-center justify-between px-4 sm:px-6">
+          <Link to="/" className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-brand text-gold-soft">
+              <Heart className="h-4 w-4 fill-current stroke-none" />
+            </span>
+            <span className="font-serif text-[1.25rem] font-semibold tracking-[-0.02em] text-ink">
+              MySoulmates
             </span>
           </Link>
 
-          <Link
-            to="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600 hover:text-stone-950 transition-colors"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Home</span>
+          <Link to="/" className="btn-quiet">
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Back to home</span>
           </Link>
         </div>
       </header>
 
-      {/* Main Content Area */}
-      <main className="max-w-3xl mx-auto w-full px-4 sm:px-6 py-10 sm:py-14 flex-1 space-y-8">
-        {/* Document Header Card */}
-        <div className="bg-white rounded-2xl p-6 sm:p-8 border border-stone-200 shadow-sm space-y-4">
-          <div className="flex items-center gap-2 text-rose-900 text-xs font-mono font-semibold uppercase tracking-wider">
-            <Shield className="w-4 h-4" />
-            <span>Transparency & Trust</span>
-          </div>
+      <main className="mx-auto w-full max-w-3xl flex-1 space-y-5 px-4 py-10 sm:px-6 sm:py-14">
+        {/* Document header */}
+        <div className="surface space-y-4 p-6 sm:p-8">
+          <p className="eyebrow flex items-center gap-2">
+            <Shield className="h-3.5 w-3.5" />
+            Transparency &amp; trust
+          </p>
 
-          <h1 className="font-serif text-3xl sm:text-4xl font-bold text-stone-950">
+          <h1 className="font-serif text-[clamp(1.85rem,5vw,2.5rem)] font-semibold leading-[1.1] tracking-[-0.025em] text-ink">
             {doc.title}
           </h1>
 
-          <div className="flex items-center gap-2 text-xs text-stone-500 font-mono">
-            <Calendar className="w-3.5 h-3.5 text-stone-400" />
+          <p className="flex items-center gap-2 text-[0.72rem] text-ink-faint">
+            <Calendar className="h-3.5 w-3.5" />
             <span>Last updated: {doc.lastUpdated}</span>
-          </div>
+          </p>
 
-          <p className="text-xs sm:text-sm text-stone-600 leading-relaxed pt-2 border-t border-stone-100">
+          <p className="measure border-t border-hairline pt-4 text-[0.875rem] leading-relaxed text-ink-muted">
             {doc.summary}
           </p>
         </div>
 
-        {/* Table of Contents Box */}
-        <nav
-          aria-label="Table of contents"
-          className="bg-white rounded-2xl p-6 border border-stone-200 shadow-sm space-y-3"
-        >
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-stone-700">
-            <FileText className="w-4 h-4 text-rose-900" />
-            <span>Table of Contents</span>
-          </div>
-          <ol className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-1">
-            {doc.sections.map((section) => (
+        {/* Contents */}
+        <nav aria-label="Table of contents" className="surface-flat space-y-3 p-5 sm:p-6">
+          <p className="label-caps text-ink-soft">Contents</p>
+          <ol className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
+            {doc.sections.map(section => (
               <li key={section.id}>
                 <a
                   href={`#${section.id}`}
-                  className="flex items-center gap-1.5 text-stone-700 hover:text-rose-900 transition-colors py-1 group"
+                  className="group flex items-center gap-1.5 rounded-xs py-1 text-[0.8rem] text-ink-muted transition-colors hover:text-brand"
                 >
-                  <ChevronRight className="w-3.5 h-3.5 text-stone-400 group-hover:text-rose-900 shrink-0" />
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-ink-faint group-hover:text-brand" />
                   <span className="truncate">{section.heading}</span>
                 </a>
               </li>
@@ -89,20 +69,19 @@ export const LegalPage: React.FC<LegalPageProps> = ({ doc }) => {
           </ol>
         </nav>
 
-        {/* Sections Content */}
-        <div className="space-y-6">
-          {doc.sections.map((section) => (
+        {/* Sections */}
+        <div className="space-y-5">
+          {doc.sections.map(section => (
             <article
               key={section.id}
               id={section.id}
-              className="bg-white rounded-2xl p-6 sm:p-8 border border-stone-200 shadow-sm space-y-4 scroll-mt-20"
+              className="surface scroll-mt-24 space-y-4 p-6 sm:p-8"
             >
-              <h2 className="font-serif text-xl sm:text-2xl font-bold text-stone-950 border-b border-stone-100 pb-3">
+              <h2 className="border-b border-hairline pb-3 font-serif text-[1.3rem] font-semibold leading-snug tracking-[-0.015em] text-ink">
                 {section.heading}
               </h2>
 
-              {/* Intro paragraph(s) before bullet points */}
-              <div className="space-y-3 text-xs sm:text-sm text-stone-700 leading-relaxed">
+              <div className="space-y-3 text-[0.85rem] leading-relaxed text-ink-soft">
                 {(section.bulletPoints && section.bulletPoints.length > 0
                   ? section.paragraphs.slice(0, 1)
                   : section.paragraphs
@@ -112,20 +91,20 @@ export const LegalPage: React.FC<LegalPageProps> = ({ doc }) => {
               </div>
 
               {section.bulletPoints && section.bulletPoints.length > 0 && (
-                <ul className="space-y-2 text-xs sm:text-sm text-stone-700 list-disc pl-5 pt-1">
+                <ul className="space-y-2 pl-1 text-[0.85rem] leading-relaxed text-ink-soft">
                   {section.bulletPoints.map((point, bIdx) => (
-                    <li key={bIdx} className="leading-relaxed">
-                      {point}
+                    <li key={bIdx} className="flex gap-2.5">
+                      <span className="mt-[0.55rem] h-1 w-1 shrink-0 rounded-full bg-brand-line" />
+                      <span>{point}</span>
                     </li>
                   ))}
                 </ul>
               )}
 
-              {/* Concluding paragraph(s) after bullet points */}
               {section.bulletPoints &&
                 section.bulletPoints.length > 0 &&
                 section.paragraphs.length > 1 && (
-                  <div className="space-y-3 text-xs sm:text-sm text-stone-700 leading-relaxed pt-2">
+                  <div className="space-y-3 pt-1 text-[0.85rem] leading-relaxed text-ink-soft">
                     {section.paragraphs.slice(1).map((para, pIdx) => (
                       <p key={pIdx}>{para}</p>
                     ))}
@@ -135,32 +114,26 @@ export const LegalPage: React.FC<LegalPageProps> = ({ doc }) => {
           ))}
         </div>
 
-        {/* Good Faith Legal Disclaimer Note */}
-        <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-200 text-stone-700 text-xs text-center">
-          <p className="font-medium text-amber-950">
-            This document is provided in good faith for transparency. It is not legal advice.
-          </p>
-        </div>
+        <p className="rounded-md border border-gold-line bg-gold-soft p-4 text-center text-[0.78rem] text-ink-soft">
+          This document is provided in good faith for transparency. It is not legal advice.
+        </p>
       </main>
 
-      {/* Public Footer */}
-      <footer className="bg-stone-900 text-stone-400 text-xs py-8 border-t border-stone-800">
-        <div className="max-w-4xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div>
-            <p className="text-stone-300 font-semibold">
-              MySoulmates (mysoulmates.com.ng)
-            </p>
-            <p className="text-[11px] text-stone-500 mt-0.5">
+      <footer className="border-t border-hairline bg-night py-8 text-night-ink/60">
+        <div className="mx-auto flex w-full max-w-4xl flex-col items-center justify-between gap-4 px-4 text-[0.75rem] sm:flex-row sm:px-6">
+          <div className="text-center sm:text-left">
+            <p className="font-semibold text-night-ink">MySoulmates (mysoulmates.com.ng)</p>
+            <p className="mt-0.5 text-[0.7rem] text-night-ink/45">
               Operated by G4G Digital Hub · Abuja, Nigeria
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 text-xs">
+          <div className="flex flex-wrap items-center justify-center gap-3">
             <a
               href={`mailto:${SUPPORT_EMAIL}`}
-              className="hover:text-amber-300 transition-colors flex items-center gap-1.5"
+              className="flex items-center gap-1.5 transition-colors hover:text-night-ink"
             >
-              <Mail className="w-3.5 h-3.5" />
+              <Mail className="h-3.5 w-3.5" />
               <span>{SUPPORT_EMAIL}</span>
             </a>
             <span>·</span>
@@ -168,27 +141,27 @@ export const LegalPage: React.FC<LegalPageProps> = ({ doc }) => {
               href={getWhatsAppSupportUrl()}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-amber-300 transition-colors flex items-center gap-1.5"
+              className="flex items-center gap-1.5 transition-colors hover:text-night-ink"
             >
-              <MessageCircle className="w-3.5 h-3.5 text-emerald-400" />
-              <span>WhatsApp Support</span>
+              <MessageCircle className="h-3.5 w-3.5" />
+              <span>WhatsApp support</span>
             </a>
             <span>·</span>
             <a
               href={TELEGRAM_COMMUNITY_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-stone-200 transition-colors"
+              className="transition-colors hover:text-night-ink"
             >
               Telegram
             </a>
             <span>·</span>
-            <Link to="/privacy" className="hover:text-stone-200 transition-colors">
-              Privacy Policy
+            <Link to="/privacy" className="transition-colors hover:text-night-ink">
+              Privacy
             </Link>
             <span>·</span>
-            <Link to="/terms" className="hover:text-stone-200 transition-colors">
-              Terms of Service
+            <Link to="/terms" className="transition-colors hover:text-night-ink">
+              Terms
             </Link>
           </div>
         </div>

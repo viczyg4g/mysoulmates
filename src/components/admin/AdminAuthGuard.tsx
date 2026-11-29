@@ -84,10 +84,10 @@ export const AdminAuthGuard: React.FC<AdminAuthGuardProps> = ({ children }) => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#F5F3F0] flex flex-col items-center justify-center p-4">
-        <div className="bg-white rounded-2xl p-8 border border-stone-200 shadow-sm text-center space-y-4 max-w-sm w-full">
-          <div className="w-10 h-10 border-3 border-rose-900 border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-xs font-semibold text-stone-700 uppercase tracking-wider">
+      <div className="theme-fixed min-h-screen bg-ivory flex flex-col items-center justify-center p-4">
+        <div className="bg-raised rounded-lg p-8 border border-hairline shadow-raise text-center space-y-4 max-w-sm w-full">
+          <div className="w-10 h-10 border-3 border-brand border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-xs font-semibold text-ink-soft uppercase tracking-wider">
             Verifying Admin Authorization…
           </p>
         </div>
@@ -97,22 +97,22 @@ export const AdminAuthGuard: React.FC<AdminAuthGuardProps> = ({ children }) => {
 
   if (authError || !admin) {
     return (
-      <div className="min-h-screen bg-[#F5F3F0] flex flex-col items-center justify-center p-4">
-        <div className="bg-white rounded-2xl p-8 border border-rose-200 shadow-md text-center space-y-5 max-w-md w-full">
-          <div className="w-14 h-14 rounded-full bg-rose-50 text-rose-800 mx-auto flex items-center justify-center">
+      <div className="theme-fixed min-h-screen bg-ivory flex flex-col items-center justify-center p-4">
+        <div className="bg-raised rounded-lg p-8 border border-brand-line shadow-raise text-center space-y-5 max-w-md w-full">
+          <div className="w-14 h-14 rounded-full bg-brand-soft text-brand mx-auto flex items-center justify-center">
             <ShieldAlert className="w-7 h-7" />
           </div>
           <div className="space-y-1">
-            <h1 className="font-serif text-2xl font-bold text-stone-950">
+            <h1 className="font-serif text-2xl font-bold text-ink">
               Access Restricted
             </h1>
-            <p className="text-xs sm:text-sm text-stone-600">
+            <p className="text-xs sm:text-sm text-ink-muted">
               {authError || 'You are not authorized.'}
             </p>
           </div>
           <Link
             to="/admin"
-            className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-stone-900 hover:bg-stone-950 text-white font-semibold text-xs transition-colors"
+            className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-md bg-ink hover:bg-ink text-white font-semibold text-xs transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Return to Admin Login</span>

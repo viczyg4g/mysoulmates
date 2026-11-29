@@ -3,8 +3,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthBridge } from './components/AuthBridge';
+import { AppUpdateBanner } from './components/AppUpdateBanner';
+import { ScrollRestoration } from './components/ScrollRestoration';
 import { LandingPage } from './pages/public/LandingPage';
 import { QuizPage } from './pages/public/QuizPage';
 import { PaymentPage } from './pages/public/PaymentPage';
@@ -14,6 +17,61 @@ import { ThankYouPlaceholderPage } from './pages/public/ThankYouPlaceholderPage'
 import { PrivacyPage } from './pages/public/PrivacyPage';
 import { TermsPage } from './pages/public/TermsPage';
 import { MemberLoginPage } from './pages/public/MemberLoginPage';
+import { SignUpPage } from './pages/public/SignUpPage';
+import { MemberProfileSetupPage } from './pages/public/MemberProfileSetupPage';
+import { ResetPasswordPage } from './pages/public/ResetPasswordPage';
+import { readPersistedSession } from './lib/memberSnapshot';
+
+/*
+ * The member area is split into its own chunks so a first-time visitor does not
+ * download it. `warmMemberRoutes` fetches every chunk shortly after the first
+ * paint (immediately for a signed-in member), so moving between tabs never
+ * waits on a download — the Suspense fallback is a shape, not a blank screen.
+ */
+const MemberDashboardPage = lazy(() =>
+  import('./pages/public/MemberDashboardPage').then((m) => ({ default: m.MemberDashboardPage }))
+);
+const MateProfilePage = lazy(() =>
+  import('./pages/public/MateProfilePage').then((m) => ({ default: m.MateProfilePage }))
+);
+const InterestsPage = lazy(() =>
+  import('./pages/public/InterestsPage').then((m) => ({ default: m.InterestsPage }))
+);
+const PlansPage = lazy(() =>
+  import('./pages/public/PlansPage').then((m) => ({ default: m.PlansPage }))
+);
+const BoostPage = lazy(() =>
+  import('./pages/public/BoostPage').then((m) => ({ default: m.BoostPage }))
+);
+const MyAccountPage = lazy(() =>
+  import('./pages/public/MyAccountPage').then((m) => ({ default: m.MyAccountPage }))
+);
+
+function warmMemberRoutes() {
+  void import('./pages/public/MemberDashboardPage');
+  void import('./pages/public/MateProfilePage');
+  void import('./pages/public/InterestsPage');
+  void import('./pages/public/PlansPage');
+  void import('./pages/public/MyAccountPage');
+}
+
+/** A quiet placeholder that keeps the page's shape while a chunk arrives. */
+const PageSkeleton = () => (
+  <div className="app-shell bg-ivory">
+    <div className="shell py-8" aria-hidden>
+      <div className="flex items-center justify-between">
+        <div className="h-9 w-9 animate-pulse rounded-full bg-sunken" />
+        <div className="h-6 w-24 animate-pulse rounded bg-sunken" />
+      </div>
+      <div className="mt-8 h-6 w-48 animate-pulse rounded bg-sunken" />
+      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, index) => (
+          <div key={index} className="aspect-[4/5] animate-pulse rounded-lg bg-sunken" />
+        ))}
+      </div>
+    </div>
+  </div>
+);
 
 // Admin modules lazy-loaded so the public bundle does not grow
 const AdminLoginPage = lazy(() => import('./pages/admin/AdminLoginPage'));
@@ -24,11 +82,14 @@ const AdminMatchesPage = lazy(() => import('./pages/admin/AdminMatchesPage'));
 const AdminLeadsPage = lazy(() => import('./pages/admin/AdminLeadsPage'));
 const AdminLeadDetailPage = lazy(() => import('./pages/admin/AdminLeadDetailPage'));
 const AdminCampaignsPage = lazy(() => import('./pages/admin/AdminCampaignsPage'));
+const AdminAnnouncementsPage = lazy(() => import('./pages/admin/AdminAnnouncementsPage'));
 const AdminResponsesPage = lazy(() => import('./pages/admin/AdminResponsesPage'));
 const AdminMutualMatchesPage = lazy(() => import('./pages/admin/AdminMutualMatchesPage'));
 const AdminSecurityPage = lazy(() => import('./pages/admin/AdminSecurityPage'));
 const AdminPlansPage = lazy(() => import('./pages/admin/AdminPlansPage'));
 const AdminPaymentsPage = lazy(() => import('./pages/admin/AdminPaymentsPage'));
+const AdminIntroductionsPage = lazy(() => import('./pages/admin/AdminIntroductionsPage'));
+const AdminInterestsPage = lazy(() => import('./pages/admin/AdminInterestsPage'));
 const AdminAuthGuard = lazy(() =>
   import('./components/admin/AdminAuthGuard').then((m) => ({ default: m.AdminAuthGuard }))
 );
@@ -40,8 +101,22 @@ const AdminSuspenseFallback = () => (
 );
 
 export default function App() {
+  useEffect(() => {
+    // Signed-in members get their route chunks straight away; visitors warm
+    // them in the background so signing in is instant too.
+    const delay = readPersistedSession() ? 150 : 4000;
+    const timer = window.setTimeout(warmMemberRoutes, delay);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   return (
     <BrowserRouter>
+      {/* Session → cache bridge and per-entry scroll restoration. Both sit
+          outside <Routes> so they survive every page change. */}
+      <AuthBridge />
+      <ScrollRestoration />
+      {/* "A new version is ready" — checked on open, on resume and every 30 min. */}
+      <AppUpdateBanner />
       <Routes>
         {/* ========================================================= */}
         {/* PUBLIC FUNNEL (Stages 1 to 5) - Zero changes */}
@@ -53,6 +128,61 @@ export default function App() {
         <Route path="/access/:token" element={<ProfileFormPage />} />
         <Route path="/thank-you" element={<ThankYouPlaceholderPage />} />
         <Route path="/login" element={<MemberLoginPage />} />
+
+        {/* ========================================================= */}
+        {/* MEMBER AREA: free account → free profile → dashboard       */}
+        {/* ========================================================= */}
+        <Route path="/signup" element={<SignUpPage />} />
+        <Route path="/profile-setup" element={<MemberProfileSetupPage />} />
+        <Route
+          path="/dashboard"
+          element={
+            <Suspense fallback={<PageSkeleton />}>
+              <MemberDashboardPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/mates/:id"
+          element={
+            <Suspense fallback={<PageSkeleton />}>
+              <MateProfilePage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/me"
+          element={
+            <Suspense fallback={<PageSkeleton />}>
+              <MyAccountPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/interests"
+          element={
+            <Suspense fallback={<PageSkeleton />}>
+              <InterestsPage />
+            </Suspense>
+          }
+        />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route
+          path="/plans"
+          element={
+            <Suspense fallback={<PageSkeleton />}>
+              <PlansPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/boost"
+          element={
+            <Suspense fallback={<PageSkeleton />}>
+              <BoostPage />
+            </Suspense>
+          }
+        />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms" element={<TermsPage />} />
 
@@ -128,11 +258,41 @@ export default function App() {
           }
         />
         <Route
+          path="/admin/introductions"
+          element={
+            <Suspense fallback={<AdminSuspenseFallback />}>
+              <AdminAuthGuard>
+                {() => <AdminIntroductionsPage />}
+              </AdminAuthGuard>
+            </Suspense>
+          }
+        />
+        <Route
+          path="/admin/announcements"
+          element={
+            <Suspense fallback={<AdminSuspenseFallback />}>
+              <AdminAuthGuard>
+                {() => <AdminAnnouncementsPage />}
+              </AdminAuthGuard>
+            </Suspense>
+          }
+        />
+        <Route
           path="/admin/campaigns"
           element={
             <Suspense fallback={<AdminSuspenseFallback />}>
               <AdminAuthGuard>
                 {() => <AdminCampaignsPage />}
+              </AdminAuthGuard>
+            </Suspense>
+          }
+        />
+        <Route
+          path="/admin/interests"
+          element={
+            <Suspense fallback={<AdminSuspenseFallback />}>
+              <AdminAuthGuard>
+                {() => <AdminInterestsPage />}
               </AdminAuthGuard>
             </Suspense>
           }

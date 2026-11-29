@@ -1,0 +1,49 @@
+{
+  "name": "MySoulmates — Intentional Nigerian Matchmaking",
+  "short_name": "MySoulmates",
+  "description": "Intentional, private matchmaking for marriage-ready Nigerians. Connect with serious, verified singles ready for matrimonial commitment.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#FAF7F5",
+  "theme_color": "#7A1B33",
+  "lang": "en-NG",
+  "categories": ["social", "lifestyle"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Discover matches",
+      "url": "/dashboard"
+    },
+    {
+      "name": "Membership plans",
+      "url": "/plans"
+    },
+    {
+      "name": "My profile",
+      "url": "/me"
+    }
+  ]
+}

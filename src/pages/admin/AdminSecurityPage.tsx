@@ -315,15 +315,15 @@ export const AdminSecurityPage: React.FC = () => {
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white rounded-2xl p-6 sm:p-7 border border-stone-200 shadow-sm">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-raised rounded-lg p-6 sm:p-7 border border-hairline shadow-raise">
         <div className="space-y-1">
-          <span className="text-xs font-semibold text-rose-900 uppercase tracking-widest font-mono">
+          <span className="text-xs font-semibold text-brand uppercase tracking-widest font-mono">
             Security & Authentication
           </span>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-stone-900">
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink">
             Two-Step Verification
           </h1>
-          <p className="text-xs sm:text-sm text-stone-500">
+          <p className="text-xs sm:text-sm text-sunken0">
             Manage your registered authenticator devices for high-assurance admin access.
           </p>
         </div>
@@ -332,7 +332,7 @@ export const AdminSecurityPage: React.FC = () => {
           type="button"
           onClick={loadFactors}
           disabled={isLoading}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 transition-colors cursor-pointer self-start sm:self-auto disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-semibold text-ink-soft bg-sunken hover:bg-hairline transition-colors cursor-pointer self-start sm:self-auto disabled:opacity-50"
           title="Refresh factor list"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
@@ -342,13 +342,13 @@ export const AdminSecurityPage: React.FC = () => {
 
       {/* Global Alerts */}
       {errorMessage && (
-        <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs sm:text-sm flex items-start gap-3 shadow-sm">
-          <AlertCircle className="w-5 h-5 text-rose-700 shrink-0 mt-0.5" />
+        <div className="p-4 rounded-md bg-brand-soft border border-brand-line text-brand text-xs sm:text-sm flex items-start gap-3 shadow-raise">
+          <AlertCircle className="w-5 h-5 text-brand shrink-0 mt-0.5" />
           <div className="flex-1 font-medium">{errorMessage}</div>
           <button
             type="button"
             onClick={() => setErrorMessage(null)}
-            className="text-rose-500 hover:text-rose-800"
+            className="text-brand-soft0 hover:text-brand"
           >
             <X className="w-4 h-4" />
           </button>
@@ -356,13 +356,13 @@ export const AdminSecurityPage: React.FC = () => {
       )}
 
       {successMessage && (
-        <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm flex items-start gap-3 shadow-sm">
-          <Check className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+        <div className="p-4 rounded-md bg-trust-soft border border-trust-soft text-trust text-xs sm:text-sm flex items-start gap-3 shadow-raise">
+          <Check className="w-5 h-5 text-trust shrink-0 mt-0.5" />
           <div className="flex-1 font-medium">{successMessage}</div>
           <button
             type="button"
             onClick={() => setSuccessMessage(null)}
-            className="text-emerald-500 hover:text-emerald-800"
+            className="text-trust-soft0 hover:text-trust"
           >
             <X className="w-4 h-4" />
           </button>
@@ -370,23 +370,23 @@ export const AdminSecurityPage: React.FC = () => {
       )}
 
       {/* Security Status Card */}
-      <div className="bg-white rounded-2xl p-6 border border-stone-200 shadow-sm space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-100">
+      <div className="bg-raised rounded-lg p-6 border border-hairline shadow-raise space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-sunken">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
+            <div className="w-12 h-12 rounded-md bg-trust-soft border border-trust-soft text-trust flex items-center justify-center shrink-0">
               <ShieldCheck className="w-6 h-6" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-semibold text-stone-900 text-base">
+                <span className="font-semibold text-ink text-base">
                   Two-step verification:
                 </span>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-trust-soft text-trust border border-trust-soft">
+                  <span className="w-1.5 h-1.5 rounded-full bg-trust animate-pulse" />
                   On
                 </span>
               </div>
-              <p className="text-xs text-stone-500 mt-0.5">
+              <p className="text-xs text-sunken0 mt-0.5">
                 All admin sessions require time-based authenticator codes (TOTP AAL2).
               </p>
             </div>
@@ -396,52 +396,52 @@ export const AdminSecurityPage: React.FC = () => {
             type="button"
             onClick={handleStartAddDevice}
             disabled={isAddingDevice}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-rose-900 hover:bg-rose-950 text-white text-xs sm:text-sm font-semibold transition-all shadow-sm cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md bg-brand hover:bg-brand-deep text-white text-xs sm:text-sm font-semibold transition-all shadow-raise cursor-pointer disabled:opacity-50"
           >
-            <Plus className="w-4 h-4 text-amber-300" />
+            <Plus className="w-4 h-4 text-gold-soft" />
             <span>Add another device</span>
           </button>
         </div>
 
         {/* Factors List */}
         <div className="space-y-3 pt-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-stone-600">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
             Registered Authenticator Devices ({factors.length})
           </h2>
 
           {isLoading ? (
-            <div className="py-8 text-center text-xs text-stone-500">
-              <div className="w-6 h-6 border-2 border-rose-900 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+            <div className="py-8 text-center text-xs text-sunken0">
+              <div className="w-6 h-6 border-2 border-brand border-t-transparent rounded-full animate-spin mx-auto mb-2" />
               <span>Loading authenticator devices…</span>
             </div>
           ) : factors.length === 0 ? (
-            <div className="p-6 text-center rounded-xl bg-stone-50 border border-stone-200 text-stone-500 text-xs">
+            <div className="p-6 text-center rounded-md bg-sunken border border-hairline text-sunken0 text-xs">
               No verified factors found.
             </div>
           ) : (
-            <div className="divide-y divide-stone-100 rounded-xl border border-stone-200 overflow-hidden">
+            <div className="divide-y divide-sunken rounded-md border border-hairline overflow-hidden">
               {factors.map((factor, idx) => (
                 <div
                   key={factor.id}
-                  className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white hover:bg-stone-50/50 transition-colors"
+                  className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-raised hover:bg-sunken/50 transition-colors"
                 >
                   <div className="flex items-center gap-3.5">
-                    <div className="w-10 h-10 rounded-lg bg-stone-100 border border-stone-200 flex items-center justify-center text-stone-700 shrink-0">
-                      <Smartphone className="w-5 h-5 text-rose-900" />
+                    <div className="w-10 h-10 rounded-md bg-sunken border border-hairline flex items-center justify-center text-ink-soft shrink-0">
+                      <Smartphone className="w-5 h-5 text-brand" />
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold text-stone-900">
+                        <span className="text-sm font-bold text-ink">
                           {factor.friendly_name || `Authenticator #${idx + 1}`}
                         </span>
                         {idx === 0 && (
-                          <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-stone-100 text-stone-600 border border-stone-200">
+                          <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-sunken text-ink-muted border border-hairline">
                             Primary
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-1.5 text-xs text-stone-500 mt-0.5">
-                        <Clock className="w-3.5 h-3.5 text-stone-400" />
+                      <div className="flex items-center gap-1.5 text-xs text-sunken0 mt-0.5">
+                        <Clock className="w-3.5 h-3.5 text-ink-faint" />
                         <span>Added {formatFactorDate(factor.created_at)}</span>
                       </div>
                     </div>
@@ -451,14 +451,14 @@ export const AdminSecurityPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleInitiateRemove(factor)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-700 hover:text-rose-900 hover:bg-rose-50 transition-colors cursor-pointer border border-rose-200/80"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-brand hover:text-brand hover:bg-brand-soft transition-colors cursor-pointer border border-brand-line/80"
                       title={
                         factors.length <= 1
                           ? 'You cannot remove your only authenticator'
                           : 'Remove this device'
                       }
                     >
-                      <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                      <Trash2 className="w-3.5 h-3.5 text-brand" />
                       <span>Remove</span>
                     </button>
                   </div>
@@ -471,21 +471,21 @@ export const AdminSecurityPage: React.FC = () => {
 
       {/* MODAL: ADD ANOTHER DEVICE (ENROLLMENT) */}
       {isAddingDevice && (
-        <div className="fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="max-w-md w-full bg-white rounded-2xl p-6 sm:p-7 border border-stone-200 shadow-xl space-y-5 my-8">
-            <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+        <div className="fixed inset-0 z-50 bg-ink/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="max-w-md w-full bg-raised rounded-lg p-6 sm:p-7 border border-hairline shadow-lift space-y-5 my-8">
+            <div className="flex items-center justify-between pb-3 border-b border-sunken">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-rose-900 text-amber-300 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-md bg-brand text-gold-soft flex items-center justify-center">
                   <Smartphone className="w-4 h-4" />
                 </div>
-                <h3 className="font-serif text-lg font-bold text-stone-900">
+                <h3 className="font-serif text-lg font-bold text-ink">
                   Register Backup Authenticator
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={handleCancelAddDevice}
-                className="text-stone-400 hover:text-stone-700 p-1 rounded-lg"
+                className="text-ink-faint hover:text-ink-soft p-1 rounded-md"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -493,22 +493,22 @@ export const AdminSecurityPage: React.FC = () => {
 
             {isInitializingEnrollment ? (
               <div className="py-10 text-center space-y-3">
-                <div className="w-8 h-8 border-3 border-rose-900 border-t-transparent rounded-full animate-spin mx-auto" />
-                <p className="text-xs text-stone-600">Generating device pairing key…</p>
+                <div className="w-8 h-8 border-3 border-brand border-t-transparent rounded-full animate-spin mx-auto" />
+                <p className="text-xs text-ink-muted">Generating device pairing key…</p>
               </div>
             ) : (
               <>
-                <ol className="text-xs text-stone-700 space-y-2 list-decimal list-inside bg-stone-50 p-3.5 rounded-xl border border-stone-200/80">
+                <ol className="text-xs text-ink-soft space-y-2 list-decimal list-inside bg-sunken p-3.5 rounded-md border border-hairline/80">
                   <li>
-                    Open <strong className="text-stone-900">Google Authenticator</strong> or{' '}
-                    <strong className="text-stone-900">Microsoft Authenticator</strong> on your phone.
+                    Open <strong className="text-ink">Google Authenticator</strong> or{' '}
+                    <strong className="text-ink">Microsoft Authenticator</strong> on your phone.
                   </li>
                   <li>Scan this QR code with the app.</li>
                   <li>Enter the 6-digit verification code below.</li>
                 </ol>
 
                 {enrollQrUri && (
-                  <div className="flex flex-col items-center justify-center p-3 bg-white border border-stone-200 rounded-xl shadow-inner">
+                  <div className="flex flex-col items-center justify-center p-3 bg-raised border border-hairline rounded-md shadow-inner">
                     <img
                       src={enrollQrUri}
                       alt="Authenticator QR Code"
@@ -519,20 +519,20 @@ export const AdminSecurityPage: React.FC = () => {
 
                 {enrollSecret && (
                   <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-[11px] text-stone-500 font-medium">
+                    <div className="flex items-center justify-between text-[11px] text-sunken0 font-medium">
                       <span className="flex items-center gap-1">
-                        <KeyRound className="w-3 h-3 text-amber-700" />
+                        <KeyRound className="w-3 h-3 text-gold" />
                         <span>Setup key:</span>
                       </span>
                       <button
                         type="button"
                         onClick={handleCopySecret}
-                        className="inline-flex items-center gap-1 text-xs text-rose-900 hover:text-rose-950 font-semibold cursor-pointer"
+                        className="inline-flex items-center gap-1 text-xs text-brand hover:text-brand-deep font-semibold cursor-pointer"
                       >
                         {copiedKey ? (
                           <>
-                            <Check className="w-3 h-3 text-emerald-600" />
-                            <span className="text-emerald-700">Copied!</span>
+                            <Check className="w-3 h-3 text-trust" />
+                            <span className="text-trust">Copied!</span>
                           </>
                         ) : (
                           <>
@@ -543,11 +543,11 @@ export const AdminSecurityPage: React.FC = () => {
                       </button>
                     </div>
 
-                    <div className="p-2.5 bg-stone-100 rounded-lg border border-stone-300/80 font-mono text-xs text-stone-900 text-center tracking-wider break-all select-all">
+                    <div className="p-2.5 bg-sunken rounded-md border border-hairline-strong/80 font-mono text-xs text-ink text-center tracking-wider break-all select-all">
                       {enrollSecret}
                     </div>
 
-                    <p className="text-[11px] text-stone-500 leading-snug">
+                    <p className="text-[11px] text-sunken0 leading-snug">
                       If you cannot scan the code, type this key into the app. Keep a copy of this key in a password manager. It is your backup if you lose your phone.
                     </p>
                   </div>
@@ -555,7 +555,7 @@ export const AdminSecurityPage: React.FC = () => {
 
                 <form onSubmit={handleEnrollFormSubmit} className="space-y-4 pt-1">
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-stone-700 text-center">
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-ink-soft text-center">
                       6-Digit Security Code
                     </label>
                     <input
@@ -568,7 +568,7 @@ export const AdminSecurityPage: React.FC = () => {
                       onChange={handleEnrollOtpChange}
                       disabled={isVerifyingEnrollOtp}
                       placeholder="000000"
-                      className="w-full tracking-[0.4em] text-center font-mono text-2xl py-3 px-4 rounded-xl border border-stone-300 bg-stone-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-900 disabled:opacity-50"
+                      className="w-full tracking-[0.4em] text-center font-mono text-2xl py-3 px-4 rounded-md border border-hairline-strong bg-sunken focus:bg-raised focus:outline-none focus:ring-2 focus:ring-brand disabled:opacity-50"
                     />
                   </div>
 
@@ -577,22 +577,22 @@ export const AdminSecurityPage: React.FC = () => {
                       type="button"
                       onClick={handleCancelAddDevice}
                       disabled={isVerifyingEnrollOtp}
-                      className="flex-1 py-3 px-4 rounded-xl font-semibold text-xs border border-stone-300 text-stone-700 hover:bg-stone-50 transition-colors"
+                      className="flex-1 py-3 px-4 rounded-md font-semibold text-xs border border-hairline-strong text-ink-soft hover:bg-sunken transition-colors"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={enrollOtpCode.length !== 6 || isVerifyingEnrollOtp}
-                      className={`flex-1 py-3 px-4 rounded-xl font-semibold text-xs text-white flex items-center justify-center gap-1.5 transition-all shadow-md ${
+                      className={`flex-1 py-3 px-4 rounded-md font-semibold text-xs text-white flex items-center justify-center gap-1.5 transition-all shadow-raise ${
                         enrollOtpCode.length !== 6 || isVerifyingEnrollOtp
-                          ? 'bg-stone-300 text-stone-500 cursor-not-allowed'
-                          : 'bg-rose-900 hover:bg-rose-950 cursor-pointer active:scale-98'
+                          ? 'bg-hairline-strong text-sunken0 cursor-not-allowed'
+                          : 'bg-brand hover:bg-brand-deep cursor-pointer active:scale-98'
                       }`}
                     >
                       {isVerifyingEnrollOtp ? (
                         <>
-                          <div className="w-3.5 h-3.5 border-2 border-amber-300 border-t-transparent rounded-full animate-spin" />
+                          <div className="w-3.5 h-3.5 border-2 border-gold border-t-transparent rounded-full animate-spin" />
                           <span>Verifying…</span>
                         </>
                       ) : (
@@ -609,19 +609,19 @@ export const AdminSecurityPage: React.FC = () => {
 
       {/* MODAL: CONFIRM REMOVAL */}
       {factorToDelete && (
-        <div className="fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="max-w-md w-full bg-white rounded-2xl p-6 border border-stone-200 shadow-xl space-y-4">
-            <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-700 mx-auto flex items-center justify-center">
+        <div className="fixed inset-0 z-50 bg-ink/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="max-w-md w-full bg-raised rounded-lg p-6 border border-hairline shadow-lift space-y-4">
+            <div className="w-12 h-12 rounded-full bg-brand-soft text-brand mx-auto flex items-center justify-center">
               <ShieldAlert className="w-6 h-6" />
             </div>
 
             <div className="text-center space-y-1">
-              <h3 className="font-serif text-lg font-bold text-stone-900">
+              <h3 className="font-serif text-lg font-bold text-ink">
                 Remove Authenticator Device?
               </h3>
-              <p className="text-xs text-stone-600">
+              <p className="text-xs text-ink-muted">
                 Are you sure you want to remove{' '}
-                <strong className="text-stone-900">
+                <strong className="text-ink">
                   {factorToDelete.friendly_name || 'this device'}
                 </strong>
                 ? You will no longer be able to use it to sign in to the matchmaking desk.
@@ -633,7 +633,7 @@ export const AdminSecurityPage: React.FC = () => {
                 type="button"
                 onClick={() => setFactorToDelete(null)}
                 disabled={isDeleting}
-                className="flex-1 py-3 px-4 rounded-xl font-semibold text-xs border border-stone-300 text-stone-700 hover:bg-stone-50 transition-colors cursor-pointer"
+                className="flex-1 py-3 px-4 rounded-md font-semibold text-xs border border-hairline-strong text-ink-soft hover:bg-sunken transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -641,7 +641,7 @@ export const AdminSecurityPage: React.FC = () => {
                 type="button"
                 onClick={handleConfirmRemove}
                 disabled={isDeleting}
-                className="flex-1 py-3 px-4 rounded-xl font-semibold text-xs bg-rose-900 hover:bg-rose-950 text-white transition-all shadow-sm cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5"
+                className="flex-1 py-3 px-4 rounded-md font-semibold text-xs bg-brand hover:bg-brand-deep text-white transition-all shadow-raise cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5"
               >
                 {isDeleting ? (
                   <>

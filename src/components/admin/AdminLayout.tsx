@@ -13,10 +13,14 @@ import {
   HeartHandshake,
   Sparkles,
   CreditCard,
-  Layers
+  Layers,
+  Megaphone
 } from 'lucide-react';
 import { supabaseAdmin } from '../../lib/supabaseAdmin';
+import { InstallAppPrompt } from '../InstallAppPrompt';
+import { NotificationBell } from '../member/NotificationBell';
 import { getAdminOverview } from '../../services/adminService';
+import { getMemberInterestCounts } from '../../services/adminInterests';
 import { AdminUser } from '../../types/admin';
 
 interface AdminLayoutProps {
@@ -31,6 +35,15 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ admin, children }) => 
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [badgeCount, setBadgeCount] = useState<number>(0);
   const [mutualReadyCount, setMutualReadyCount] = useState<number>(0);
+  const [interestAwaitingCount, setInterestAwaitingCount] = useState<number>(0);
+  const [adminUserId, setAdminUserId] = useState<string | null>(null);
+
+  // Admins are Supabase users too, so the same bell serves the console.
+  useEffect(() => {
+    supabaseAdmin?.auth.getUser().then(({ data }) => {
+      setAdminUserId(data?.user?.id ?? null);
+    });
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -41,6 +54,18 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ admin, children }) => 
           setBadgeCount(count);
           setMutualReadyCount(res.data.mutual_ready || 0);
         }
+      });
+    }
+    return () => {
+      isMounted = false;
+    };
+  }, [admin, location.pathname]);
+
+  useEffect(() => {
+    let isMounted = true;
+    if (admin) {
+      getMemberInterestCounts().then((res) => {
+        if (isMounted && res.data) setInterestAwaitingCount(res.data.awaiting);
       });
     }
     return () => {
@@ -78,11 +103,24 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ admin, children }) => 
       badge: mutualReadyCount > 0 ? mutualReadyCount : undefined,
     },
     {
+      name: 'Interests',
+      path: '/admin/interests',
+      icon: Heart,
+      isActive: location.pathname.startsWith('/admin/interests'),
+      badge: interestAwaitingCount > 0 ? interestAwaitingCount : undefined,
+    },
+    {
       name: 'Responses',
       path: '/admin/responses',
       icon: HeartHandshake,
       isActive: location.pathname.startsWith('/admin/responses'),
       badge: badgeCount > 0 ? badgeCount : undefined,
+    },
+    {
+      name: 'Introductions',
+      path: '/admin/introductions',
+      icon: HeartHandshake,
+      isActive: location.pathname.startsWith('/admin/introductions'),
     },
     {
       name: 'Leads',
@@ -109,6 +147,12 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ admin, children }) => 
       isActive: location.pathname.startsWith('/admin/plans'),
     },
     {
+      name: 'Broadcast',
+      path: '/admin/announcements',
+      icon: Megaphone,
+      isActive: location.pathname.startsWith('/admin/announcements'),
+    },
+    {
       name: 'Campaigns',
       path: '/admin/campaigns',
       icon: BarChart3,
@@ -122,47 +166,45 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ admin, children }) => 
     },
   ];
 
+  const navClass = (isActive: boolean) =>
+    `flex items-center gap-1.5 rounded-sm px-2.5 py-2 text-[0.8rem] font-semibold transition-colors ${
+      isActive
+        ? 'bg-brand text-white'
+        : 'text-ivory/65 hover:bg-white/10 hover:text-ivory'
+    }`;
+
+  const badgeClass =
+    'ml-0.5 rounded-xs bg-gold px-1.5 py-px font-mono text-[10px] font-bold tabular-nums text-ink';
+
   return (
-    <div className="min-h-screen bg-[#F5F3F0] text-stone-900 flex flex-col font-sans selection:bg-rose-900 selection:text-white">
-      {/* Top Header Bar */}
-      <header className="sticky top-0 z-40 bg-stone-900 text-stone-100 border-b border-stone-800 shadow-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          {/* Brand & Badge */}
-          <div className="flex items-center gap-6">
-            <Link to="/admin/dashboard" className="flex items-center gap-2.5 group">
-              <div className="w-8 h-8 rounded-lg bg-rose-900 flex items-center justify-center text-amber-300 shadow-sm transition-transform group-hover:scale-105">
-                <Heart className="w-4 h-4 fill-amber-300 stroke-amber-300" />
-              </div>
-              <div className="flex items-baseline gap-1.5">
-                <span className="font-serif text-lg font-bold tracking-tight text-white">
+    <div className="app-shell theme-fixed bg-ivory text-ink">
+      {/* Ops bar: deliberately dark — the console is a different room from the product */}
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-ink text-ivory">
+        <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-5">
+            <Link to="/admin/dashboard" className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-brand text-gold-soft">
+                <Heart className="h-4 w-4 fill-current stroke-none" />
+              </span>
+              <span className="flex items-baseline gap-2">
+                <span className="font-serif text-[1.15rem] font-semibold tracking-[-0.02em] text-ivory">
                   MySoulmates
                 </span>
-                <span className="text-[10px] font-mono uppercase tracking-widest bg-amber-400/20 text-amber-300 px-1.5 py-0.5 rounded border border-amber-400/30 font-semibold">
+                <span className="label-caps rounded-xs border border-white/20 px-1.5 py-0.5 text-gold-soft">
                   Admin
                 </span>
-              </div>
+              </span>
             </Link>
 
-            {/* Desktop Navigation */}
-            <nav className="hidden md:flex items-center gap-1">
+            <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Admin sections">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 return (
-                  <Link
-                    key={item.path}
-                    to={item.path}
-                    className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-colors ${
-                      item.isActive
-                        ? 'bg-rose-900 text-white shadow-sm'
-                        : 'text-stone-300 hover:text-white hover:bg-stone-800'
-                    }`}
-                  >
-                    <Icon className="w-4 h-4" />
+                  <Link key={item.path} to={item.path} className={navClass(item.isActive)}>
+                    <Icon className="h-4 w-4" />
                     <span>{item.name}</span>
                     {typeof item.badge === 'number' && item.badge > 0 && (
-                      <span className="ml-1 px-1.5 py-0.2 rounded-full bg-amber-400 text-stone-950 font-bold font-mono text-[10px]">
-                        {item.badge}
-                      </span>
+                      <span className={badgeClass}>{item.badge}</span>
                     )}
                   </Link>
                 );
@@ -170,16 +212,18 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ admin, children }) => 
             </nav>
           </div>
 
-          {/* Desktop Right Side: User & Sign Out */}
-          <div className="hidden md:flex items-center gap-4">
+          <div className="flex items-center gap-2">
+          <div className="hidden items-center gap-4 lg:flex">
             {admin && (
-              <div className="flex items-center gap-2 text-xs text-stone-300">
-                <div className="w-7 h-7 rounded-full bg-stone-800 border border-stone-700 flex items-center justify-center text-amber-300 font-bold font-mono text-[11px]">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full border border-white/20 bg-white/10 font-mono text-[11px] font-bold text-gold-soft">
                   {admin.display_name.charAt(0).toUpperCase()}
-                </div>
-                <div className="leading-tight text-left">
-                  <p className="font-medium text-stone-200">{admin.display_name}</p>
-                  <p className="text-[10px] text-stone-400 font-mono truncate max-w-[140px]">{admin.email}</p>
+                </span>
+                <div className="leading-tight">
+                  <p className="text-[0.75rem] font-medium text-ivory">{admin.display_name}</p>
+                  <p className="max-w-[150px] truncate font-mono text-[10px] text-ivory/50">
+                    {admin.email}
+                  </p>
                 </div>
               </div>
             )}
@@ -188,41 +232,47 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ admin, children }) => 
               type="button"
               onClick={handleSignOut}
               disabled={isSigningOut}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-stone-400 hover:text-rose-300 hover:bg-stone-800 transition-colors cursor-pointer disabled:opacity-50"
-              title="Sign out of Admin Console"
+              className="inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1.5 text-[0.78rem] font-semibold text-ivory/55 transition-colors hover:bg-white/10 hover:text-ivory disabled:opacity-50"
             >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>{isSigningOut ? 'Signing out...' : 'Sign out'}</span>
+              <LogOut className="h-3.5 w-3.5" />
+              <span>{isSigningOut ? 'Signing out…' : 'Sign out'}</span>
             </button>
           </div>
 
-          {/* Mobile Menu Button */}
-          <div className="md:hidden flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-lg text-stone-300 hover:text-white hover:bg-stone-800 focus:outline-none"
-              aria-label="Toggle navigation menu"
-            >
-              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-            </button>
+          {adminUserId && (
+            <NotificationBell
+              userId={adminUserId}
+              buttonClassName="tap-target relative rounded-full text-ivory/70 transition-colors hover:bg-white/10 hover:text-ivory"
+            />
+          )}
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="tap-target text-ivory/70 hover:text-ivory lg:hidden"
+            aria-label="Toggle navigation menu"
+            aria-expanded={mobileMenuOpen}
+          >
+            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
           </div>
         </div>
 
-        {/* Mobile Dropdown Menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-stone-800 bg-stone-900 px-4 pt-3 pb-4 space-y-3">
-            <div className="flex items-center gap-2.5 pb-2 border-b border-stone-800 text-xs text-stone-300">
-              <div className="w-8 h-8 rounded-full bg-stone-800 border border-stone-700 flex items-center justify-center text-amber-300 font-bold font-mono">
+          <div className="border-t border-white/10 bg-ink px-4 pb-4 pt-3 lg:hidden">
+            <div className="mb-3 flex items-center gap-2.5 border-b border-white/10 pb-3">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-white/10 font-mono text-[11px] font-bold text-gold-soft">
                 {admin?.display_name.charAt(0).toUpperCase() || 'A'}
-              </div>
+              </span>
               <div className="min-w-0">
-                <p className="font-semibold text-white truncate">{admin?.display_name || 'Admin'}</p>
-                <p className="text-[11px] text-stone-400 truncate font-mono">{admin?.email}</p>
+                <p className="truncate text-[0.82rem] font-semibold text-ivory">
+                  {admin?.display_name || 'Admin'}
+                </p>
+                <p className="truncate font-mono text-[11px] text-ivory/50">{admin?.email}</p>
               </div>
             </div>
 
-            <nav className="space-y-1">
+            <nav className="grid grid-cols-2 gap-1" aria-label="Admin sections">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 return (
@@ -230,18 +280,18 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ admin, children }) => 
                     key={item.path}
                     to={item.path}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                    className={`flex items-center justify-between gap-2 rounded-sm px-3 py-2.5 text-[0.82rem] font-semibold transition-colors ${
                       item.isActive
-                        ? 'bg-rose-900 text-white'
-                        : 'text-stone-300 hover:text-white hover:bg-stone-800'
+                        ? 'bg-brand text-white'
+                        : 'bg-white/[0.04] text-ivory/70'
                     }`}
                   >
-                    <div className="flex items-center gap-3">
-                      <Icon className="w-4 h-4" />
-                      <span>{item.name}</span>
-                    </div>
+                    <span className="flex items-center gap-2">
+                      <Icon className="h-4 w-4" />
+                      {item.name}
+                    </span>
                     {typeof item.badge === 'number' && item.badge > 0 && (
-                      <span className="px-2 py-0.5 rounded-full bg-amber-400 text-stone-950 font-bold font-mono text-xs">
+                      <span className="rounded-xs bg-gold px-1.5 font-mono text-[10px] font-bold text-ink">
                         {item.badge}
                       </span>
                     )}
@@ -250,33 +300,30 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ admin, children }) => 
               })}
             </nav>
 
-            <div className="pt-2 border-t border-stone-800">
-              <button
-                type="button"
-                onClick={handleSignOut}
-                disabled={isSigningOut}
-                className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold text-rose-300 hover:bg-stone-800 transition-colors"
-              >
-                <LogOut className="w-4 h-4" />
-                <span>{isSigningOut ? 'Signing out...' : 'Sign out'}</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              disabled={isSigningOut}
+              className="mt-3 flex w-full items-center gap-2 rounded-sm px-3 py-2.5 text-[0.8rem] font-semibold text-ivory/60 hover:bg-white/10 hover:text-ivory"
+            >
+              <LogOut className="h-4 w-4" />
+              <span>{isSigningOut ? 'Signing out…' : 'Sign out'}</span>
+            </button>
           </div>
         )}
       </header>
 
-      {/* Main Content Body */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <InstallAppPrompt className="mb-5" />
         {children}
       </main>
 
-      {/* Admin Footer */}
-      <footer className="bg-stone-900 text-stone-400 text-xs py-4 border-t border-stone-800 text-center">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <p>© {new Date().getFullYear()} MySoulmates · Confidential Admin Console</p>
-          <div className="flex items-center gap-1.5 text-stone-500 font-mono text-[11px]">
-            <Shield className="w-3.5 h-3.5 text-emerald-500" />
-            <span>Audit Logging Active</span>
+      <footer className="border-t border-hairline bg-raised py-4">
+        <div className="mx-auto flex w-full max-w-7xl flex-col items-center justify-between gap-2 px-4 text-[0.72rem] text-ink-faint sm:flex-row sm:px-6 lg:px-8">
+          <p>© {new Date().getFullYear()} MySoulmates · Confidential admin console</p>
+          <div className="flex items-center gap-1.5 font-mono">
+            <Shield className="h-3.5 w-3.5 text-trust" />
+            <span>Audit logging active</span>
           </div>
         </div>
       </footer>

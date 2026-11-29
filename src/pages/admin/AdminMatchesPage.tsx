@@ -165,24 +165,24 @@ export const AdminMatchesPage: React.FC = () => {
   if (isMemberLoading) {
     return (
       <div className="space-y-6">
-        <div className="h-6 bg-stone-200 rounded w-1/4 animate-pulse" />
-        <div className="h-48 bg-white rounded-2xl border border-stone-200 p-6 animate-pulse" />
-        <div className="h-96 bg-white rounded-2xl border border-stone-200 p-6 animate-pulse" />
+        <div className="h-6 bg-hairline rounded w-1/4 animate-pulse" />
+        <div className="h-48 bg-raised rounded-lg border border-hairline p-6 animate-pulse" />
+        <div className="h-96 bg-raised rounded-lg border border-hairline p-6 animate-pulse" />
       </div>
     );
   }
 
   if (memberError || !memberData) {
     return (
-      <div className="max-w-md mx-auto my-12 bg-white rounded-2xl p-8 border border-stone-200 text-center space-y-4 shadow-sm">
-        <h2 className="font-serif text-xl font-bold text-stone-900">
+      <div className="max-w-md mx-auto my-12 bg-raised rounded-lg p-8 border border-hairline text-center space-y-4 shadow-raise">
+        <h2 className="font-serif text-xl font-bold text-ink">
           Unable to Load Member Profile
         </h2>
-        <p className="text-xs text-stone-600">{memberError || 'Profile not found.'}</p>
+        <p className="text-xs text-ink-muted">{memberError || 'Profile not found.'}</p>
         <div className="pt-2">
           <Link
             to="/admin/profiles"
-            className="px-4 py-2 rounded-xl bg-stone-900 text-white text-xs font-semibold"
+            className="px-4 py-2 rounded-md bg-ink text-white text-xs font-semibold"
           >
             Back to Profiles
           </Link>
@@ -198,8 +198,8 @@ export const AdminMatchesPage: React.FC = () => {
     <div className="space-y-6 pb-16">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed top-6 right-6 z-50 bg-stone-900 text-white text-xs sm:text-sm px-5 py-3.5 rounded-xl shadow-2xl border border-stone-700 flex items-center gap-3 animate-fade-in max-w-md">
-          <Check className="w-5 h-5 text-emerald-400 shrink-0" />
+        <div className="fixed top-6 right-6 z-50 bg-ink text-white text-xs sm:text-sm px-5 py-3.5 rounded-md shadow-2xl border border-ink-soft flex items-center gap-3 animate-fade-in max-w-md">
+          <Check className="w-5 h-5 text-trust shrink-0" />
           <span>{toastMessage}</span>
         </div>
       )}
@@ -208,13 +208,13 @@ export const AdminMatchesPage: React.FC = () => {
       <div className="flex items-center justify-between">
         <Link
           to={`/admin/profiles/${profile.id}`}
-          className="inline-flex items-center gap-2 text-xs font-semibold text-stone-600 hover:text-stone-950 transition-colors"
+          className="inline-flex items-center gap-2 text-xs font-semibold text-ink-muted hover:text-ink transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to {profile.full_name}&apos;s Profile</span>
         </Link>
 
-        <span className="text-xs font-mono text-stone-400">
+        <span className="text-xs font-mono text-ink-faint">
           Seeking: {profile.gender === 'woman' ? 'Men' : 'Women'}
         </span>
       </div>
@@ -222,21 +222,21 @@ export const AdminMatchesPage: React.FC = () => {
       {/* ========================================================= */}
       {/* MEMBER & CRITERIA HEADER */}
       {/* ========================================================= */}
-      <div className="bg-white rounded-2xl p-6 border border-stone-200 shadow-sm space-y-5">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-stone-100 pb-4">
+      <div className="bg-raised rounded-lg p-6 border border-hairline shadow-raise space-y-5">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-sunken pb-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-50 text-rose-900 border border-rose-100">
+              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand-soft text-brand border border-brand-soft">
                 Member Matchmaking Pool
               </span>
-              <span className="text-[11px] font-medium text-stone-500 capitalize">
+              <span className="text-[11px] font-medium text-sunken0 capitalize">
                 {profile.gender} • {profile.age} yrs
               </span>
             </div>
-            <h1 className="font-serif text-2xl font-bold text-stone-950 mt-1">
+            <h1 className="font-serif text-2xl font-bold text-ink mt-1">
               Curate Matches for {profile.full_name}
             </h1>
-            <p className="text-xs text-stone-500 mt-0.5">
+            <p className="text-xs text-sunken0 mt-0.5">
               {profile.occupation} • Resides in {profile.state_of_residence} • {profile.religion}
               {profile.denomination ? ` (${profile.denomination})` : ''} • Genotype {profile.genotype}
             </p>
@@ -247,7 +247,7 @@ export const AdminMatchesPage: React.FC = () => {
               type="button"
               onClick={fetchCandidates}
               disabled={isCandidatesLoading}
-              className="px-3.5 py-2 rounded-xl border border-stone-200 text-xs font-semibold text-stone-700 hover:bg-stone-50 flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3.5 py-2 rounded-md border border-hairline text-xs font-semibold text-ink-soft hover:bg-sunken flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isCandidatesLoading ? 'animate-spin' : ''}`} />
               <span>Refresh Pool</span>
@@ -256,56 +256,56 @@ export const AdminMatchesPage: React.FC = () => {
         </div>
 
         {/* Member Partner Preferences Box */}
-        <div className="bg-stone-50 rounded-xl p-4 border border-stone-200 space-y-3">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-stone-500 block">
+        <div className="bg-sunken rounded-md p-4 border border-hairline space-y-3">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-sunken0 block">
             Member&apos;s Partner Preferences (Curating Criteria)
           </span>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-            <div className="bg-white p-3 rounded-lg border border-stone-200/60">
-              <span className="text-[10px] uppercase font-semibold text-stone-400 block">
+            <div className="bg-raised p-3 rounded-md border border-hairline/60">
+              <span className="text-[10px] uppercase font-semibold text-ink-faint block">
                 Age Window
               </span>
-              <span className="font-bold text-stone-900">
+              <span className="font-bold text-ink">
                 {partnerPref.age_min ?? 21} – {partnerPref.age_max ?? 70} yrs
               </span>
             </div>
 
-            <div className="bg-white p-3 rounded-lg border border-stone-200/60">
-              <span className="text-[10px] uppercase font-semibold text-stone-400 block">
+            <div className="bg-raised p-3 rounded-md border border-hairline/60">
+              <span className="text-[10px] uppercase font-semibold text-ink-faint block">
                 Faith Alignment
               </span>
-              <span className="font-bold text-stone-900">
+              <span className="font-bold text-ink">
                 {partnerPref.religion_pref === 'same'
                   ? `Same (${profile.religion})`
                   : 'Any Faith'}
               </span>
             </div>
 
-            <div className="bg-white p-3 rounded-lg border border-stone-200/60">
-              <span className="text-[10px] uppercase font-semibold text-stone-400 block">
+            <div className="bg-raised p-3 rounded-md border border-hairline/60">
+              <span className="text-[10px] uppercase font-semibold text-ink-faint block">
                 Genotype Requirement
               </span>
-              <span className="font-bold text-stone-900">
+              <span className="font-bold text-ink">
                 {partnerPref.genotype_compatibility_required
                   ? 'Mandatory AA'
                   : 'No Restriction'}
               </span>
             </div>
 
-            <div className="bg-white p-3 rounded-lg border border-stone-200/60">
-              <span className="text-[10px] uppercase font-semibold text-stone-400 block">
+            <div className="bg-raised p-3 rounded-md border border-hairline/60">
+              <span className="text-[10px] uppercase font-semibold text-ink-faint block">
                 Location Preference
               </span>
-              <span className="font-bold text-stone-900 capitalize">
+              <span className="font-bold text-ink capitalize">
                 {partnerPref.location_pref || 'Same State'}
               </span>
             </div>
           </div>
 
           {partnerPref.notes && (
-            <div className="text-xs text-stone-600 bg-white p-3 rounded-lg border border-stone-200/60">
-              <span className="text-[10px] uppercase font-semibold text-stone-400 block mb-0.5">
+            <div className="text-xs text-ink-muted bg-raised p-3 rounded-md border border-hairline/60">
+              <span className="text-[10px] uppercase font-semibold text-ink-faint block mb-0.5">
                 Special Partner Notes:
               </span>
               <span>{partnerPref.notes}</span>
@@ -318,11 +318,11 @@ export const AdminMatchesPage: React.FC = () => {
           <div className="pt-1 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-3">
-                <span className="font-bold text-stone-900 uppercase tracking-wider">
+                <span className="font-bold text-ink uppercase tracking-wider">
                   Plan: {entitlement.plan_name}
                 </span>
-                <span className="text-stone-500">•</span>
-                <span className="text-stone-700">
+                <span className="text-sunken0">•</span>
+                <span className="text-ink-soft">
                   Total Credits:{' '}
                   <strong>
                     {entitlement.limit !== null
@@ -330,8 +330,8 @@ export const AdminMatchesPage: React.FC = () => {
                       : `${entitlement.used} used (Unlimited)`}
                   </strong>
                 </span>
-                <span className="text-stone-500">•</span>
-                <span className="text-stone-700">
+                <span className="text-sunken0">•</span>
+                <span className="text-ink-soft">
                   7-Day Window:{' '}
                   <strong>
                     {entitlement.weekly_cap !== null
@@ -343,19 +343,19 @@ export const AdminMatchesPage: React.FC = () => {
 
               <div>
                 {entitlement.expires_at ? (
-                  <span className="text-stone-500">
+                  <span className="text-sunken0">
                     Expires {formatLagosDate(entitlement.expires_at)}
                   </span>
                 ) : (
-                  <span className="text-stone-500">No fixed expiration</span>
+                  <span className="text-sunken0">No fixed expiration</span>
                 )}
               </div>
             </div>
 
             {/* Blocked Alert Banner if present */}
             {entitlement.blocked_reason && (
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
+              <div className="p-3 rounded-md bg-gold-soft border border-gold text-gold text-xs flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-gold shrink-0" />
                 <span className="font-medium">
                   {entitlement.blocked_reason === 'not_approved' &&
                     'This profile is not approved yet. Approving the profile unlocks candidate introduction.'}
@@ -382,10 +382,10 @@ export const AdminMatchesPage: React.FC = () => {
       {/* ========================================================= */}
       {/* FILTER & RELAXATION SWITCHES */}
       {/* ========================================================= */}
-      <div className="bg-white rounded-2xl p-5 border border-stone-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-raised rounded-lg p-5 border border-hairline shadow-raise flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-2">
-          <SlidersHorizontal className="w-4 h-4 text-stone-500" />
-          <span className="text-xs font-bold uppercase tracking-wider text-stone-800">
+          <SlidersHorizontal className="w-4 h-4 text-sunken0" />
+          <span className="text-xs font-bold uppercase tracking-wider text-ink-soft">
             Relax Compatibility Rules:
           </span>
         </div>
@@ -398,14 +398,14 @@ export const AdminMatchesPage: React.FC = () => {
               setRelaxReligion(!relaxReligion);
               setPage(1);
             }}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 rounded-md text-xs font-semibold border transition-all cursor-pointer flex items-center gap-1.5 ${
               relaxReligion
-                ? 'bg-amber-100 text-amber-900 border-amber-300 shadow-sm'
-                : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'
+                ? 'bg-gold-soft text-gold border-gold shadow-raise'
+                : 'bg-sunken text-ink-muted border-hairline hover:bg-sunken'
             }`}
           >
             <div
-              className={`w-2 h-2 rounded-full ${relaxReligion ? 'bg-amber-600' : 'bg-stone-300'}`}
+              className={`w-2 h-2 rounded-full ${relaxReligion ? 'bg-amber-600' : 'bg-hairline-strong'}`}
             />
             <span>Relax Religion</span>
           </button>
@@ -417,14 +417,14 @@ export const AdminMatchesPage: React.FC = () => {
               setRelaxGenotype(!relaxGenotype);
               setPage(1);
             }}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 rounded-md text-xs font-semibold border transition-all cursor-pointer flex items-center gap-1.5 ${
               relaxGenotype
-                ? 'bg-amber-100 text-amber-900 border-amber-300 shadow-sm'
-                : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'
+                ? 'bg-gold-soft text-gold border-gold shadow-raise'
+                : 'bg-sunken text-ink-muted border-hairline hover:bg-sunken'
             }`}
           >
             <div
-              className={`w-2 h-2 rounded-full ${relaxGenotype ? 'bg-amber-600' : 'bg-stone-300'}`}
+              className={`w-2 h-2 rounded-full ${relaxGenotype ? 'bg-amber-600' : 'bg-hairline-strong'}`}
             />
             <span>Relax Genotype</span>
           </button>
@@ -436,20 +436,20 @@ export const AdminMatchesPage: React.FC = () => {
               setRelaxLocation(!relaxLocation);
               setPage(1);
             }}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 rounded-md text-xs font-semibold border transition-all cursor-pointer flex items-center gap-1.5 ${
               relaxLocation
-                ? 'bg-amber-100 text-amber-900 border-amber-300 shadow-sm'
-                : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'
+                ? 'bg-gold-soft text-gold border-gold shadow-raise'
+                : 'bg-sunken text-ink-muted border-hairline hover:bg-sunken'
             }`}
           >
             <div
-              className={`w-2 h-2 rounded-full ${relaxLocation ? 'bg-amber-600' : 'bg-stone-300'}`}
+              className={`w-2 h-2 rounded-full ${relaxLocation ? 'bg-amber-600' : 'bg-hairline-strong'}`}
             />
             <span>Relax Location</span>
           </button>
         </div>
 
-        <div className="text-xs font-medium text-stone-500">
+        <div className="text-xs font-medium text-sunken0">
           {total} compatible {total === 1 ? 'candidate' : 'candidates'} found
         </div>
       </div>
@@ -458,26 +458,26 @@ export const AdminMatchesPage: React.FC = () => {
       {/* CANDIDATES LIST */}
       {/* ========================================================= */}
       {candidatesError && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+        <div className="p-4 rounded-lg bg-brand-soft border border-brand-line text-brand text-xs flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 text-brand shrink-0" />
           <span>{candidatesError}</span>
         </div>
       )}
 
       {isCandidatesLoading ? (
-        <div className="p-16 text-center bg-white rounded-2xl border border-stone-200 shadow-sm space-y-3">
-          <RefreshCw className="w-6 h-6 animate-spin text-rose-900 mx-auto" />
-          <p className="text-xs text-stone-500">Analyzing compatibility and fetching candidate pool…</p>
+        <div className="p-16 text-center bg-raised rounded-lg border border-hairline shadow-raise space-y-3">
+          <RefreshCw className="w-6 h-6 animate-spin text-brand mx-auto" />
+          <p className="text-xs text-sunken0">Analyzing compatibility and fetching candidate pool…</p>
         </div>
       ) : candidates.length === 0 ? (
-        <div className="p-16 text-center bg-white rounded-2xl border border-dashed border-stone-300 shadow-sm space-y-3">
-          <div className="w-12 h-12 rounded-full bg-stone-100 text-stone-400 mx-auto flex items-center justify-center">
+        <div className="p-16 text-center bg-raised rounded-lg border border-dashed border-hairline-strong shadow-raise space-y-3">
+          <div className="w-12 h-12 rounded-full bg-sunken text-ink-faint mx-auto flex items-center justify-center">
             <Compass className="w-6 h-6" />
           </div>
-          <h3 className="font-serif text-lg font-bold text-stone-900">
+          <h3 className="font-serif text-lg font-bold text-ink">
             No Compatible Candidates Found
           </h3>
-          <p className="text-xs text-stone-500 max-w-md mx-auto">
+          <p className="text-xs text-sunken0 max-w-md mx-auto">
             Try toggling the relaxation switches above to broaden criteria (such as location or
             faith) or check back as more verified members join.
           </p>
@@ -490,10 +490,10 @@ export const AdminMatchesPage: React.FC = () => {
             return (
               <div
                 key={cand.id}
-                className="bg-white rounded-2xl p-5 sm:p-6 border border-stone-200 shadow-sm hover:border-stone-300 transition-all flex flex-col md:flex-row gap-5 items-start"
+                className="bg-raised rounded-lg p-5 sm:p-6 border border-hairline shadow-raise hover:border-hairline-strong transition-all flex flex-col md:flex-row gap-5 items-start"
               >
                 {/* Candidate Photo */}
-                <div className="w-full md:w-36 h-48 md:h-44 rounded-xl overflow-hidden bg-stone-100 border border-stone-200 shrink-0 relative">
+                <div className="w-full md:w-36 h-48 md:h-44 rounded-md overflow-hidden bg-sunken border border-hairline shrink-0 relative">
                   {cand.first_photo_url ? (
                     <img
                       src={cand.first_photo_url}
@@ -505,14 +505,14 @@ export const AdminMatchesPage: React.FC = () => {
                       className="w-full h-full object-cover object-top"
                     />
                   ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center text-stone-400 text-xs">
-                      <Heart className="w-6 h-6 mb-1 text-stone-300" />
+                    <div className="w-full h-full flex flex-col items-center justify-center text-ink-faint text-xs">
+                      <Heart className="w-6 h-6 mb-1 text-hairline-strong" />
                       <span>No Photo</span>
                     </div>
                   )}
 
                   {/* Times shown chip */}
-                  <div className="absolute bottom-2 left-2 right-2 bg-black/70 backdrop-blur-xs text-white text-[10px] font-medium py-1 px-2 rounded-md text-center">
+                  <div className="absolute bottom-2 left-2 right-2 bg-black/70 backdrop-blur-xs text-white text-[10px] font-medium py-1 px-2 rounded-sm text-center">
                     Introduced to {cand.times_shown} other{cand.times_shown === 1 ? '' : 's'}
                   </div>
                 </div>
@@ -526,28 +526,28 @@ export const AdminMatchesPage: React.FC = () => {
                           to={`/admin/profiles/${cand.id}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="font-serif text-lg font-bold text-stone-950 hover:text-rose-900 hover:underline transition-colors"
+                          className="font-serif text-lg font-bold text-ink hover:text-brand hover:underline transition-colors"
                         >
                           {cand.full_name}
                         </Link>
-                        <span className="text-xs font-semibold text-stone-500">
+                        <span className="text-xs font-semibold text-sunken0">
                           ({cand.age} yrs)
                         </span>
                       </div>
-                      <p className="text-xs text-stone-600 mt-0.5">
+                      <p className="text-xs text-ink-muted mt-0.5">
                         {cand.occupation} • {cand.education}
                       </p>
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+                      <span className="text-xs font-bold text-trust bg-trust-soft px-2.5 py-1 rounded-md border border-trust-soft">
                         Match Score: {cand.score} / 5
                       </span>
                     </div>
                   </div>
 
                   {/* Candidate Bio */}
-                  <p className="text-xs text-stone-700 line-clamp-2 leading-relaxed bg-stone-50 p-2.5 rounded-lg border border-stone-100">
+                  <p className="text-xs text-ink-soft line-clamp-2 leading-relaxed bg-sunken p-2.5 rounded-md border border-sunken">
                     {cand.bio}
                   </p>
 
@@ -555,10 +555,10 @@ export const AdminMatchesPage: React.FC = () => {
                   <div className="flex flex-wrap gap-1.5 text-[11px]">
                     {/* Faith Tag */}
                     <span
-                      className={`px-2 py-0.5 rounded-md font-medium ${
+                      className={`px-2 py-0.5 rounded-sm font-medium ${
                         cleanTag(profile.religion) === cleanTag(cand.religion)
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-amber-100 text-amber-800'
+                          ? 'bg-trust-soft text-trust'
+                          : 'bg-gold-soft text-gold'
                       }`}
                     >
                       {cand.religion}
@@ -567,10 +567,10 @@ export const AdminMatchesPage: React.FC = () => {
 
                     {/* State Tag */}
                     <span
-                      className={`px-2 py-0.5 rounded-md font-medium ${
+                      className={`px-2 py-0.5 rounded-sm font-medium ${
                         cleanTag(profile.state_of_residence) === cleanTag(cand.state_of_residence)
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-stone-100 text-stone-700'
+                          ? 'bg-trust-soft text-trust'
+                          : 'bg-sunken text-ink-soft'
                       }`}
                     >
                       {cand.state_of_residence}
@@ -578,10 +578,10 @@ export const AdminMatchesPage: React.FC = () => {
 
                     {/* Genotype Tag */}
                     <span
-                      className={`px-2 py-0.5 rounded-md font-medium ${
+                      className={`px-2 py-0.5 rounded-sm font-medium ${
                         cand.genotype === 'AA'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-stone-100 text-stone-700'
+                          ? 'bg-trust-soft text-trust'
+                          : 'bg-sunken text-ink-soft'
                       }`}
                     >
                       Genotype {cand.genotype}
@@ -589,10 +589,10 @@ export const AdminMatchesPage: React.FC = () => {
 
                     {/* Age Difference Tag */}
                     <span
-                      className={`px-2 py-0.5 rounded-md font-medium ${
+                      className={`px-2 py-0.5 rounded-sm font-medium ${
                         Math.abs(profile.age - cand.age) <= 5
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-stone-100 text-stone-600'
+                          ? 'bg-trust-soft text-trust'
+                          : 'bg-sunken text-ink-muted'
                       }`}
                     >
                       Age diff: {Math.abs(profile.age - cand.age)} yrs
@@ -610,10 +610,10 @@ export const AdminMatchesPage: React.FC = () => {
                       setIntroduceError(null);
                     }}
                     disabled={isBlocked}
-                    className={`w-full md:w-36 py-2.5 px-4 rounded-xl text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer ${
+                    className={`w-full md:w-36 py-2.5 px-4 rounded-md text-xs font-bold transition-all shadow-raise flex items-center justify-center gap-1.5 cursor-pointer ${
                       isBlocked
-                        ? 'bg-stone-100 text-stone-400 border border-stone-200 cursor-not-allowed'
-                        : 'bg-rose-900 hover:bg-rose-950 text-white active:scale-95'
+                        ? 'bg-sunken text-ink-faint border border-hairline cursor-not-allowed'
+                        : 'bg-brand hover:bg-brand-deep text-white active:scale-95'
                     }`}
                     title={
                       isBlocked
@@ -636,13 +636,13 @@ export const AdminMatchesPage: React.FC = () => {
       {/* ========================================================= */}
       {selectedCandidate && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl p-6 sm:p-7 max-w-md w-full border border-stone-200 shadow-2xl space-y-4 animate-scale-in">
-            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+          <div className="bg-raised rounded-lg p-6 sm:p-7 max-w-md w-full border border-hairline shadow-2xl space-y-4 animate-scale-in">
+            <div className="flex items-center justify-between border-b border-sunken pb-3">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-full bg-rose-50 text-rose-900 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-full bg-brand-soft text-brand flex items-center justify-center">
                   <Sparkles className="w-4 h-4" />
                 </div>
-                <h3 className="font-serif text-lg font-bold text-stone-950">
+                <h3 className="font-serif text-lg font-bold text-ink">
                   Confirm Introduction
                 </h3>
               </div>
@@ -650,31 +650,31 @@ export const AdminMatchesPage: React.FC = () => {
                 type="button"
                 onClick={() => setSelectedCandidate(null)}
                 disabled={isIntroducing}
-                className="text-stone-400 hover:text-stone-700 p-1"
+                className="text-ink-faint hover:text-ink-soft p-1"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Introduction details */}
-            <div className="text-xs text-stone-600 space-y-2">
+            <div className="text-xs text-ink-muted space-y-2">
               <p>
                 You are introducing{' '}
-                <strong className="text-stone-900">{selectedCandidate.full_name}</strong> (
+                <strong className="text-ink">{selectedCandidate.full_name}</strong> (
                 {selectedCandidate.age}, {selectedCandidate.state_of_residence}) to{' '}
-                <strong className="text-stone-900">{profile.full_name}</strong> (
+                <strong className="text-ink">{profile.full_name}</strong> (
                 {profile.age}, {profile.state_of_residence}).
               </p>
 
               {/* Allowance Impact Box */}
-              <div className="bg-stone-50 border border-stone-200 rounded-xl p-3 space-y-1 text-xs">
+              <div className="bg-sunken border border-hairline rounded-md p-3 space-y-1 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-stone-600">Credit Deduction:</span>
-                  <span className="font-bold text-rose-900">1 introduction allowance</span>
+                  <span className="text-ink-muted">Credit Deduction:</span>
+                  <span className="font-bold text-brand">1 introduction allowance</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-stone-600">Remaining after:</span>
-                  <span className="font-bold text-stone-900">
+                  <span className="text-ink-muted">Remaining after:</span>
+                  <span className="font-bold text-ink">
                     {entitlement?.limit !== null && typeof entitlement?.remaining === 'number'
                       ? Math.max(0, entitlement.remaining - 1)
                       : 'Unlimited'}
@@ -686,10 +686,10 @@ export const AdminMatchesPage: React.FC = () => {
             {/* Matchmaker internal note */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label className="block text-xs font-semibold uppercase tracking-wider text-stone-700">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-ink-soft">
                   Internal Matchmaker Note (Optional)
                 </label>
-                <span className="text-xs font-mono text-stone-400">
+                <span className="text-xs font-mono text-ink-faint">
                   {adminNote.length} / 500
                 </span>
               </div>
@@ -699,13 +699,13 @@ export const AdminMatchesPage: React.FC = () => {
                 value={adminNote}
                 onChange={(e) => setAdminNote(e.target.value)}
                 placeholder="Why is this candidate a good fit? (Shared faith, compatibility notes, etc.)"
-                className="w-full px-3 py-2 rounded-xl border border-stone-200 text-xs text-stone-900 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-900"
+                className="w-full px-3 py-2 rounded-md border border-hairline text-xs text-ink bg-sunken/50 focus:bg-raised focus:outline-none focus:ring-2 focus:ring-brand"
               />
             </div>
 
             {introduceError && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-rose-700 shrink-0" />
+              <div className="p-3 rounded-md bg-brand-soft border border-brand-line text-brand text-xs flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-brand shrink-0" />
                 <span>{introduceError}</span>
               </div>
             )}
@@ -716,7 +716,7 @@ export const AdminMatchesPage: React.FC = () => {
                 type="button"
                 onClick={() => setSelectedCandidate(null)}
                 disabled={isIntroducing}
-                className="flex-1 py-2.5 rounded-xl border border-stone-200 text-stone-700 hover:bg-stone-50 text-xs font-semibold"
+                className="flex-1 py-2.5 rounded-md border border-hairline text-ink-soft hover:bg-sunken text-xs font-semibold"
               >
                 Cancel
               </button>
@@ -724,7 +724,7 @@ export const AdminMatchesPage: React.FC = () => {
                 type="button"
                 onClick={handleConfirmIntroduce}
                 disabled={isIntroducing}
-                className="flex-1 py-2.5 rounded-xl bg-rose-900 hover:bg-rose-950 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm active:scale-95"
+                className="flex-1 py-2.5 rounded-md bg-brand hover:bg-brand-deep text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-raise active:scale-95"
               >
                 {isIntroducing && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                 <span>{isIntroducing ? 'Recording…' : 'Confirm & Introduce'}</span>
