@@ -14,12 +14,14 @@ import {
   endAdminBoost,
   findAdminMember,
   getAdminActiveBoosts,
+  getAdminBoostCredits,
   getAdminBoostPackages,
   getAdminBoostPayments,
   getAdminPaymentsSummary,
   grantAdminBoost,
   saveAdminBoostPackage,
   type AdminActiveBoost,
+  type AdminBoostCredit,
   type AdminBoostPackage,
   type AdminBoostPaymentRow,
   type AdminMemberHit,
@@ -74,6 +76,7 @@ export const AdminBoostsSection: React.FC = () => {
   const [loadingPayments, setLoadingPayments] = useState(true);
 
   const [activeBoosts, setActiveBoosts] = useState<AdminActiveBoost[]>([]);
+  const [boostCredits, setBoostCredits] = useState<AdminBoostCredit[]>([]);
   const [loadingActive, setLoadingActive] = useState(true);
 
   const [memberSearch, setMemberSearch] = useState('');
@@ -117,9 +120,13 @@ export const AdminBoostsSection: React.FC = () => {
 
   const loadActive = useCallback(async () => {
     setLoadingActive(true);
-    const res = await getAdminActiveBoosts();
+    const [res, creditRes] = await Promise.all([
+      getAdminActiveBoosts(),
+      getAdminBoostCredits(),
+    ]);
     if (res.error) setPackageError(res.error);
     else setActiveBoosts(res.data ?? []);
+    setBoostCredits(creditRes.data ?? []);
     setLoadingActive(false);
   }, []);
 
@@ -589,6 +596,44 @@ export const AdminBoostsSection: React.FC = () => {
               </p>
             )}
           </div>
+
+          <div className="mt-4 border-t border-hairline pt-3">
+            <p className="text-[0.68rem] font-semibold uppercase tracking-wide text-sunken0">
+              Free boosts not used yet ({boostCredits.length})
+            </p>
+            <p className="mt-0.5 text-[0.66rem] text-ink-faint">
+              Included with a plan. Each one expires with that plan.
+            </p>
+            <div className="mt-2 space-y-1.5">
+              {boostCredits.map((credit) => (
+                <div
+                  key={credit.id}
+                  className="flex items-center justify-between gap-2 rounded-md border border-gold-line bg-gold-soft/40 px-2.5 py-1.5"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-[0.72rem] font-semibold text-ink">
+                      {credit.member}
+                    </p>
+                    <p className="text-[0.64rem] text-sunken0">
+                      {Math.round(credit.minutes / 60) >= 1
+                        ? `${Math.round(credit.minutes / 60)}h`
+                        : `${credit.minutes}m`}{' '}
+                      · {credit.source === 'plan' ? 'plan included' : credit.source} ·{' '}
+                      {credit.expires_at
+                        ? `expires ${new Date(credit.expires_at).toLocaleDateString('en-NG', {
+                            day: 'numeric',
+                            month: 'short',
+                          })}`
+                        : 'no expiry'}
+                    </p>
+                  </div>
+                </div>
+              ))}
+              {!loadingActive && boostCredits.length === 0 && (
+                <p className="text-[0.68rem] text-ink-faint">None waiting.</p>
+              )}
+            </div>
+          </div>
         </section>
 
         <section className="rounded-lg border border-hairline bg-raised p-5 shadow-raise">
@@ -630,6 +675,11 @@ export const AdminBoostsSection: React.FC = () => {
                 >
                   <span className="font-semibold text-ink">{hit.full_name}</span>
                   <span className="ml-2 text-ink-faint">{hit.state_of_residence || '—'}</span>
+                  {(hit.free_boosts_available ?? 0) > 0 && (
+                    <span className="ml-2 rounded-full bg-gold-soft px-1.5 py-0.5 text-[0.62rem] font-semibold text-gold">
+                      {hit.free_boosts_available} free
+                    </span>
+                  )}
                 </button>
               ))}
             </div>

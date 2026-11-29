@@ -1314,6 +1314,8 @@ create table if not exists public.boost_credits (
   expires_at timestamptz,
   /** Which plan period granted it: one credit per period, never two. */
   plan_period_start timestamptz,
+  /** The exact plan payment that bought the period. A renewal is a new id. */
+  plan_payment_id uuid references public.payments (id) on delete set null,
   used_at timestamptz,
   created_at timestamptz not null default now()
 );
@@ -1321,6 +1323,10 @@ create table if not exists public.boost_credits (
 create unique index if not exists boost_credits_plan_period_key
   on public.boost_credits (user_id, source, plan_period_start)
   where plan_period_start is not null;
+
+create unique index if not exists boost_credits_plan_payment_key
+  on public.boost_credits (user_id, plan_payment_id)
+  where plan_payment_id is not null;
 
 create index if not exists boost_credits_open_idx
   on public.boost_credits (user_id, used_at);
@@ -1429,6 +1435,8 @@ as $$
 declare
   v_uid uuid := auth.uid();
   v_plan record;
+  v_payment_id uuid;
+  v_period timestamptz;
 begin
   if v_uid is null then return; end if;
 
@@ -1446,16 +1454,35 @@ begin
 
   if v_plan.plan_id is null or v_plan.free_boosts <= 0 then return; end if;
 
-  -- Two screens can ask at once (dashboard card + Boost page): the unique
-  -- index decides, and the loser simply continues.
+  -- The credit belongs to the individual plan payment that opened this period,
+  -- so a renewal (a new payment) earns a new credit and a reload never does.
+  -- Admin-granted memberships have no payment; they are keyed on their period.
+  select pay.id into v_payment_id
+  from public.payments pay
+  where pay.status = 'paid'
+    and pay.plan_id = v_plan.plan_id
+    and pay.paid_at is not null
+    and pay.paid_at = v_plan.paid_at
+  order by pay.created_at desc
+  limit 1;
+
+  v_period := coalesce(v_plan.paid_at, v_plan.expires_at, clock_timestamp());
+
+  -- Two screens can ask at once (dashboard card + Boost page), and two tabs can
+  -- race: the unique indexes decide, and the loser simply continues.
   begin
-    insert into public.boost_credits (user_id, minutes, source, expires_at, plan_period_start)
-    select v_uid, 60 * v_plan.free_boosts, 'plan', v_plan.expires_at, v_plan.paid_at
+    insert into public.boost_credits (
+      user_id, minutes, source, expires_at, plan_period_start, plan_payment_id
+    )
+    select v_uid, 60 * v_plan.free_boosts, 'plan', v_plan.expires_at, v_period, v_payment_id
     where not exists (
       select 1 from public.boost_credits c
       where c.user_id = v_uid
         and c.source = 'plan'
-        and c.plan_period_start is not distinct from v_plan.paid_at
+        and (
+          (v_payment_id is not null and c.plan_payment_id = v_payment_id)
+          or (v_payment_id is null and c.plan_period_start = v_period)
+        )
     );
   exception when unique_violation then
     null;
@@ -1936,6 +1963,44 @@ $$;
 revoke all on function public.admin_active_boosts() from public, anon;
 grant execute on function public.admin_active_boosts() to authenticated;
 
+-- Free boosts a member holds but has not spent yet (plan perks, promo).
+create or replace function public.admin_boost_credits()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_now timestamptz := clock_timestamp();
+begin
+  if not public.is_admin() then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+
+  return coalesce((
+    select jsonb_agg(
+      jsonb_build_object(
+        'id', c.id,
+        'member', coalesce(p.full_name, 'Member'),
+        'state_of_residence', p.state_of_residence,
+        'minutes', c.minutes,
+        'source', c.source,
+        'expires_at', c.expires_at,
+        'created_at', c.created_at
+      )
+      order by c.created_at desc
+    )
+    from public.boost_credits c
+    left join public.profiles p on p.user_id = c.user_id
+    where c.used_at is null
+      and (c.expires_at is null or c.expires_at > v_now)
+  ), '[]'::jsonb);
+end;
+$$;
+
+revoke all on function public.admin_boost_credits() from public, anon;
+grant execute on function public.admin_boost_credits() to authenticated;
+
 create or replace function public.admin_find_member(p_search text)
 returns jsonb
 language plpgsql
@@ -1958,16 +2023,27 @@ begin
       jsonb_build_object(
         'id', p.id,
         'full_name', p.full_name,
-        'state_of_residence', p.state_of_residence
+        'state_of_residence', p.state_of_residence,
+        'free_boosts_available', p.free_boosts_available
       )
       order by p.full_name asc
     )
     from (
-      select id, full_name, state_of_residence
-      from public.profiles
-      where user_id is not null
-        and full_name ilike '%' || v_search || '%'
-      order by full_name asc
+      select
+        pr.id,
+        pr.full_name,
+        pr.state_of_residence,
+        (
+          select count(*)::integer
+          from public.boost_credits c
+          where c.user_id = pr.user_id
+            and c.used_at is null
+            and (c.expires_at is null or c.expires_at > clock_timestamp())
+        ) as free_boosts_available
+      from public.profiles pr
+      where pr.user_id is not null
+        and pr.full_name ilike '%' || v_search || '%'
+      order by pr.full_name asc
       limit 10
     ) p
   ), '[]'::jsonb);

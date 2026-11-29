@@ -406,10 +406,21 @@ export interface AdminActiveBoost {
   minutes_left: number;
 }
 
+export interface AdminBoostCredit {
+  id: string;
+  member: string;
+  state_of_residence: string | null;
+  minutes: number;
+  source: 'plan' | 'admin' | 'promo';
+  expires_at: string | null;
+  created_at: string;
+}
+
 export interface AdminMemberHit {
   id: string;
   full_name: string;
   state_of_residence: string | null;
+  free_boosts_available?: number;
 }
 
 export async function getAdminBoostPackages(): Promise<ApiResult<AdminBoostPackage[]>> {
@@ -456,6 +467,10 @@ export async function getAdminBoostPayments(params: {
 
 export async function getAdminActiveBoosts(): Promise<ApiResult<AdminActiveBoost[]>> {
   return callAdminRpc<AdminActiveBoost[]>('admin_active_boosts');
+}
+
+export async function getAdminBoostCredits(): Promise<ApiResult<AdminBoostCredit[]>> {
+  return callAdminRpc<AdminBoostCredit[]>('admin_boost_credits');
 }
 
 export async function endAdminBoost(id: string): Promise<ApiResult<{ ok: boolean }>> {
