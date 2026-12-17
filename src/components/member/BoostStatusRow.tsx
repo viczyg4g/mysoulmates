@@ -74,13 +74,13 @@ export const BoostStatusRow: React.FC = () => {
       {running ? (
         <div data-testid="boost-status">
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1 text-[0.72rem] font-semibold text-ink">
+            <span className="inline-flex items-center gap-1 text-[0.75rem] font-semibold text-ink">
               <Zap className="h-3.5 w-3.5" style={{ color: GOLD }} fill={GOLD} />
-              Boost active
+              ⚡ Boosted · {formatBoostClock(remaining)}
             </span>
             <span
               data-testid="boost-time-left"
-              className="font-mono text-[0.72rem] font-semibold tabular-nums text-ink-soft"
+              className="font-mono text-[0.75rem] font-semibold tabular-nums text-ink-soft"
             >
               {formatBoostClock(remaining)}
             </span>
@@ -98,24 +98,18 @@ export const BoostStatusRow: React.FC = () => {
               style={{ width: `${percentLeft}%`, backgroundColor: GOLD }}
             />
           </div>
-          <p className="mt-1.5 text-[0.66rem] leading-snug text-ink-muted">
+          <p className="mt-2 text-[0.75rem] leading-snug text-ink-muted">
             {percentLeft}% left · shown first
           </p>
         </div>
       ) : (
         <div data-testid="boost-status">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[0.72rem] font-medium text-ink-muted">Not boosted</span>
-            <Link
-              to="/boost"
-              className="inline-flex items-center gap-0.5 text-[0.72rem] font-semibold text-brand hover:underline"
-            >
-              Boost now →
-            </Link>
-          </div>
-          <p className="mt-1 text-[0.66rem] leading-snug text-ink-faint">
-            Be seen first from {cheapest} an hour
-          </p>
+          <Link
+            to="/boost"
+            className="inline-flex items-center gap-1 text-[0.75rem] font-semibold text-brand hover:underline"
+          >
+            ⚡ Boost now →
+          </Link>
         </div>
       )}
     </div>

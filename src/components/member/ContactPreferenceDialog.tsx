@@ -60,7 +60,7 @@ export const ContactPreferenceDialog: React.FC<Props> = ({ open, onClose, onSave
       onClick={onClose}
     >
       <div
-        className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-lg border border-hairline bg-raised p-5 shadow-raise"
+        className="max-h-[92svh] w-full max-w-lg overflow-y-auto rounded-lg border border-hairline bg-raised p-5 shadow-raise"
         onClick={(event) => event.stopPropagation()}
       >
         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-trust-soft text-trust">
@@ -68,11 +68,11 @@ export const ContactPreferenceDialog: React.FC<Props> = ({ open, onClose, onSave
         </span>
         <h2
           id="contact-preference-title"
-          className="mt-3 font-serif text-[1.25rem] font-semibold leading-tight text-ink"
+          className="mt-3 font-display text-[1.25rem] font-semibold leading-tight text-ink"
         >
           New: you now control how people reach you
         </h2>
-        <p className="mt-1.5 text-[0.84rem] leading-relaxed text-ink-muted">
+        <p className="mt-2 text-[0.875rem] leading-relaxed text-ink-muted">
           Choose who can see your WhatsApp number. Until you choose, only people you accept can
           reach you — nobody gets your number just by opening your profile.
         </p>
@@ -81,12 +81,12 @@ export const ContactPreferenceDialog: React.FC<Props> = ({ open, onClose, onSave
           <ContactPreferenceCards value={preference} onChange={setPreference} disabled={saving} name="contact-preference-prompt" />
         </div>
 
-        <p className="mt-3 text-[0.72rem] leading-relaxed text-ink-faint">
+        <p className="mt-3 text-[0.75rem] leading-relaxed text-ink-faint">
           You can change this anytime in My Profile.
         </p>
 
         {error && (
-          <p role="alert" className="mt-3 rounded-sm bg-brand-soft px-3 py-2 text-[0.8rem] text-brand">
+          <p role="alert" className="mt-3 rounded-sm bg-brand-soft px-3 py-2 text-[0.75rem] text-brand">
             {error}
           </p>
         )}

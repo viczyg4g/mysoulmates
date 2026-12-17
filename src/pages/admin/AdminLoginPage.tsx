@@ -15,6 +15,7 @@ import {
 import { supabaseAdmin } from '../../lib/supabaseAdmin';
 import { InstallAppPrompt } from '../../components/InstallAppPrompt';
 import { getAdminWhoami } from '../../services/adminService';
+import { logAdminLogin } from '../../services/activity';
 
 type AuthStep = 'login' | 'challenge' | 'enroll';
 
@@ -251,6 +252,7 @@ export const AdminLoginPage: React.FC = () => {
           isSubmittingRef.current = false;
           return;
         }
+        void logAdminLogin();
         navigate('/admin/dashboard', { replace: true });
         return;
       }
@@ -367,6 +369,7 @@ export const AdminLoginPage: React.FC = () => {
       }
 
       // Proceed to admin dashboard
+      void logAdminLogin();
       navigate('/admin/dashboard', { replace: true });
     } catch {
       setErrorMessage('Incorrect code. Try again.');
@@ -405,14 +408,14 @@ export const AdminLoginPage: React.FC = () => {
 
   if (isCheckingInitialSession) {
     return (
-      <div className="theme-fixed min-h-screen bg-ivory flex items-center justify-center p-4">
+      <div className="theme-fixed min-h-svh bg-ivory flex items-center justify-center p-4">
         <div className="w-8 h-8 border-3 border-brand border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="theme-fixed min-h-screen bg-ivory flex flex-col justify-between selection:bg-brand selection:text-white">
+    <div className="theme-fixed min-h-svh bg-ivory flex flex-col justify-between selection:bg-brand selection:text-white">
       <div className="w-full max-w-md mx-auto px-4 pt-4">
         <InstallAppPrompt />
       </div>
@@ -424,7 +427,7 @@ export const AdminLoginPage: React.FC = () => {
             <div className="w-12 h-12 rounded-md bg-brand flex items-center justify-center text-gold-soft mx-auto shadow-raise">
               <Heart className="w-6 h-6 fill-gold-soft stroke-gold-soft" />
             </div>
-            <h1 className="font-serif text-2xl font-bold text-ink">
+            <h1 className="font-display text-2xl font-bold text-ink">
               MySoulmates Admin
             </h1>
             <p className="text-xs text-sunken0">
@@ -434,7 +437,7 @@ export const AdminLoginPage: React.FC = () => {
 
           {/* Error Message */}
           {errorMessage && (
-            <div className="p-3.5 rounded-md bg-brand-soft border border-brand-line text-brand text-xs flex items-center gap-2.5">
+            <div className="p-4 rounded-md bg-brand-soft border border-brand-line text-brand text-xs flex items-center gap-3">
               <AlertCircle className="w-4 h-4 text-brand shrink-0" />
               <span>{errorMessage}</span>
             </div>
@@ -445,7 +448,7 @@ export const AdminLoginPage: React.FC = () => {
           {/* ========================================================================= */}
           {step === 'login' && (
             <form onSubmit={handleLogin} className="space-y-4">
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <label className="block text-xs font-semibold uppercase tracking-wider text-ink-soft">
                   Admin Email
                 </label>
@@ -460,7 +463,7 @@ export const AdminLoginPage: React.FC = () => {
                 />
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <label className="block text-xs font-semibold uppercase tracking-wider text-ink-soft">
                   Password
                 </label>
@@ -478,7 +481,7 @@ export const AdminLoginPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={isLoading}
-                className={`w-full py-3.5 px-4 rounded-md font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-raise cursor-pointer ${
+                className={`w-full py-4 px-4 rounded-md font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-raise cursor-pointer ${
                   isLoading
                     ? 'bg-hairline-strong text-sunken0 cursor-not-allowed'
                     : 'bg-brand hover:bg-brand-deep text-white active:scale-98'
@@ -504,12 +507,12 @@ export const AdminLoginPage: React.FC = () => {
           {/* SCREEN 2: TWO-STEP VERIFICATION (EXISTING FACTOR)                          */}
           {/* ========================================================================= */}
           {step === 'challenge' && (
-            <div className="space-y-5">
+            <div className="space-y-6">
               <div className="text-center space-y-1">
                 <div className="w-10 h-10 rounded-full bg-brand-soft text-brand mx-auto flex items-center justify-center mb-2">
                   <ShieldCheck className="w-5 h-5 text-brand" />
                 </div>
-                <h2 className="font-serif text-lg font-bold text-ink">
+                <h2 className="font-display text-lg font-bold text-ink">
                   Two-step verification
                 </h2>
                 <p className="text-xs text-ink-muted">
@@ -518,7 +521,7 @@ export const AdminLoginPage: React.FC = () => {
               </div>
 
               <form onSubmit={handleOtpFormSubmit} className="space-y-4">
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <label className="block text-xs font-semibold uppercase tracking-wider text-ink-soft text-center">
                     6-Digit Security Code
                   </label>
@@ -539,7 +542,7 @@ export const AdminLoginPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={otpCode.length !== 6 || isVerifyingOtp}
-                  className={`w-full py-3.5 px-4 rounded-md font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-raise ${
+                  className={`w-full py-4 px-4 rounded-md font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-raise ${
                     otpCode.length !== 6 || isVerifyingOtp
                       ? 'bg-hairline text-ink-faint cursor-not-allowed'
                       : 'bg-brand hover:bg-brand-deep text-white cursor-pointer active:scale-98'
@@ -563,7 +566,7 @@ export const AdminLoginPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="inline-flex items-center gap-1.5 text-xs text-sunken0 hover:text-brand font-medium transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 text-xs text-sunken0 hover:text-brand font-medium transition-colors cursor-pointer"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>Sign out</span>
@@ -576,12 +579,12 @@ export const AdminLoginPage: React.FC = () => {
           {/* SCREEN 3: SET UP TWO-STEP VERIFICATION (ENROLLMENT)                        */}
           {/* ========================================================================= */}
           {step === 'enroll' && (
-            <div className="space-y-5">
+            <div className="space-y-6">
               <div className="text-center space-y-1">
                 <div className="w-10 h-10 rounded-full bg-brand-soft text-brand mx-auto flex items-center justify-center mb-2">
                   <Smartphone className="w-5 h-5 text-brand" />
                 </div>
-                <h2 className="font-serif text-lg font-bold text-ink">
+                <h2 className="font-display text-lg font-bold text-ink">
                   Set up two-step verification
                 </h2>
                 <p className="text-xs text-ink-muted">
@@ -597,7 +600,7 @@ export const AdminLoginPage: React.FC = () => {
               ) : (
                 <>
                   {/* Numbered instructions */}
-                  <ol className="text-xs text-ink-soft space-y-2 list-decimal list-inside bg-sunken p-3.5 rounded-md border border-hairline/80">
+                  <ol className="text-xs text-ink-soft space-y-2 list-decimal list-inside bg-sunken p-4 rounded-md border border-hairline/80">
                     <li className="leading-relaxed">
                       Install <strong className="text-ink">Google Authenticator</strong> or{' '}
                       <strong className="text-ink">Microsoft Authenticator</strong> on your phone.
@@ -623,8 +626,8 @@ export const AdminLoginPage: React.FC = () => {
 
                   {/* Setup key in monospace box with Copy button */}
                   {enrollSecret && (
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between text-[11px] text-sunken0 font-medium">
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between text-[0.75rem] text-sunken0 font-medium">
                         <span className="flex items-center gap-1">
                           <KeyRound className="w-3 h-3 text-gold" />
                           <span>Setup key:</span>
@@ -648,11 +651,11 @@ export const AdminLoginPage: React.FC = () => {
                         </button>
                       </div>
 
-                      <div className="p-2.5 bg-sunken rounded-md border border-hairline-strong/80 font-mono text-xs text-ink text-center tracking-wider break-all select-all">
+                      <div className="p-3 bg-sunken rounded-md border border-hairline-strong/80 font-mono text-xs text-ink text-center tracking-wider break-all select-all">
                         {enrollSecret}
                       </div>
 
-                      <p className="text-[11px] text-sunken0 leading-snug pt-1">
+                      <p className="text-[0.75rem] text-sunken0 leading-snug pt-1">
                         If you cannot scan the code, type this key into the app. Keep a copy of this key in a password manager. It is your backup if you lose your phone.
                       </p>
                     </div>
@@ -660,7 +663,7 @@ export const AdminLoginPage: React.FC = () => {
 
                   {/* 6-digit code form */}
                   <form onSubmit={handleOtpFormSubmit} className="space-y-4 pt-2">
-                    <div className="space-y-1.5">
+                    <div className="space-y-2">
                       <label className="block text-xs font-semibold uppercase tracking-wider text-ink-soft text-center">
                         Enter 6-Digit Code
                       </label>
@@ -681,7 +684,7 @@ export const AdminLoginPage: React.FC = () => {
                     <button
                       type="submit"
                       disabled={otpCode.length !== 6 || isVerifyingOtp}
-                      className={`w-full py-3.5 px-4 rounded-md font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-raise ${
+                      className={`w-full py-4 px-4 rounded-md font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-raise ${
                         otpCode.length !== 6 || isVerifyingOtp
                           ? 'bg-hairline text-ink-faint cursor-not-allowed'
                           : 'bg-brand hover:bg-brand-deep text-white cursor-pointer active:scale-98'
@@ -707,7 +710,7 @@ export const AdminLoginPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="inline-flex items-center gap-1.5 text-xs text-sunken0 hover:text-brand font-medium transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 text-xs text-sunken0 hover:text-brand font-medium transition-colors cursor-pointer"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>Sign out</span>
@@ -717,7 +720,7 @@ export const AdminLoginPage: React.FC = () => {
           )}
 
           {/* Security note */}
-          <div className="pt-2 text-center text-[11px] text-ink-faint">
+          <div className="pt-2 text-center text-[0.75rem] text-ink-faint">
             Internal team access only · All actions are audit logged
           </div>
         </div>

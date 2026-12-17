@@ -21,7 +21,10 @@ export const PaymentSuccessPage: React.FC = () => {
 
   const shortReference = paymentId ? paymentId.substring(0, 8).toUpperCase() : 'UNKNOWN';
 
-  const checkStatus = async () => {
+  // `verify` asks Bachs directly (and unlocks if Bachs says the charge
+  // succeeded, even when the webhook is late). `poll` only reads our own row,
+  // so the 3-second loop stays cheap.
+  const checkStatus = async (mode: 'verify' | 'poll' = 'verify') => {
     if (!paymentId || !UUID_REGEX.test(paymentId)) {
       setIsInvalidParam(true);
       return;
@@ -33,7 +36,7 @@ export const PaymentSuccessPage: React.FC = () => {
       return;
     }
 
-    const endpoint = `${supabaseUrl}/functions/v1/payment-status`;
+    const endpoint = `${supabaseUrl}/functions/v1/${mode === 'verify' ? 'verify-payment' : 'payment-status'}`;
 
     try {
       const response = await fetch(endpoint, {
@@ -87,8 +90,8 @@ export const PaymentSuccessPage: React.FC = () => {
       return;
     }
 
-    // Initial check immediately
-    checkStatus();
+    // Initial check immediately, straight against Bachs.
+    checkStatus('verify');
 
     // Poll every 3 seconds
     pollTimerRef.current = setInterval(() => {
@@ -98,7 +101,7 @@ export const PaymentSuccessPage: React.FC = () => {
           if (pollTimerRef.current) clearInterval(pollTimerRef.current);
           setPollStatus('timeout');
         } else {
-          checkStatus();
+          checkStatus('poll');
         }
         return next;
       });
@@ -114,7 +117,7 @@ export const PaymentSuccessPage: React.FC = () => {
   const handleCheckAgain = () => {
     setPollStatus('polling');
     setAttempts(0);
-    checkStatus();
+    checkStatus('verify');
 
     if (pollTimerRef.current) clearInterval(pollTimerRef.current);
     pollTimerRef.current = setInterval(() => {
@@ -124,7 +127,7 @@ export const PaymentSuccessPage: React.FC = () => {
           if (pollTimerRef.current) clearInterval(pollTimerRef.current);
           setPollStatus('timeout');
         } else {
-          checkStatus();
+          checkStatus('poll');
         }
         return next;
       });
@@ -133,13 +136,13 @@ export const PaymentSuccessPage: React.FC = () => {
 
   if (isInvalidParam) {
     return (
-      <div className="app-shell items-center justify-center bg-ivory px-4 py-16">
-        <div className="surface mx-auto w-full max-w-md space-y-5 p-8 text-center">
+      <div className="app-shell items-center justify-center bg-ivory px-5 py-16 sm:px-6">
+        <div className="surface mx-auto w-full max-w-md space-y-6 p-8 text-center">
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-soft text-brand">
             <AlertCircle className="h-6 w-6" />
           </span>
-          <div className="space-y-1.5">
-            <h1 className="font-serif text-2xl font-semibold tracking-[-0.02em] text-ink">
+          <div className="space-y-2">
+            <h1 className="font-display text-2xl font-semibold tracking-[-0.02em] text-ink">
               Invalid payment reference
             </h1>
             <p className="text-[0.875rem] leading-relaxed text-ink-muted">
@@ -159,16 +162,16 @@ export const PaymentSuccessPage: React.FC = () => {
     <div className="app-shell bg-ivory paper">
       <header className="app-bar">
         <div className="mx-auto flex h-16 w-full max-w-2xl items-center justify-between px-4">
-          <Link to="/" className="flex items-center gap-2.5">
+          <Link to="/" className="flex items-center gap-3">
             <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-brand text-gold-soft">
               <Heart className="h-4 w-4 fill-current stroke-none" />
             </span>
-            <span className="font-serif text-[1.25rem] font-semibold tracking-[-0.02em] text-ink">
+            <span className="font-display text-[1.25rem] font-semibold tracking-[-0.02em] text-ink">
               MySoulmates
             </span>
           </Link>
 
-          <span className="flex items-center gap-1.5 text-[0.72rem] font-medium text-ink-faint">
+          <span className="flex items-center gap-2 text-[0.75rem] font-medium text-ink-faint">
             <Lock className="h-3 w-3 text-trust" />
             Secure verification
           </span>
@@ -187,7 +190,7 @@ export const PaymentSuccessPage: React.FC = () => {
               </div>
 
               <div className="space-y-2">
-                <h1 className="font-serif text-2xl font-semibold tracking-[-0.02em] text-ink">
+                <h1 className="font-display text-2xl font-semibold tracking-[-0.02em] text-ink">
                   Confirming your payment…
                 </h1>
                 <p className="text-[0.875rem] leading-relaxed text-ink-muted">
@@ -196,7 +199,7 @@ export const PaymentSuccessPage: React.FC = () => {
                 </p>
               </div>
 
-              <p className="flex items-center justify-center gap-2 rounded-sm border border-hairline bg-sunken px-3.5 py-2.5 text-[0.75rem] text-ink-muted">
+              <p className="flex items-center justify-center gap-2 rounded-sm border border-hairline bg-sunken px-4 py-3 text-[0.75rem] text-ink-muted">
                 <Clock className="h-3.5 w-3.5 text-ink-faint" />
                 Checking payment confirmation… (attempt {attempts + 1})
               </p>
@@ -211,7 +214,7 @@ export const PaymentSuccessPage: React.FC = () => {
               </span>
 
               <div className="space-y-2">
-                <h1 className="font-serif text-2xl font-semibold tracking-[-0.02em] text-ink">
+                <h1 className="font-display text-2xl font-semibold tracking-[-0.02em] text-ink">
                   Payment not completed
                 </h1>
                 <p className="text-[0.875rem] leading-relaxed text-ink-muted">
@@ -220,7 +223,7 @@ export const PaymentSuccessPage: React.FC = () => {
                 </p>
               </div>
 
-              <div className="space-y-2.5 pt-1">
+              <div className="space-y-3 pt-1">
                 <Link to="/payment" className="btn-primary w-full">
                   <RefreshCw className="h-3.5 w-3.5" />
                   Choose a plan again
@@ -249,7 +252,7 @@ export const PaymentSuccessPage: React.FC = () => {
               </span>
 
               <div className="space-y-2">
-                <h1 className="font-serif text-2xl font-semibold tracking-[-0.02em] text-ink">
+                <h1 className="font-display text-2xl font-semibold tracking-[-0.02em] text-ink">
                   Confirmation in progress
                 </h1>
                 <p className="text-[0.875rem] leading-relaxed text-ink-muted">
@@ -258,18 +261,18 @@ export const PaymentSuccessPage: React.FC = () => {
                 </p>
               </div>
 
-              <div className="space-y-2 rounded-md border border-gold-line bg-gold-soft p-4 text-left text-[0.78rem]">
+              <div className="space-y-2 rounded-md border border-gold-line bg-gold-soft p-4 text-left text-[0.75rem]">
                 <p className="font-semibold text-ink">Please do not pay again.</p>
                 <p className="leading-relaxed text-ink-soft">
                   If your bank has debited you, message us directly on WhatsApp with this reference
                   code:
                 </p>
-                <p className="rounded-xs border border-gold-line bg-raised p-2 text-center font-mono text-[0.85rem] font-bold tracking-[0.12em] text-ink">
+                <p className="rounded-xs border border-gold-line bg-raised p-2 text-center font-mono text-[0.875rem] font-bold tracking-[0.12em] text-ink">
                   {shortReference}
                 </p>
               </div>
 
-              <div className="space-y-2.5 pt-1">
+              <div className="space-y-3 pt-1">
                 <a
                   href={getWhatsAppSupportUrl(
                     `Hello MySoulmates Team, my payment is taking longer to confirm. My reference is ${shortReference}.`
@@ -298,7 +301,7 @@ export const PaymentSuccessPage: React.FC = () => {
               </span>
 
               <div className="space-y-2">
-                <h1 className="font-serif text-2xl font-semibold tracking-[-0.02em] text-ink">
+                <h1 className="font-display text-2xl font-semibold tracking-[-0.02em] text-ink">
                   Verification issue
                 </h1>
                 <p className="text-[0.875rem] leading-relaxed text-ink-muted">
@@ -316,7 +319,7 @@ export const PaymentSuccessPage: React.FC = () => {
       </main>
 
       <footer className="border-t border-hairline bg-raised py-6">
-        <div className="mx-auto flex w-full max-w-2xl flex-col items-center justify-between gap-3 px-4 text-[0.7rem] text-ink-faint sm:flex-row">
+        <div className="mx-auto flex w-full max-w-2xl flex-col items-center justify-between gap-3 px-5 sm:px-6 text-[0.75rem] text-ink-faint sm:flex-row">
           <p>© {new Date().getFullYear()} MySoulmates. All rights reserved.</p>
           <div className="flex items-center gap-3">
             <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-ink">

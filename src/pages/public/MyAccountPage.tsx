@@ -5,6 +5,7 @@ import {
   Briefcase,
   Camera,
   Check,
+  ChevronRight,
   Dna,
   GraduationCap,
   HeartHandshake,
@@ -19,21 +20,28 @@ import {
   Trash2,
   UserRound,
   Volume2,
+  X,
 } from 'lucide-react';
 import { MemberShell } from '../../components/member/MemberShell';
+import { BadgeCheck } from '../../components/member/BadgeCheck';
+import { VerifiedBadgeSheet } from '../../components/member/VerifiedBadgeSheet';
 import { PullToRefresh } from '../../components/member/PullToRefresh';
 import { BackButton } from '../../components/BackButton';
 import { clearMemberCaches, useMemberIdentity } from '../../hooks/useMemberData';
+import { useBadgeStatus, useBadgeName } from '../../hooks/useBadge';
 import { supabaseMember } from '../../lib/supabaseMember';
 import {
   fetchMembershipStatus,
   fetchMyProfile,
+  invalidateProfileCache,
   signedPhotoUrl,
   updateMyProfile,
   uploadMemberPhoto,
   deleteMemberPhoto,
   type MemberProfile,
 } from '../../services/memberProfile';
+import { IntentionPicker } from '../../components/member/IntentionPicker';
+import { setMyIntention, useIntentionOptions } from '../../services/intentions';
 import {
   EDUCATION_OPTIONS,
   GENOTYPE_OPTIONS,
@@ -42,6 +50,7 @@ import {
 } from '../../constants/profileOptions';
 import { validateAndNormalizeNigerianPhone } from '../../utils/phone';
 import { deleteMemberAccount } from '../../services/memberAccount';
+import { fetchPlans } from '../../services/plans';
 import { ContactPreferenceCards } from '../../components/member/ContactPreferenceCards';
 import {
   updateContactPreference,
@@ -72,8 +81,8 @@ interface FormState {
 }
 
 const inputClass =
-  'h-12 w-full rounded-md border border-hairline-strong bg-raised px-3.5 text-[0.92rem] text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none';
-const labelClass = 'mb-1.5 block text-[0.78rem] font-semibold text-ink';
+  'h-12 w-full rounded-md border border-hairline-strong bg-raised px-4 text-[0.875rem] text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none';
+const labelClass = 'mb-2 block text-[0.75rem] font-semibold text-ink';
 
 function formFromProfile(profile: MemberProfile): FormState {
   return {
@@ -103,20 +112,146 @@ function DetailRow({
   value?: string | null;
 }) {
   return (
-    <div className="flex items-start gap-2.5">
-      <span className="mt-0.5 text-ink-faint">{icon}</span>
+    <div className="flex items-start gap-3">
+      <span className="mt-1 text-ink-faint">{icon}</span>
       <div className="min-w-0">
-        <p className="text-[0.68rem] uppercase tracking-[0.08em] text-ink-faint">{label}</p>
-        <p className="text-[0.86rem] leading-snug text-ink">{value || '—'}</p>
+        <p className="text-[0.75rem] uppercase tracking-[0.08em] text-ink-faint">{label}</p>
+        <p className="text-[0.875rem] leading-snug text-ink">{value || '—'}</p>
       </div>
     </div>
   );
 }
 
+interface BadgeBoxProps {
+  status: any;
+  badgeName: string;
+  plans: any[];
+  onRenew: () => void;
+}
+
+const BadgeBox: React.FC<BadgeBoxProps> = ({ status, badgeName, plans, onRenew }) => {
+  const hasBadge = !!status?.has_badge;
+  const daysLeft = status?.days_left ?? null;
+  const totalDays = status?.total_days ?? null;
+  const planName = status?.plan_name ?? null;
+  const endsAt = status?.ends_at ?? null;
+  const startsAt = status?.starts_at ?? null;
+  const hasPaidPlan = !!status?.has_paid_plan;
+  const name = status?.badge_name || badgeName || 'Badge';
+  const color = status?.badge_color || '#3B82F6';
+  const check = status?.badge_check_color || '#FFFFFF';
+  const gradient = color.startsWith('linear-gradient');
+  const tint = gradient ? '#F5B5441a' : `${color}14`;
+  const line = gradient ? '#F5B54455' : `${color}55`;
+
+  const endingSoon =
+    hasBadge &&
+    daysLeft != null &&
+    (totalDays != null && totalDays <= 3 ? daysLeft <= 1 : daysLeft <= 2);
+
+  const price = planName ? (plans.find((p: any) => p.name === planName)?.price_ngn ?? null) : null;
+
+  let pct = 100;
+  if (hasBadge) {
+    if (startsAt && endsAt) {
+      const s = new Date(startsAt).getTime();
+      const e = new Date(endsAt).getTime();
+      const now = Date.now();
+      if (e > s) pct = Math.min(100, Math.max(0, ((now - s) / (e - s)) * 100));
+    } else if (totalDays && daysLeft != null) {
+      pct = Math.min(100, Math.max(0, ((totalDays - daysLeft) / totalDays) * 100));
+    }
+  }
+
+  const endsDateStr = endsAt
+    ? new Date(endsAt).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })
+    : null;
+
+  if (!hasBadge) {
+    return (
+      <div className="mt-3 rounded-md border border-hairline bg-sunken px-4 py-3">
+        <div className="flex items-center gap-2">
+          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ink-faint/20">
+            <BadgeCheck size={14} color="#9CA3AF" checkColor="#FFFFFF" glow={false} />
+          </span>
+          <p className="text-[0.75rem] font-semibold text-ink">
+            {hasPaidPlan ? 'Badge ended' : 'Get a badge with any plan'}
+          </p>
+        </div>
+        <button type="button" onClick={onRenew} className="btn-secondary mt-2 w-full !min-h-[36px] text-[0.75rem]">
+          See plans
+        </button>
+      </div>
+    );
+  }
+
+  if (endingSoon) {
+    return (
+      <div className="mt-3 rounded-md border border-gold-line bg-gold-soft px-4 py-3">
+        <div className="flex items-center justify-between gap-2">
+          <p className="flex items-center gap-2 text-[0.75rem] font-semibold text-ink">
+            <BadgeCheck size={14} color={color} checkColor={check} />
+            {name}
+          </p>
+          <p className="text-[0.75rem] font-semibold text-gold">
+            {daysLeft === 0 ? 'Ends today' : `${daysLeft} day${daysLeft === 1 ? '' : 's'} left`}
+          </p>
+        </div>
+        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-gold/20">
+          <div className="h-full rounded-full bg-gold" style={{ width: `${pct}%` }} />
+        </div>
+        <p className="mt-2 text-[0.75rem] text-ink-soft">
+          Your badge and {planName || 'plan'} end {daysLeft === 0 ? 'today' : endsDateStr || `in ${daysLeft} day${daysLeft === 1 ? '' : 's'}`}. Renew to keep your badge and connections.
+        </p>
+        <button type="button" onClick={onRenew} className="btn-primary mt-2 w-full !min-h-[36px] text-[0.75rem]">
+          Renew {planName ? `${planName}` : 'plan'}
+          {price != null ? ` · ₦${price.toLocaleString()}` : ''}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="mt-3 rounded-md px-4 py-3"
+      style={{ backgroundColor: tint, border: `1px solid ${line}` }}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <p className="flex items-center gap-2 text-[0.75rem] font-semibold text-ink">
+          <BadgeCheck size={15} color={color} checkColor={check} />
+          {name}
+        </p>
+        {daysLeft != null && (
+          <p className="text-[0.75rem] font-semibold" style={{ color: gradient ? '#B45309' : color }}>
+            {daysLeft} day{daysLeft === 1 ? '' : 's'} left
+          </p>
+        )}
+      </div>
+      {daysLeft != null && totalDays != null && (
+        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: line }}>
+          <div
+            className="h-full rounded-full"
+            style={{
+              width: `${pct}%`,
+              backgroundColor: gradient ? '#F5B544' : color,
+            }}
+          />
+        </div>
+      )}
+      <p className="mt-2 text-[0.75rem] text-ink-soft">
+        Active with your {planName || 'paid'} plan
+        {endsDateStr ? ` until ${endsDateStr}.` : '.'} Members see your badge on your profile.
+      </p>
+    </div>
+  );
+};
+
 export const MyAccountPage: React.FC = () => {
   const navigate = useNavigate();
   const identity = useMemberIdentity();
   const session = identity.session;
+  const badgeStatus = useBadgeStatus(identity.userId);
+  const { data: badgeName } = useBadgeName();
   const loading = identity.loading;
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   /** Hydrate the editable copy once per member; later saves own the state. */
@@ -124,6 +259,8 @@ export const MyAccountPage: React.FC = () => {
 
   const [profile, setProfile] = useState<MemberProfile | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [plans, setPlans] = useState<any[]>([]);
+  const [badgeSheetOpen, setBadgeSheetOpen] = useState(false);
   const planLabel = identity.planLabel;
   const [busy, setBusy] = useState(true);
   const [pageError, setPageError] = useState<string | null>(null);
@@ -146,8 +283,55 @@ export const MyAccountPage: React.FC = () => {
   const [pushOn, setPushOn] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
 
+  const intentions = useIntentionOptions();
+  const [intentionSheet, setIntentionSheet] = useState(false);
+  const [intentionDraft, setIntentionDraft] = useState<string | null>(null);
+  const [intentionSaving, setIntentionSaving] = useState(false);
+  const [intentionError, setIntentionError] = useState<string | null>(null);
+  const [intentionNote, setIntentionNote] = useState<string | null>(null);
+
+  const currentIntention =
+    profile?.intention ??
+    intentions.options.find((option) => option.id === profile?.intention_id) ??
+    intentions.mine ??
+    null;
+
+  const openIntentionSheet = () => {
+    setIntentionDraft(currentIntention?.id ?? null);
+    setIntentionError(null);
+    setIntentionSheet(true);
+  };
+
+  const saveIntention = async () => {
+    if (!intentionDraft || intentionSaving) return;
+    setIntentionSaving(true);
+    setIntentionError(null);
+
+    const result = await setMyIntention(intentionDraft);
+    setIntentionSaving(false);
+
+    if (!result.ok || !result.intention) {
+      setIntentionError(result.error || 'Your intention could not be saved. Please try again.');
+      return;
+    }
+
+    const saved = result.intention;
+    setProfile((previous) =>
+      previous ? { ...previous, intention_id: saved.id, intention: saved } : previous
+    );
+    invalidateProfileCache();
+    identity.refresh();
+    setIntentionSheet(false);
+    setIntentionNote('Your intention is updated.');
+    window.setTimeout(() => setIntentionNote(null), 4000);
+  };
+
   useEffect(() => {
     document.title = 'My profile | MySoulmates';
+  }, []);
+
+  useEffect(() => {
+    fetchPlans().then((r) => setPlans(r.data || []));
   }, []);
 
   // Everything here already lives in the shared member cache, so opening this
@@ -418,8 +602,8 @@ export const MyAccountPage: React.FC = () => {
     return (
       <MemberShell planLabel={planLabel ?? undefined} active="discover">
         <div className="shell py-16 text-center">
-          <h1 className="font-serif text-lg font-semibold text-ink">Profile unavailable</h1>
-          <p className="mx-auto mt-1.5 max-w-sm text-[0.85rem] leading-relaxed text-ink-muted">
+          <h1 className="font-display text-lg font-semibold text-ink">Profile unavailable</h1>
+          <p className="mx-auto mt-2 max-w-sm text-[0.875rem] leading-relaxed text-ink-muted">
             {pageError || 'We could not load your profile right now.'}
           </p>
           <Link to="/dashboard" className="btn-secondary mt-4">
@@ -440,10 +624,38 @@ export const MyAccountPage: React.FC = () => {
       active="discover"
     >
       <PullToRefresh>
-      <div className="shell py-5 sm:py-8">
+      <div className="shell py-6 sm:py-8">
         <BackButton label="Back to matches" fallback="/dashboard" className="mb-4" />
 
         <div className="mx-auto max-w-2xl">
+          {/* Verification moved out of the bottom nav and into the profile. */}
+          <Link
+            to="/verified"
+            className="mb-4 flex items-center gap-3 rounded-lg border border-hairline bg-raised p-4 shadow-raise transition-colors hover:border-hairline-strong"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft">
+              <BadgeCheck
+                size={22}
+                color={badgeStatus.data?.has_badge ? badgeStatus.data.badge_color || '#3B82F6' : '#3B82F6'}
+                checkColor={
+                  badgeStatus.data?.has_badge ? badgeStatus.data.badge_check_color || '#FFFFFF' : '#FFFFFF'
+                }
+                title={badgeStatus.data?.badge_name || badgeName || 'Verified'}
+              />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[0.875rem] font-semibold text-ink">
+                {badgeStatus.data?.has_badge ? 'Your verified badge' : 'Get verified'}
+              </span>
+              <span className="mt-1 block text-[0.75rem] leading-snug text-ink-muted">
+                {badgeStatus.data?.has_badge
+                  ? 'See your badge, its colour and how long it lasts.'
+                  : 'Add a verified badge so members trust you faster.'}
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-ink-faint" />
+          </Link>
+
           <div className="overflow-hidden rounded-lg border border-hairline bg-raised shadow-raise">
             <div className="relative aspect-[4/5] bg-sunken sm:aspect-[16/10]">
               {displayPhoto ? (
@@ -461,7 +673,7 @@ export const MyAccountPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-raised/95 px-3 py-1.5 text-[0.75rem] font-semibold text-ink shadow-raise"
+                  className="absolute bottom-3 right-3 inline-flex items-center gap-2 rounded-full bg-raised/95 px-3 py-2 text-[0.75rem] font-semibold text-ink shadow-raise"
                 >
                   <Camera className="h-3.5 w-3.5" />
                   {photo ? 'Photo selected' : 'Change photo'}
@@ -489,11 +701,21 @@ export const MyAccountPage: React.FC = () => {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="eyebrow">Your profile</p>
-                  <h1 className="mt-1 font-serif text-[clamp(1.4rem,4.5vw,1.85rem)] font-semibold leading-tight tracking-[-0.02em] text-ink">
+                  <h1 className="mt-1 flex items-center gap-2 font-display text-[clamp(1.4rem,4.5vw,1.85rem)] font-semibold leading-tight tracking-[-0.02em] text-ink">
                     {profile.full_name}
                     {profile.age ? <span className="text-ink-muted">, {profile.age}</span> : null}
+                    {badgeStatus.data?.has_badge && (
+                      <BadgeCheck
+                        size={20}
+                        asButton
+                        onClick={() => setBadgeSheetOpen(true)}
+                        color={badgeStatus.data?.badge_color || '#3B82F6'}
+                        checkColor={badgeStatus.data?.badge_check_color || '#FFFFFF'}
+                        title={badgeStatus.data?.badge_name || badgeName || 'Badge'}
+                      />
+                    )}
                   </h1>
-                  <p className="mt-1 text-[0.88rem] text-ink-muted">
+                  <p className="mt-1 text-[0.875rem] text-ink-muted">
                     {[profile.occupation, profile.state_of_residence].filter(Boolean).join(' · ')}
                   </p>
                 </div>
@@ -507,11 +729,11 @@ export const MyAccountPage: React.FC = () => {
               </div>
 
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-sunken px-2.5 py-1 text-[0.7rem] font-medium text-ink-muted">
+                <span className="inline-flex items-center gap-1 rounded-full bg-sunken px-3 py-1 text-[0.75rem] font-medium text-ink-muted">
                   <Sparkles className="h-3 w-3" />
                   {planLabel || 'Free member'}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-sunken px-2.5 py-1 text-[0.7rem] font-medium text-ink-muted">
+                <span className="inline-flex items-center gap-1 rounded-full bg-sunken px-3 py-1 text-[0.75rem] font-medium text-ink-muted">
                   {profile.status === 'approved' ? (
                     <>
                       <Check className="h-3 w-3 text-trust" /> Approved profile
@@ -524,8 +746,17 @@ export const MyAccountPage: React.FC = () => {
                 </span>
               </div>
 
+              {!editing && (
+                <BadgeBox
+                  status={badgeStatus.data}
+                  badgeName={badgeName || 'Verified member'}
+                  plans={plans}
+                  onRenew={() => navigate('/plans')}
+                />
+              )}
+
               {saved && !editing && (
-                <p className="mt-3 flex items-center gap-1.5 rounded-sm bg-trust-soft px-3 py-2 text-[0.78rem] text-trust">
+                <p className="mt-3 flex items-center gap-2 rounded-sm bg-trust-soft px-3 py-2 text-[0.75rem] text-trust">
                   <Check className="h-3.5 w-3.5" /> Your profile is updated.
                 </p>
               )}
@@ -533,15 +764,15 @@ export const MyAccountPage: React.FC = () => {
               {!editing ? (
                 <>
                   {profile.bio && (
-                    <div className="mt-5">
+                    <div className="mt-6">
                       <p className="label-caps text-ink-faint">About you</p>
-                      <p className="mt-1.5 whitespace-pre-line text-[0.88rem] leading-relaxed text-ink-soft">
+                      <p className="mt-2 whitespace-pre-line text-[0.875rem] leading-relaxed text-ink-soft">
                         {profile.bio}
                       </p>
                     </div>
                   )}
 
-                  <div className="mt-5 grid grid-cols-1 gap-3 rounded-md bg-sunken p-4 sm:grid-cols-2">
+                  <div className="mt-6 grid grid-cols-1 gap-3 rounded-md bg-sunken p-4 sm:grid-cols-2">
                     <DetailRow
                       icon={<MapPin className="h-4 w-4" />}
                       label="Lives in"
@@ -586,13 +817,13 @@ export const MyAccountPage: React.FC = () => {
                     />
                   </div>
 
-                  <p className="mt-3 text-[0.72rem] leading-relaxed text-ink-faint">
+                  <p className="mt-3 text-[0.75rem] leading-relaxed text-ink-faint">
                     Members whose profile you unlock see your photo, details and WhatsApp number.
                     Locked profiles never see your contact.
                   </p>
                 </>
               ) : (
-                <form onSubmit={handleSave} className="mt-5 space-y-4" noValidate>
+                <form onSubmit={handleSave} className="mt-6 space-y-4" noValidate>
                   <div>
                     <label htmlFor="full_name" className={labelClass}>
                       Full name
@@ -772,9 +1003,9 @@ export const MyAccountPage: React.FC = () => {
                       rows={4}
                       value={form?.bio ?? ''}
                       onChange={(event) => set('bio', event.target.value)}
-                      className="w-full rounded-md border border-hairline-strong bg-raised px-3.5 py-3 text-[0.92rem] leading-relaxed text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none"
+                      className="w-full rounded-md border border-hairline-strong bg-raised px-4 py-3 text-[0.875rem] leading-relaxed text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none"
                     />
-                    <p className="mt-1 text-[0.7rem] text-ink-faint">
+                    <p className="mt-1 text-[0.75rem] text-ink-faint">
                       {(form?.bio ?? '').trim().length} characters · 50 minimum
                     </p>
                   </div>
@@ -782,7 +1013,7 @@ export const MyAccountPage: React.FC = () => {
                   {error && (
                     <p
                       role="alert"
-                      className="rounded-sm bg-brand-soft px-3 py-2 text-[0.8rem] text-brand"
+                      className="rounded-sm bg-brand-soft px-3 py-2 text-[0.75rem] text-brand"
                     >
                       {error}
                     </p>
@@ -818,12 +1049,61 @@ export const MyAccountPage: React.FC = () => {
             </div>
           </div>
 
+          {!editing && intentions.enabled && (
+            <div
+              data-testid="my-intention"
+              className="mt-4 rounded-lg border border-hairline bg-raised p-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="eyebrow">Your intention</p>
+                  <h2 className="mt-1 font-display text-[1rem] font-semibold leading-tight text-ink">
+                    What you are looking for
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={openIntentionSheet}
+                  className="btn-secondary shrink-0 !min-h-[36px] !px-3 !text-[0.75rem]"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  Edit
+                </button>
+              </div>
+
+              <div className="mt-3">
+                {currentIntention ? (
+                  <span className="inline-flex items-center gap-2 rounded-full border border-brand-line bg-brand-soft px-3 py-1 text-[0.75rem] font-semibold text-brand">
+                    <span aria-hidden className="text-[0.875rem] leading-none">
+                      {currentIntention.emoji}
+                    </span>
+                    {currentIntention.label}
+                  </span>
+                ) : (
+                  <p className="text-[0.75rem] leading-relaxed text-ink-muted">
+                    No tag yet. Choose one so members know what you want.
+                  </p>
+                )}
+              </div>
+
+              <p className="mt-2 text-[0.75rem] text-ink-faint">
+                It shows as a small tag on your profile and on your card in Discover.
+              </p>
+
+              {intentionNote && (
+                <p className="mt-2 rounded-sm bg-trust-soft px-3 py-2 text-[0.75rem] text-trust">
+                  {intentionNote}
+                </p>
+              )}
+            </div>
+          )}
+
           {!editing && (
             <div className="mt-4 rounded-lg border border-hairline bg-raised p-4">
-              <h2 className="font-serif text-[1.02rem] font-semibold leading-tight text-ink">
+              <h2 className="font-display text-[1rem] font-semibold leading-tight text-ink">
                 Privacy &amp; contact
               </h2>
-              <p className="mt-1 text-[0.76rem] leading-relaxed text-ink-muted">
+              <p className="mt-1 text-[0.75rem] leading-relaxed text-ink-muted">
                 Choose how people interested in you reach you. Changing it takes effect
                 immediately.
               </p>
@@ -836,13 +1116,13 @@ export const MyAccountPage: React.FC = () => {
                   name="contact-preference-account"
                 />
               </div>
-              <p className="mt-2 text-[0.72rem] text-ink-faint">
+              <p className="mt-2 text-[0.75rem] text-ink-faint">
                 You can change this anytime. Your WhatsApp number is never shown on your profile.
               </p>
 
               <div className="mt-4 space-y-2 border-t border-hairline pt-3">
                 <label className="flex items-center justify-between gap-3">
-                  <span className="flex items-center gap-2 text-[0.82rem] font-medium text-ink">
+                  <span className="flex items-center gap-2 text-[0.75rem] font-medium text-ink">
                     <Volume2 className="h-4 w-4 text-ink-faint" /> Notification sound
                   </span>
                   <input
@@ -854,10 +1134,10 @@ export const MyAccountPage: React.FC = () => {
                 </label>
 
                 <label className="flex items-center justify-between gap-3">
-                  <span className="flex items-center gap-2 text-[0.82rem] font-medium text-ink">
+                  <span className="flex items-center gap-2 text-[0.75rem] font-medium text-ink">
                     <Bell className="h-4 w-4 text-ink-faint" /> Push notifications
                     {!pushSupported() && (
-                      <span className="text-[0.68rem] font-normal text-ink-faint">
+                      <span className="text-[0.75rem] font-normal text-ink-faint">
                         (not supported here)
                       </span>
                     )}
@@ -873,7 +1153,7 @@ export const MyAccountPage: React.FC = () => {
               </div>
 
               {settingsNote && (
-                <p className="mt-3 rounded-sm bg-trust-soft px-3 py-2 text-[0.76rem] text-trust">
+                <p className="mt-3 rounded-sm bg-trust-soft px-3 py-2 text-[0.75rem] text-trust">
                   {settingsNote}
                 </p>
               )}
@@ -889,15 +1169,15 @@ export const MyAccountPage: React.FC = () => {
                     setConfirmDelete(true);
                     setDeleteError(null);
                   }}
-                  className="inline-flex items-center gap-1.5 text-[0.78rem] font-medium text-ink-faint transition-colors hover:text-brand"
+                  className="inline-flex items-center gap-2 text-[0.75rem] font-medium text-ink-faint transition-colors hover:text-brand"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   Delete my account
                 </button>
               ) : (
                 <div>
-                  <p className="text-[0.86rem] font-semibold text-ink">Delete your account?</p>
-                  <p className="mt-1 text-[0.78rem] leading-relaxed text-ink-muted">
+                  <p className="text-[0.875rem] font-semibold text-ink">Delete your account?</p>
+                  <p className="mt-1 text-[0.75rem] leading-relaxed text-ink-muted">
                     You are about to delete your account. Your profile, photos and matches will be
                     permanently deleted and cannot be restored — you can only come back by
                     registering again.
@@ -906,7 +1186,7 @@ export const MyAccountPage: React.FC = () => {
                   {deleteError && (
                     <p
                       role="alert"
-                      className="mt-2 rounded-sm bg-brand-soft px-3 py-2 text-[0.78rem] text-brand"
+                      className="mt-2 rounded-sm bg-brand-soft px-3 py-2 text-[0.75rem] text-brand"
                     >
                       {deleteError}
                     </p>
@@ -917,7 +1197,7 @@ export const MyAccountPage: React.FC = () => {
                       type="button"
                       onClick={handleDeleteAccount}
                       disabled={deleting}
-                      className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-md bg-brand px-3.5 text-[0.82rem] font-semibold text-white transition-colors hover:bg-brand-deep disabled:opacity-60"
+                      className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-md bg-brand px-4 text-[0.75rem] font-semibold text-white transition-colors hover:bg-brand-deep disabled:opacity-60"
                     >
                       {deleting ? (
                         <>
@@ -945,6 +1225,85 @@ export const MyAccountPage: React.FC = () => {
         </div>
       </div>
       </PullToRefresh>
+      {intentionSheet && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Choose your intention"
+          className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center"
+        >
+          <button
+            type="button"
+            aria-label="Close intention editor"
+            onClick={() => setIntentionSheet(false)}
+            className="absolute inset-0 cursor-default bg-scrim/55 backdrop-blur-[2px]"
+          />
+
+          <div className="relative max-h-[88dvh] w-full max-w-md animate-settle overflow-y-auto overscroll-contain rounded-t-[24px] border border-hairline bg-raised p-5 pb-[calc(env(safe-area-inset-bottom,0px)+1.25rem)] shadow-lift sm:rounded-[26px] sm:pb-6">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="eyebrow">Your intention</p>
+                <h2 className="mt-1 font-display text-lg font-semibold text-ink">
+                  What are you looking for?
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIntentionSheet(false)}
+                aria-label="Close intention editor"
+                className="tap-target rounded-full text-ink-faint transition-colors hover:bg-sunken hover:text-ink"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4">
+              <IntentionPicker
+                options={intentions.options}
+                value={intentionDraft}
+                onChange={setIntentionDraft}
+                name="intention-account"
+                disabled={intentionSaving}
+              />
+            </div>
+
+            {intentionError && (
+              <p role="alert" className="mt-3 rounded-sm bg-brand-soft px-3 py-2 text-[0.75rem] text-brand">
+                {intentionError}
+              </p>
+            )}
+
+            <button
+              type="button"
+              onClick={() => void saveIntention()}
+              disabled={!intentionDraft || intentionSaving}
+              className="btn-primary mt-4 w-full disabled:opacity-60"
+            >
+              {intentionSaving ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" /> Saving…
+                </>
+              ) : (
+                <>
+                  <Check className="h-4 w-4" /> Save intention
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <VerifiedBadgeSheet
+        open={badgeSheetOpen}
+        onClose={() => setBadgeSheetOpen(false)}
+        kind="profile"
+        firstName={profile?.full_name?.split(' ')[0]}
+        status={badgeStatus.data}
+        badgeName={badgeStatus.data?.badge_name}
+        badgeColor={badgeStatus.data?.badge_color}
+        badgeCheckColor={badgeStatus.data?.badge_check_color}
+        planName={badgeStatus.data?.plan_name}
+      />
     </MemberShell>
   );
 };

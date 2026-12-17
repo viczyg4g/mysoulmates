@@ -250,6 +250,115 @@ Deno.serve(async (req: Request) => {
       return reply({ token: latest.access_token });
     }
 
+    // ---------------------------------------------------------------
+    // "recheck": I paid but I'm still locked. Re-reads the member's own
+    // payments and repairs a confirmed payment whose unlock was not stamped
+    // (a webhook that arrived before the profile existed, for instance).
+    // Anything still unresolved is logged for the desk with its reference.
+    // ---------------------------------------------------------------
+    if (action === "recheck") {
+      const authHeader = req.headers.get("Authorization") || req.headers.get("authorization");
+      if (!authHeader || !authHeader.toLowerCase().startsWith("bearer ")) {
+        return reply({ error: "unauthorized" }, 401);
+      }
+      const jwt = authHeader.substring(7).trim();
+      if (!jwt) return reply({ error: "unauthorized" }, 401);
+
+      const { data: userData, error: userErr } = await supabase.auth.getUser(jwt);
+      if (userErr || !userData?.user) return reply({ error: "unauthorized" }, 401);
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("id, lead_id, account_status, plan_expires_at")
+        .eq("user_id", userData.user.id)
+        .maybeSingle();
+
+      if (!profile) return reply({ error: "no_profile" }, 404);
+      if (profile.account_status === "active") {
+        return reply({ ok: true, status: "already_active" });
+      }
+
+      if (!profile.lead_id) {
+        return reply({ ok: false, status: "no_payment" });
+      }
+
+      const { data: payments, error: payErr } = await supabase
+        .from("payments")
+        .select("id, plan_id, plan_name, amount_ngn, status, paid_at")
+        .eq("lead_id", profile.lead_id)
+        .eq("status", "paid")
+        .order("paid_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (payErr) {
+        console.error("Database error (recheck payments):", payErr);
+        return reply({ error: "Database error." }, 500);
+      }
+
+      const settledPayment = payments;
+      let confirmed = settledPayment;
+
+      if (!confirmed) {
+        // Nothing paid in the database yet: ask Bachs about this member's
+        // latest pending checkout, so a lost webhook never leaves them locked.
+        const { data: pending } = await supabase
+          .from("payments")
+          .select("id, status")
+          .eq("lead_id", profile.lead_id)
+          .in("status", ["pending", "needs_review"])
+          .not("bachs_checkout_id", "is", null)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (pending?.id) {
+          try {
+            await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/verify-payment`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                apikey: Deno.env.get("SUPABASE_ANON_KEY") || "",
+              },
+              body: JSON.stringify({ payment_id: pending.id }),
+            });
+          } catch (verifyErr) {
+            console.warn("recheck could not verify with Bachs:", verifyErr);
+          }
+
+          const { data: nowPaid } = await supabase
+            .from("payments")
+            .select("id, plan_id, plan_name, amount_ngn, status, paid_at")
+            .eq("id", pending.id)
+            .eq("status", "paid")
+            .maybeSingle();
+
+          confirmed = nowPaid ?? null;
+        }
+      }
+
+      if (!confirmed) {
+        return reply({ ok: false, status: "no_paid_payment" });
+      }
+
+      // One idempotent grant writes the payment state, the profile stamp and
+      // any free Boost, whichever path gets there first.
+      const { data: granted, error: grantError } = await supabase.rpc("grant_paid_access", {
+        p_payment_id: confirmed.id,
+      });
+
+      if (grantError || !(granted as any)?.ok) {
+        console.error("Could not repair access (recheck):", grantError?.message || granted);
+        return reply({ error: "Could not unlock the account." }, 500);
+      }
+
+      console.log(
+        `recheck repaired access. payment=${confirmed.id} plan=${confirmed.plan_name || "?"}`
+      );
+
+      return reply({ ok: true, status: "unlocked", payment_id: confirmed.id });
+    }
+
     return reply({ error: "Unknown action." }, 400);
   } catch (err: any) {
     console.error("Unexpected error in member-account:", err?.message || err);

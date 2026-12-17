@@ -575,6 +575,10 @@ Deno.serve(async (req: Request) => {
 
     // 5. If already paid: mark event processed and return 200
     if (payment.status === "paid") {
+      // Repair a payment that is marked paid but whose profile stamp never
+      // landed (a webhook that failed after the payment row was written).
+      await supabase.rpc("grant_paid_access", { p_payment_id: payment.id });
+
       await supabase
         .from("webhook_events")
         .update({ processed: true })
@@ -653,45 +657,27 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // 7. For PAID: generate secure access_token and update database
+    // 7. For PAID: one idempotent grant writes the payments row, the profile
+    //    stamp (account_status / plan / dates), the plan's free Boost and the
+    //    registration status. verify-payment and the member's recheck call the
+    //    same function, so a repeated webhook can never grant twice.
     if (isPaid) {
-      const accessToken = generateAccessToken();
       const paidAmountNumber = parseFloat(rawDataAmount);
 
-      // Update payment record idempotently where status in ('pending','needs_review','failed','expired')
-      const { error: payUpdateErr } = await supabase
-        .from("payments")
-        .update({
-          status: "paid",
-          paid_at: new Date().toISOString(),
-          paid_amount: paidAmountNumber,
-          bachs_charge_id: data.charge_id || null,
-          access_token: accessToken,
-          note: paymentNote,
-        })
-        .eq("id", payment.id)
-        .in("status", ["pending", "needs_review", "failed", "expired"]);
+      const { data: granted, error: grantErr } = await supabase.rpc("grant_paid_access", {
+        p_payment_id: payment.id,
+        p_paid_amount: isNaN(paidAmountNumber) ? null : paidAmountNumber,
+        p_charge_id: data.charge_id || null,
+        p_note: paymentNote,
+      });
 
-      if (payUpdateErr) {
-        console.error("Database error updating payment status to paid:", payUpdateErr);
-        // Return 5xx so Bachs retries
-        return new Response(JSON.stringify({ error: "Failed to update payment record." }), {
+      if (grantErr || !(granted as any)?.ok) {
+        console.error("Could not grant access for a paid webhook:", grantErr?.message || granted);
+        // Return 5xx so Bachs retries; verify-payment recovers the same payment.
+        return new Response(JSON.stringify({ error: "Failed to grant access." }), {
           status: 500,
           headers: { "Content-Type": "application/json" },
         });
-      }
-
-      // Update lead status to 'paid'
-      if (payment.lead_id) {
-        const { error: leadUpdateErr } = await supabase
-          .from("leads")
-          .update({ status: "paid" })
-          .eq("id", payment.lead_id);
-
-        if (leadUpdateErr) {
-          console.error("Error setting lead status to paid:", leadUpdateErr);
-          // Non-fatal for payment, but logged
-        }
       }
 
       // 8. Mark event processed = true

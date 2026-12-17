@@ -14,6 +14,7 @@ export interface MateSearchValues {
   state: string;
   genotype: string;
   keywords: string;
+  verified: boolean;
 }
 
 export const EMPTY_MATE_SEARCH: MateSearchValues = {
@@ -22,6 +23,7 @@ export const EMPTY_MATE_SEARCH: MateSearchValues = {
   state: '',
   genotype: '',
   keywords: '',
+  verified: false,
 };
 
 const STATE_ALIASES: Record<string, string> = (() => {

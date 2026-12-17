@@ -185,7 +185,9 @@ export const NotificationBell: React.FC<Props> = ({ userId, onOpen, buttonClassN
     setToast(null);
     setOpen(false);
     onOpen?.();
-    navigate(notification.url || '/interests');
+    // An "interest received" now opens the Likes tab; everything else keeps
+    // the destination the notification already carries.
+    navigate(notification.type === 'new_interest' ? '/likes' : notification.url || '/interests');
   };
 
   const markAll = async () => {
@@ -245,7 +247,7 @@ export const NotificationBell: React.FC<Props> = ({ userId, onOpen, buttonClassN
         >
           {unread > 0 ? <BellRing className="h-5 w-5" /> : <Bell className="h-5 w-5" />}
           {unread > 0 && (
-            <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#c8102e] px-1 text-[0.58rem] font-bold leading-none text-white">
+            <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#c8102e] px-1 text-[0.75rem] font-bold leading-none text-white">
               {unread > 9 ? '9+' : unread}
             </span>
           )}
@@ -266,13 +268,13 @@ export const NotificationBell: React.FC<Props> = ({ userId, onOpen, buttonClassN
             }}
             className="fixed z-[75] flex flex-col overflow-hidden rounded-lg border border-hairline bg-raised shadow-raise"
           >
-            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-hairline px-3 py-2.5">
-              <p className="text-[0.82rem] font-semibold text-ink">Notifications</p>
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-hairline px-3 py-3">
+              <p className="text-[0.75rem] font-semibold text-ink">Notifications</p>
               {unread > 0 && (
                 <button
                   type="button"
                   onClick={markAll}
-                  className="inline-flex items-center gap-1 text-[0.7rem] font-medium text-brand hover:underline"
+                  className="inline-flex items-center gap-1 text-[0.75rem] font-medium text-brand hover:underline"
                 >
                   <CheckCheck className="h-3.5 w-3.5" /> Mark all read
                 </button>
@@ -285,7 +287,7 @@ export const NotificationBell: React.FC<Props> = ({ userId, onOpen, buttonClassN
                   <Loader2 className="h-5 w-5 animate-spin text-brand" />
                 </div>
               ) : items.length === 0 ? (
-                <p className="px-4 py-8 text-center text-[0.8rem] leading-relaxed text-ink-muted">
+                <p className="px-4 py-8 text-center text-[0.75rem] leading-relaxed text-ink-muted">
                   Nothing yet. When someone is interested in you, it will show up here.
                 </p>
               ) : (
@@ -295,24 +297,24 @@ export const NotificationBell: React.FC<Props> = ({ userId, onOpen, buttonClassN
                     type="button"
                     role="menuitem"
                     onClick={() => void openNotification(notification)}
-                    className={`block w-full border-b border-hairline px-3.5 py-3 text-left transition-colors last:border-b-0 hover:bg-ivory ${
+                    className={`block w-full border-b border-hairline px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-ivory ${
                       notification.is_read ? '' : 'bg-brand-soft/40'
                     }`}
                   >
-                    <div className="flex items-start gap-2.5">
+                    <div className="flex items-start gap-3">
                       <span
-                        className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${
+                        className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${
                           notification.is_read ? 'bg-transparent' : 'bg-brand'
                         }`}
                       />
                       <div className="min-w-0">
-                        <p className="text-[0.82rem] font-semibold leading-snug text-ink">
+                        <p className="text-[0.75rem] font-semibold leading-snug text-ink">
                           {notification.title}
                         </p>
-                        <p className="mt-0.5 line-clamp-2 text-[0.76rem] leading-relaxed text-ink-muted">
+                        <p className="mt-1 line-clamp-2 text-[0.75rem] leading-relaxed text-ink-muted">
                           {notification.body}
                         </p>
-                        <p className="mt-1 text-[0.66rem] text-ink-faint">
+                        <p className="mt-1 text-[0.75rem] text-ink-faint">
                           {timeAgo(notification.created_at)}
                         </p>
                       </div>
@@ -329,7 +331,7 @@ export const NotificationBell: React.FC<Props> = ({ userId, onOpen, buttonClassN
                 onOpen?.();
                 navigate('/interests');
               }}
-              className="block w-full shrink-0 border-t border-hairline px-3 py-2.5 text-center text-[0.76rem] font-semibold text-brand hover:bg-ivory"
+              className="block w-full shrink-0 border-t border-hairline px-3 py-3 text-center text-[0.75rem] font-semibold text-brand hover:bg-ivory"
             >
               Open Interests
             </button>
@@ -344,17 +346,17 @@ export const NotificationBell: React.FC<Props> = ({ userId, onOpen, buttonClassN
           onClick={() => void openNotification(toast)}
           className="fixed left-1/2 top-3 z-[80] w-[min(22rem,calc(100vw-1.5rem))] -translate-x-1/2 rounded-lg border border-hairline bg-raised px-4 py-3 text-left shadow-raise"
         >
-          <p className="text-[0.84rem] font-semibold text-ink">{toast.title}</p>
-          <p className="mt-0.5 line-clamp-2 text-[0.76rem] leading-relaxed text-ink-muted">
+          <p className="text-[0.875rem] font-semibold text-ink">{toast.title}</p>
+          <p className="mt-1 line-clamp-2 text-[0.75rem] leading-relaxed text-ink-muted">
             {toast.body}
           </p>
         </button>
       )}
 
       {pushCard && !open && (
-        <div className="fixed bottom-24 left-3 right-3 z-40 rounded-lg border border-hairline bg-raised p-4 shadow-raise md:bottom-5 md:left-auto md:right-5 md:w-80">
+        <div className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+7rem)] left-3 right-3 z-40 rounded-lg border border-hairline bg-raised p-4 shadow-raise md:bottom-6 md:left-auto md:right-5 md:w-80">
           <div className="flex items-start justify-between gap-2">
-            <p className="text-[0.84rem] font-semibold leading-snug text-ink">
+            <p className="text-[0.875rem] font-semibold leading-snug text-ink">
               Turn on notifications so you never miss someone who's interested in you 💌
             </p>
             <button
@@ -368,17 +370,17 @@ export const NotificationBell: React.FC<Props> = ({ userId, onOpen, buttonClassN
           </div>
 
           {iosGuide ? (
-            <p className="mt-2 text-[0.76rem] leading-relaxed text-ink-muted">
+            <p className="mt-2 text-[0.75rem] leading-relaxed text-ink-muted">
               To get notifications on iPhone: tap <strong>Share</strong> →{' '}
               <strong>Add to Home Screen</strong>, then open MySoulmates from your Home Screen.
             </p>
           ) : (
-            <p className="mt-1.5 text-[0.76rem] leading-relaxed text-ink-muted">
+            <p className="mt-2 text-[0.75rem] leading-relaxed text-ink-muted">
               We only ask your browser when you tap Turn on.
             </p>
           )}
 
-          {pushNote && <p className="mt-2 text-[0.72rem] text-brand">{pushNote}</p>}
+          {pushNote && <p className="mt-2 text-[0.75rem] text-brand">{pushNote}</p>}
 
           <div className="mt-3 flex gap-2">
             {!iosGuide && (
@@ -386,12 +388,12 @@ export const NotificationBell: React.FC<Props> = ({ userId, onOpen, buttonClassN
                 type="button"
                 onClick={turnOnPush}
                 disabled={pushBusy}
-                className="btn-primary flex-1 !min-h-[38px] !text-[0.8rem] disabled:opacity-60"
+                className="btn-primary flex-1 !min-h-[38px] !text-[0.75rem] disabled:opacity-60"
               >
                 {pushBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Turn on'}
               </button>
             )}
-            <button type="button" onClick={dismissPush} className="btn-quiet !min-h-[38px] !text-[0.8rem]">
+            <button type="button" onClick={dismissPush} className="btn-quiet !min-h-[38px] !text-[0.75rem]">
               Later
             </button>
           </div>

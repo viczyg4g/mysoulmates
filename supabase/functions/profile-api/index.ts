@@ -144,7 +144,7 @@ Deno.serve(async (req: Request) => {
     // Look up payment by token where status = 'paid'
     const { data: payment, error: payErr } = await supabase
       .from("payments")
-      .select("id, lead_id, plan_id, plan_name, status, paid_at, created_at")
+      .select("id, lead_id, plan_id, plan_name, amount_ngn, status, paid_at, created_at")
       .eq("access_token", token.trim())
       .eq("status", "paid")
       .maybeSingle();
@@ -212,6 +212,9 @@ Deno.serve(async (req: Request) => {
           profile_submitted: !!profile,
           profile_status: profile ? profile.status : null,
           membership_active: membershipActive,
+          // The confirmation page fires the Purchase pixel once per payment.
+          amount_paid: Number(payment.amount_ngn || 0),
+          paid_at: payment.paid_at || null,
         }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );

@@ -27,16 +27,16 @@ export const AppUpdateBanner: React.FC = () => {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+5.75rem)] left-1/2 z-[70] flex w-[min(23rem,calc(100vw-1.5rem))] -translate-x-1/2 items-center gap-3 rounded-full border border-hairline bg-raised py-2 pl-3.5 pr-2 shadow-lift md:bottom-6 md:left-auto md:right-6 md:translate-x-0"
+      className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+7rem)] left-1/2 z-[70] flex w-[min(23rem,calc(100vw-1.5rem))] -translate-x-1/2 items-center gap-3 rounded-full border border-hairline bg-raised py-2 pl-4 pr-2 shadow-lift md:bottom-6 md:left-auto md:right-6 md:translate-x-0"
     >
-      <p className="min-w-0 flex-1 text-[0.78rem] font-medium leading-snug text-ink">
+      <p className="min-w-0 flex-1 text-[0.75rem] font-medium leading-snug text-ink">
         A new version of MySoulmates is ready
       </p>
       <button
         type="button"
         onClick={applyUpdate}
         disabled={state === 'applying'}
-        className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-brand px-3.5 py-2 text-[0.75rem] font-semibold text-white transition-opacity disabled:opacity-70"
+        className="inline-flex shrink-0 items-center gap-2 rounded-full bg-brand px-4 py-2 text-[0.75rem] font-semibold text-white transition-opacity disabled:opacity-70"
       >
         <RefreshCw className={`h-3.5 w-3.5 ${state === 'applying' ? 'ptr-rotate' : ''}`} />
         {state === 'applying' ? 'Updating…' : 'Update'}

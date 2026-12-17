@@ -205,7 +205,7 @@ export const AdminResponsesPage: React.FC = () => {
     <div className="space-y-6 pb-16">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed top-6 right-6 z-50 bg-ink text-white text-xs sm:text-sm px-5 py-3.5 rounded-md shadow-2xl border border-ink-soft flex items-center gap-3 animate-fade-in max-w-md">
+        <div className="fixed top-6 right-6 z-50 bg-ink text-white text-xs sm:text-sm px-5 py-4 rounded-md shadow-2xl border border-ink-soft flex items-center gap-3 animate-fade-in max-w-md">
           <CheckCircle2 className="w-5 h-5 text-trust shrink-0" />
           <span>{toastMessage}</span>
         </div>
@@ -217,10 +217,10 @@ export const AdminResponsesPage: React.FC = () => {
           <span className="text-xs font-semibold text-brand uppercase tracking-widest font-mono">
             Matchmaking Operations
           </span>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink mt-1">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink mt-1">
             Responses & Reports Queue
           </h1>
-          <p className="text-xs sm:text-sm text-sunken0 mt-0.5">
+          <p className="text-xs sm:text-sm text-sunken0 mt-1">
             Follow up on member interest, coordinate mutual introductions, and review safety reports.
           </p>
         </div>
@@ -229,7 +229,7 @@ export const AdminResponsesPage: React.FC = () => {
           type="button"
           onClick={currentTab === 'interested' ? fetchResponses : fetchReports}
           disabled={isResponsesLoading || isReportsLoading}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-md border border-hairline text-ink-soft hover:bg-sunken text-xs font-semibold transition-colors cursor-pointer self-start sm:self-center disabled:opacity-50"
+          className="inline-flex items-center gap-2 px-4 py-3 rounded-md border border-hairline text-ink-soft hover:bg-sunken text-xs font-semibold transition-colors cursor-pointer self-start sm:self-center disabled:opacity-50"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${(isResponsesLoading || isReportsLoading) ? 'animate-spin' : ''}`} />
           <span>Refresh</span>
@@ -241,7 +241,7 @@ export const AdminResponsesPage: React.FC = () => {
         <button
           type="button"
           onClick={() => handleTabChange('interested')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-md text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+          className={`flex items-center gap-2 px-4 py-3 rounded-md text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
             currentTab === 'interested'
               ? 'bg-brand text-white shadow-raise'
               : 'bg-raised text-ink-muted hover:bg-sunken border border-hairline'
@@ -250,7 +250,7 @@ export const AdminResponsesPage: React.FC = () => {
           <HeartHandshake className="w-4 h-4" />
           <span>Interested Responses</span>
           {responseCounts.pending > 0 && (
-            <span className={`text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-full ${
+            <span className={`text-[0.75rem] font-mono font-bold px-2 py-0.2 rounded-full ${
               currentTab === 'interested' ? 'bg-gold text-ink' : 'bg-brand-soft text-brand'
             }`}>
               {responseCounts.pending}
@@ -261,7 +261,7 @@ export const AdminResponsesPage: React.FC = () => {
         <button
           type="button"
           onClick={() => handleTabChange('reports')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-md text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+          className={`flex items-center gap-2 px-4 py-3 rounded-md text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
             currentTab === 'reports'
               ? 'bg-brand text-white shadow-raise'
               : 'bg-raised text-ink-muted hover:bg-sunken border border-hairline'
@@ -270,7 +270,7 @@ export const AdminResponsesPage: React.FC = () => {
           <Flag className="w-4 h-4" />
           <span>Member Reports</span>
           {reportCounts.open > 0 && (
-            <span className={`text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-full ${
+            <span className={`text-[0.75rem] font-mono font-bold px-2 py-0.2 rounded-full ${
               currentTab === 'reports' ? 'bg-gold text-ink' : 'bg-brand-soft text-brand'
             }`}>
               {reportCounts.open}
@@ -293,7 +293,7 @@ export const AdminResponsesPage: React.FC = () => {
                   setResponseFilter('pending');
                   setResponsePage(1);
                 }}
-                className={`px-3 py-1.5 rounded-md font-semibold transition-all cursor-pointer ${
+                className={`px-3 py-2 rounded-md font-semibold transition-all cursor-pointer ${
                   responseFilter === 'pending'
                     ? 'bg-raised text-ink shadow-xs'
                     : 'text-ink-muted hover:text-ink'
@@ -307,7 +307,7 @@ export const AdminResponsesPage: React.FC = () => {
                   setResponseFilter('all');
                   setResponsePage(1);
                 }}
-                className={`px-3 py-1.5 rounded-md font-semibold transition-all cursor-pointer ${
+                className={`px-3 py-2 rounded-md font-semibold transition-all cursor-pointer ${
                   responseFilter === 'all'
                     ? 'bg-raised text-ink shadow-xs'
                     : 'text-ink-muted hover:text-ink'
@@ -346,9 +346,9 @@ export const AdminResponsesPage: React.FC = () => {
               ))}
             </div>
           ) : responses.length === 0 ? (
-            <div className="bg-raised rounded-lg p-10 border border-hairline text-center space-y-2">
+            <div className="bg-raised rounded-lg p-8 border border-hairline text-center space-y-2">
               <CheckCircle2 className="w-8 h-8 text-trust mx-auto" />
-              <h3 className="font-serif text-lg font-bold text-ink">
+              <h3 className="font-display text-lg font-bold text-ink">
                 No Responses in this Queue
               </h3>
               <p className="text-xs text-sunken0">
@@ -372,7 +372,7 @@ export const AdminResponsesPage: React.FC = () => {
                     {/* Left: Summary & Details */}
                     <div className="space-y-2 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-serif text-lg font-bold text-ink">
+                        <span className="font-display text-lg font-bold text-ink">
                           <Link
                             to={`/admin/profiles/${item.member.id}`}
                             className="text-brand hover:underline"
@@ -395,13 +395,13 @@ export const AdminResponsesPage: React.FC = () => {
                         </span>
 
                         {item.mutual && (
-                          <span className="bg-trust-soft text-trust text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                          <span className="bg-trust-soft text-trust text-[0.75rem] font-bold uppercase tracking-wider px-2 py-1 rounded-full inline-flex items-center gap-1">
                             <Sparkles className="w-3 h-3 text-trust" />
                             <span>Mutual interest</span>
                           </span>
                         )}
 
-                        <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                        <span className={`text-[0.75rem] font-bold uppercase tracking-wider px-2 py-1 rounded-full ${
                           item.desk_status === 'forwarded'
                             ? 'bg-blue-100 text-blue-800'
                             : item.desk_status === 'dismissed'
@@ -422,8 +422,8 @@ export const AdminResponsesPage: React.FC = () => {
                       </div>
 
                       {item.admin_note && (
-                        <div className="p-2.5 rounded-md bg-sunken border border-hairline text-xs text-ink-soft leading-relaxed max-w-2xl">
-                          <span className="font-semibold text-sunken0 block text-[10px] uppercase">
+                        <div className="p-3 rounded-md bg-sunken border border-hairline text-xs text-ink-soft leading-relaxed max-w-2xl">
+                          <span className="font-semibold text-sunken0 block text-[0.75rem] uppercase">
                             Original Matchmaker Note:
                           </span>
                           {item.admin_note}
@@ -437,7 +437,7 @@ export const AdminResponsesPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleMarkDeskStatus(item.id, 'pending')}
-                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-hairline bg-raised hover:bg-sunken text-ink-soft text-xs font-semibold cursor-pointer shadow-2xs"
+                          className="inline-flex items-center gap-2 px-3 py-2 rounded-md border border-hairline bg-raised hover:bg-sunken text-ink-soft text-xs font-semibold cursor-pointer shadow-2xs"
                         >
                           <RotateCcw className="w-3.5 h-3.5" />
                           <span>Undo Dismiss</span>
@@ -447,7 +447,7 @@ export const AdminResponsesPage: React.FC = () => {
                           {item.mutual ? (
                             <Link
                               to="/admin/matches"
-                              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-semibold shadow-xs bg-trust hover:bg-trust text-white transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-2 px-4 py-2 rounded-md text-xs font-semibold shadow-xs bg-trust hover:bg-trust text-white transition-colors cursor-pointer"
                             >
                               <Sparkles className="w-3.5 h-3.5 text-gold-soft" />
                               <span>Open mutual match</span>
@@ -462,7 +462,7 @@ export const AdminResponsesPage: React.FC = () => {
                                   ? `Reverse introduction already exists (${item.reverse.status})`
                                   : undefined
                               }
-                              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-semibold shadow-xs transition-colors cursor-pointer ${
+                              className={`inline-flex items-center gap-2 px-4 py-2 rounded-md text-xs font-semibold shadow-xs transition-colors cursor-pointer ${
                                 item.reverse.exists
                                   ? 'bg-sunken text-ink-faint border border-hairline cursor-not-allowed'
                                   : 'bg-brand hover:bg-brand-deep text-white'
@@ -505,7 +505,7 @@ export const AdminResponsesPage: React.FC = () => {
                   setReportFilter('open');
                   setReportPage(1);
                 }}
-                className={`px-3 py-1.5 rounded-md font-semibold transition-all cursor-pointer ${
+                className={`px-3 py-2 rounded-md font-semibold transition-all cursor-pointer ${
                   reportFilter === 'open'
                     ? 'bg-raised text-ink shadow-xs'
                     : 'text-ink-muted hover:text-ink'
@@ -519,7 +519,7 @@ export const AdminResponsesPage: React.FC = () => {
                   setReportFilter('all');
                   setReportPage(1);
                 }}
-                className={`px-3 py-1.5 rounded-md font-semibold transition-all cursor-pointer ${
+                className={`px-3 py-2 rounded-md font-semibold transition-all cursor-pointer ${
                   reportFilter === 'all'
                     ? 'bg-raised text-ink shadow-xs'
                     : 'text-ink-muted hover:text-ink'
@@ -558,9 +558,9 @@ export const AdminResponsesPage: React.FC = () => {
               ))}
             </div>
           ) : reports.length === 0 ? (
-            <div className="bg-raised rounded-lg p-10 border border-hairline text-center space-y-2">
+            <div className="bg-raised rounded-lg p-8 border border-hairline text-center space-y-2">
               <CheckCircle2 className="w-8 h-8 text-trust mx-auto" />
-              <h3 className="font-serif text-lg font-bold text-ink">
+              <h3 className="font-display text-lg font-bold text-ink">
                 No Reports in this Queue
               </h3>
               <p className="text-xs text-sunken0">
@@ -590,7 +590,7 @@ export const AdminResponsesPage: React.FC = () => {
                         <span className="font-semibold text-sm text-brand-deep">
                           Reported: <span className="font-bold">{r.reported.full_name}</span>
                         </span>
-                        <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                        <span className={`text-[0.75rem] font-bold uppercase tracking-wider px-2 py-1 rounded-full ${
                           r.status === 'open'
                             ? 'bg-brand-soft text-brand'
                             : 'bg-hairline text-ink-soft'
@@ -600,7 +600,7 @@ export const AdminResponsesPage: React.FC = () => {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-3 text-xs text-sunken0">
-                        <span className="font-semibold text-ink-soft bg-sunken px-2 py-0.5 rounded">
+                        <span className="font-semibold text-ink-soft bg-sunken px-2 py-1 rounded">
                           Reason: {REASON_LABELS[r.reason] || r.reason}
                         </span>
                         <span>Logged: {formatLagosDateTime(r.created_at)}</span>
@@ -616,7 +616,7 @@ export const AdminResponsesPage: React.FC = () => {
                     <div className="flex flex-wrap items-center gap-2 sm:self-center shrink-0">
                       <Link
                         to={`/admin/profiles/${r.reported.id}`}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-hairline bg-raised hover:bg-sunken text-ink-soft text-xs font-semibold cursor-pointer"
+                        className="inline-flex items-center gap-2 px-3 py-2 rounded-md border border-hairline bg-raised hover:bg-sunken text-ink-soft text-xs font-semibold cursor-pointer"
                       >
                         <ExternalLink className="w-3.5 h-3.5 text-ink-faint" />
                         <span>Open reported profile</span>
@@ -626,7 +626,7 @@ export const AdminResponsesPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleResolveReport(r.id)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-trust hover:bg-trust text-white text-xs font-semibold cursor-pointer shadow-xs transition-colors"
+                          className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-trust hover:bg-trust text-white text-xs font-semibold cursor-pointer shadow-xs transition-colors"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>Mark reviewed</span>
@@ -650,13 +650,13 @@ export const AdminResponsesPage: React.FC = () => {
           onClick={() => !isIntroducing && setIntroduceTarget(null)}
         >
           <div
-            className="bg-raised rounded-lg max-w-lg w-full p-6 sm:p-7 space-y-5 shadow-2xl border border-hairline text-left"
+            className="bg-raised rounded-lg max-w-lg w-full p-6 sm:p-6 space-y-6 shadow-2xl border border-hairline text-left"
             onClick={e => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-sunken pb-3">
               <div className="flex items-center gap-2">
                 <UserCheck className="w-5 h-5 text-brand" />
-                <h3 className="font-serif text-xl font-bold text-ink">
+                <h3 className="font-display text-xl font-bold text-ink">
                   Confirm Mutual Introduction
                 </h3>
               </div>
@@ -679,7 +679,7 @@ export const AdminResponsesPage: React.FC = () => {
                 <span className="font-bold">{introduceTarget.candidate.full_name}</span>.
               </p>
               {isCandidateEntitlementLoading ? (
-                <p className="text-[11px] text-sunken0 italic">
+                <p className="text-[0.75rem] text-sunken0 italic">
                   Checking {introduceTarget.candidate.full_name}&apos;s introduction allowance…
                 </p>
               ) : candidateEntitlement?.remaining !== null && typeof candidateEntitlement?.remaining !== 'undefined' ? (
@@ -699,7 +699,7 @@ export const AdminResponsesPage: React.FC = () => {
               </div>
             )}
 
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <label className="block text-xs font-semibold uppercase tracking-wider text-ink-soft">
                 Matchmaker Note{' '}
                 <span className="text-ink-faint font-normal lowercase">(optional, max 500)</span>
@@ -710,7 +710,7 @@ export const AdminResponsesPage: React.FC = () => {
                 value={adminNote}
                 onChange={e => setAdminNote(e.target.value)}
                 placeholder="e.g. Mutual faith and location alignment. Introduced following member's interested response."
-                className="w-full px-3.5 py-2.5 rounded-md border border-hairline text-xs text-ink bg-sunken/50 focus:bg-raised focus:outline-none focus:ring-2 focus:ring-brand leading-relaxed"
+                className="w-full px-4 py-3 rounded-md border border-hairline text-xs text-ink bg-sunken/50 focus:bg-raised focus:outline-none focus:ring-2 focus:ring-brand leading-relaxed"
               />
             </div>
 
@@ -727,7 +727,7 @@ export const AdminResponsesPage: React.FC = () => {
                 type="button"
                 onClick={handleExecuteIntroduce}
                 disabled={isIntroducing}
-                className="px-5 py-2.5 rounded-md bg-brand hover:bg-brand-deep text-white text-xs font-semibold shadow-raise transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                className="px-5 py-3 rounded-md bg-brand hover:bg-brand-deep text-white text-xs font-semibold shadow-raise transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-2"
               >
                 {isIntroducing && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                 <span>Confirm & Introduce</span>

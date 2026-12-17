@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { supabaseMember, supabaseMemberConfigError } from '../../lib/supabaseMember';
 import { markMemberRegistered } from '../../lib/memberSession';
+import { logMemberLogin } from '../../services/activity';
 import { getWhatsAppSupportUrl, SUPPORT_EMAIL, TELEGRAM_COMMUNITY_URL } from '../../config';
 
 function isLikelyNetworkError(message: string): boolean {
@@ -149,6 +150,7 @@ export const MemberLoginPage: React.FC = () => {
 
       // Signed in: the member area is the dashboard, profile or free plan.
       markMemberRegistered();
+      void logMemberLogin();
       setEmail('');
       setPassword('');
       const next = new URLSearchParams(window.location.search).get('next');
@@ -190,22 +192,22 @@ export const MemberLoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-ivory flex flex-col justify-between selection:bg-rose-900 selection:text-white">
+    <div className="min-h-svh bg-ivory flex flex-col justify-between selection:bg-rose-900 selection:text-white">
       {/* Header */}
       <header className="sticky top-0 z-30 bg-ivory/95 backdrop-blur-md border-b border-stone-200">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        <div className="max-w-4xl mx-auto px-5 sm:px-6 h-16 flex items-center justify-between">
           <Link to="/?browse=1" className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-rose-900 flex items-center justify-center text-amber-200">
               <Heart className="w-4 h-4 fill-amber-300 stroke-amber-300" />
             </div>
-            <span className="font-serif text-xl font-bold text-rose-950">
-              MySoulmates<span className="text-amber-700 text-xs font-sans ml-0.5">.com.ng</span>
+            <span className="font-display text-xl font-bold text-rose-950">
+              MySoulmates<span className="text-amber-700 text-xs font-sans ml-1">.com.ng</span>
             </span>
           </Link>
 
           <Link
             to="/?browse=1"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-600 hover:text-rose-900 transition-colors"
+            className="inline-flex items-center gap-2 text-xs font-medium text-stone-600 hover:text-rose-900 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to Home</span>
@@ -214,14 +216,14 @@ export const MemberLoginPage: React.FC = () => {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 flex items-center justify-center px-4 py-10 sm:py-16">
+      <main className="flex-1 flex items-center justify-center px-4 py-8 sm:py-16">
         <div className="w-full max-w-md space-y-6">
           <div className="bg-white rounded-2xl border border-stone-200 shadow-md p-6 sm:p-8 space-y-6">
             <div className="text-center space-y-2">
               <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-100 text-rose-900 mx-auto flex items-center justify-center">
                 <Lock className="w-5 h-5" />
               </div>
-              <h1 className="font-serif text-2xl sm:text-3xl font-bold text-stone-950">
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-stone-950">
                 Member Login
               </h1>
               <p className="text-xs sm:text-sm text-stone-600">
@@ -230,8 +232,8 @@ export const MemberLoginPage: React.FC = () => {
             </div>
 
             {supabaseMemberConfigError ? (
-              <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 flex items-start gap-2.5">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-700" />
+              <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 flex items-start gap-3">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-1 text-rose-700" />
                 <span>{supabaseMemberConfigError}</span>
               </div>
             ) : checkingSession ? (
@@ -244,9 +246,9 @@ export const MemberLoginPage: React.FC = () => {
             ) : (
               <>
                 {sessionError && (
-                  <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 space-y-2.5">
+                  <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 space-y-3">
                     <div className="flex items-start gap-2">
-                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-700" />
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-1 text-rose-700" />
                       <span className="leading-relaxed">{sessionError}</span>
                     </div>
                     {sessionCanRetry && (
@@ -254,7 +256,7 @@ export const MemberLoginPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={verifyActiveSession}
-                          className="inline-flex items-center gap-1.5 font-semibold text-rose-900 hover:text-rose-950 underline cursor-pointer"
+                          className="inline-flex items-center gap-2 font-semibold text-rose-900 hover:text-rose-950 underline cursor-pointer"
                         >
                           <RefreshCw className="w-3.5 h-3.5" />
                           <span>Try again</span>
@@ -276,7 +278,7 @@ export const MemberLoginPage: React.FC = () => {
                           )}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 font-semibold text-emerald-800 hover:text-emerald-900 underline"
+                          className="inline-flex items-center gap-2 font-semibold text-emerald-800 hover:text-emerald-900 underline"
                         >
                           <MessageCircle className="w-3.5 h-3.5" />
                           <span>Contact us on WhatsApp</span>
@@ -287,9 +289,9 @@ export const MemberLoginPage: React.FC = () => {
                 )}
 
                 {formError && (
-                  <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 space-y-2">
+                  <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 space-y-2">
                     <div className="flex items-start gap-2">
-                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-700" />
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-1 text-rose-700" />
                       <span className="leading-relaxed">{formError}</span>
                     </div>
                     {formError.includes('WhatsApp') && (
@@ -300,7 +302,7 @@ export const MemberLoginPage: React.FC = () => {
                           )}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 font-semibold text-emerald-800 hover:text-emerald-900 underline"
+                          className="inline-flex items-center gap-2 font-semibold text-emerald-800 hover:text-emerald-900 underline"
                         >
                           <MessageCircle className="w-3.5 h-3.5" />
                           <span>Contact us on WhatsApp</span>
@@ -313,7 +315,7 @@ export const MemberLoginPage: React.FC = () => {
                           type="button"
                           onClick={handleRetrySessionAfterSignIn}
                           disabled={isSubmitting}
-                          className="inline-flex items-center gap-1.5 font-semibold text-rose-900 hover:text-rose-950 underline cursor-pointer"
+                          className="inline-flex items-center gap-2 font-semibold text-rose-900 hover:text-rose-950 underline cursor-pointer"
                         >
                           <RefreshCw className="w-3.5 h-3.5" />
                           <span>Retry</span>
@@ -334,7 +336,7 @@ export const MemberLoginPage: React.FC = () => {
                   <div>
                     <label
                       htmlFor="member-login-email"
-                      className="block text-xs font-semibold text-stone-700 mb-1.5"
+                      className="block text-xs font-semibold text-stone-700 mb-2"
                     >
                       Email address
                     </label>
@@ -347,14 +349,14 @@ export const MemberLoginPage: React.FC = () => {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="you@example.com"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-white text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-rose-900/20 focus:border-rose-900 disabled:bg-stone-50"
+                      className="w-full px-4 py-3 rounded-xl border border-stone-200 bg-white text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-rose-900/20 focus:border-rose-900 disabled:bg-stone-50"
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor="member-login-password"
-                      className="block text-xs font-semibold text-stone-700 mb-1.5"
+                      className="block text-xs font-semibold text-stone-700 mb-2"
                     >
                       Password
                     </label>
@@ -368,13 +370,13 @@ export const MemberLoginPage: React.FC = () => {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Enter your password"
-                        className="w-full px-3.5 py-2.5 pr-11 rounded-xl border border-stone-200 bg-white text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-rose-900/20 focus:border-rose-900 disabled:bg-stone-50"
+                        className="w-full px-4 py-3 pr-12 rounded-xl border border-stone-200 bg-white text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-rose-900/20 focus:border-rose-900 disabled:bg-stone-50"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword((prev) => !prev)}
                         aria-label={showPassword ? 'Hide password' : 'Show password'}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-stone-400 hover:text-stone-700 transition-colors cursor-pointer"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-2 text-stone-400 hover:text-stone-700 transition-colors cursor-pointer"
                       >
                         {showPassword ? (
                           <EyeOff className="w-4 h-4" />
@@ -405,7 +407,7 @@ export const MemberLoginPage: React.FC = () => {
                   </button>
                 </form>
 
-                <div className="pt-4 border-t border-stone-100 space-y-2.5 text-xs text-stone-600 leading-relaxed">
+                <div className="pt-4 border-t border-stone-100 space-y-3 text-xs text-stone-600 leading-relaxed">
                   <p>No login yet? Open your private link from WhatsApp and create one.</p>
                   <p>
                     Forgot your password?{' '}
@@ -437,29 +439,32 @@ export const MemberLoginPage: React.FC = () => {
 
       {/* Footer */}
       <footer className="py-6 text-center text-xs text-stone-400 border-t border-stone-200 bg-white">
-        <div className="max-w-4xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="max-w-4xl mx-auto px-5 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
           <p>© {new Date().getFullYear()} MySoulmates. All rights reserved.</p>
-          <div className="flex items-center gap-3">
-            <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-stone-600">
-              {SUPPORT_EMAIL}
-            </a>
-            <span>·</span>
-            <a
-              href={TELEGRAM_COMMUNITY_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-stone-600"
-            >
-              Telegram
-            </a>
-            <span>·</span>
-            <Link to="/privacy" className="hover:text-stone-600">
-              Privacy Policy
-            </Link>
-            <span>·</span>
-            <Link to="/terms" className="hover:text-stone-600">
-              Terms of Service
-            </Link>
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1">
+            <span className="inline-flex items-center gap-3">
+              <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-stone-600">
+                {SUPPORT_EMAIL}
+              </a>
+              <span aria-hidden>·</span>
+              <a
+                href={TELEGRAM_COMMUNITY_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-stone-600"
+              >
+                Telegram
+              </a>
+            </span>
+            <span className="inline-flex items-center gap-3">
+              <Link to="/privacy" className="hover:text-stone-600">
+                Privacy Policy
+              </Link>
+              <span aria-hidden>·</span>
+              <Link to="/terms" className="hover:text-stone-600">
+                Terms of Service
+              </Link>
+            </span>
           </div>
         </div>
       </footer>

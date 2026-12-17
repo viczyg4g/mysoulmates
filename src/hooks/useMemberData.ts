@@ -151,7 +151,9 @@ export function useMemberIdentity(): MemberIdentity {
   const planLabel = plan
     ? plan.active
       ? plan.planName || 'Subscribed'
-      : `Free member · ${FREE_CONNECTIONS} connections`
+      : plan.allowance >= 2147483647
+        ? 'Free member · Unlimited connections'
+        : `Free member · ${plan.allowance} connections`
     : null;
 
   const profileError = profileQuery.error as Error | null;
@@ -192,7 +194,8 @@ export function useConnections(): {
 } {
   const { plan } = useMemberIdentity();
   if (!plan) return { used: 0, allowance: FREE_CONNECTIONS, left: FREE_CONNECTIONS, unlimited: false, known: false };
-  const unlimited = plan.active && plan.matchLimit === null;
+  // 2147483647 is the allowance a plan (or a gender setting) uses for unlimited.
+  const unlimited = plan.allowance >= 2147483647;
   return {
     used: plan.used,
     allowance: plan.allowance,

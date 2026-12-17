@@ -105,7 +105,7 @@ const IntentionButtons: React.FC<{
   onSelect: (gender: SeekingGender) => void;
   className?: string;
 }> = ({ onSelect, className = '' }) => (
-  <div className={`flex flex-col gap-2.5 sm:flex-row ${className}`}>
+  <div className={`flex flex-col gap-3 sm:flex-row ${className}`}>
     <button
       type="button"
       onClick={() => onSelect('husband')}
@@ -307,24 +307,24 @@ export const LandingPage: React.FC = () => {
         {/* ===================================================================== */}
         {/* HERO                                                                  */}
         {/* ===================================================================== */}
-        <section className="relative paper overflow-hidden pt-10 pb-14 sm:pt-16 sm:pb-20">
+        <section className="relative paper overflow-hidden pt-8 pb-12 sm:pt-16 sm:pb-20">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 top-0 h-[380px] bg-gradient-to-b from-brand-soft/50 via-transparent to-transparent"
           />
 
           <div className="shell relative">
-            <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-10">
+            <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-8">
               {/* Value proposition + funnel fork */}
               <div className="space-y-6 lg:col-span-7">
-                <div className="inline-flex items-center gap-2 rounded-full border border-hairline-strong bg-raised/70 px-3 py-1.5">
+                <div className="inline-flex items-center gap-2 rounded-full border border-hairline-strong bg-raised/70 px-3 py-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-trust" aria-hidden="true" />
                   <span className="label-caps text-ink-muted">Marriage-ready · Nigeria &amp; diaspora</span>
                 </div>
 
                 <div className="relative">
                   <HeroHearts />
-                  <h1 className="font-serif text-[clamp(2.05rem,5.4vw,3.45rem)] font-semibold leading-[1.06] tracking-[-0.022em] text-ink">
+                  <h1 className="font-display text-[clamp(2.05rem,5.4vw,3.45rem)] font-semibold leading-[1.06] tracking-[-0.022em] text-ink">
                     Connect with someone ready for{' '}
                     <span className="whitespace-nowrap italic text-brand">marriage</span>
                     , not endless chatting.
@@ -343,12 +343,12 @@ export const LandingPage: React.FC = () => {
 
                   <IntentionButtons onSelect={handleSelectSeeking} className="max-w-md" />
 
-                  <ul className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1 text-[0.72rem] text-ink-faint">
-                    <li className="flex items-center gap-1.5">
+                  <ul className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1 text-[0.75rem] text-ink-faint">
+                    <li className="flex items-center gap-2">
                       <CheckCircle2 className="h-3.5 w-3.5 text-trust" aria-hidden="true" />
                       100% confidential
                     </li>
-                    <li className="flex items-center gap-1.5">
+                    <li className="flex items-center gap-2">
                       <Lock className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
                       Zero public directory
                     </li>
@@ -390,7 +390,7 @@ export const LandingPage: React.FC = () => {
                   </div>
                   <div className="text-left">
                     <p className="text-xs font-semibold text-ink">Serious intent focus</p>
-                    <p className="mt-0.5 text-[0.7rem] leading-snug text-ink-muted">
+                    <p className="mt-1 text-[0.75rem] leading-snug text-ink-muted">
                       Paid membership shows commitment and filters out non-serious applicants.
                     </p>
                   </div>
@@ -406,12 +406,12 @@ export const LandingPage: React.FC = () => {
         <section id="why-pay-first" className="section rule-top bg-raised scroll-mt-20">
           <div className="shell-narrow">
             <Reveal>
-              <div className="mb-10 max-w-xl sm:mb-12">
+              <div className="mb-8 max-w-xl sm:mb-12">
                 <span className="eyebrow">Our foundational philosophy</span>
-                <h2 className="mt-2 font-serif text-[clamp(1.6rem,3.4vw,2.25rem)] font-semibold leading-[1.15] tracking-[-0.015em] text-ink">
+                <h2 className="mt-2 font-display text-[clamp(1.6rem,3.4vw,2.25rem)] font-semibold leading-[1.15] tracking-[-0.015em] text-ink">
                   Why you pay before you fill your profile
                 </h2>
-                <p className="measure mt-3 text-[0.95rem] leading-relaxed text-ink-muted">
+                <p className="measure mt-3 text-[0.875rem] leading-relaxed text-ink-muted">
                   Most platforms let everyone register for free, creating thousands of dormant
                   profiles, scammers, and people who are &quot;just looking.&quot; We chose a
                   different model.
@@ -431,7 +431,7 @@ export const LandingPage: React.FC = () => {
                       <h3 className="text-[1.05rem] font-semibold leading-snug text-ink">
                         {pillar.title}
                       </h3>
-                      <p className="text-[0.85rem] leading-relaxed text-ink-muted">{pillar.body}</p>
+                      <p className="text-[0.875rem] leading-relaxed text-ink-muted">{pillar.body}</p>
                     </div>
                   </Reveal>
                 );
@@ -446,29 +446,29 @@ export const LandingPage: React.FC = () => {
         <section id="how-it-works" className="section rule-top bg-ivory scroll-mt-20">
           <div className="shell">
             <Reveal>
-              <div className="mb-12 flex flex-col gap-4 sm:mb-14 sm:flex-row sm:items-end sm:justify-between">
+              <div className="mb-12 flex flex-col gap-4 sm:mb-12 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                   <span className="eyebrow">The process</span>
-                  <h2 className="mt-2 font-serif text-[clamp(1.6rem,3.4vw,2.25rem)] font-semibold leading-[1.15] tracking-[-0.015em] text-ink">
+                  <h2 className="mt-2 font-display text-[clamp(1.6rem,3.4vw,2.25rem)] font-semibold leading-[1.15] tracking-[-0.015em] text-ink">
                     How MySoulmates works
                   </h2>
                 </div>
-                <p className="measure-tight text-[0.9rem] leading-relaxed text-ink-muted sm:text-right">
+                <p className="measure-tight text-[0.875rem] leading-relaxed text-ink-muted sm:text-right">
                   A structured, discreet four-step path from readiness check to your first curated
                   introduction.
                 </p>
               </div>
             </Reveal>
 
-            <div className="grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
               {STEPS.map((step, index) => (
                 <Reveal key={step.n} delay={index * 60}>
-                  <div className="relative border-t border-hairline-strong pt-5">
-                    <span className="font-mono text-[0.7rem] font-medium tracking-[0.16em] text-gold">
+                  <div className="relative border-t border-hairline-strong pt-6">
+                    <span className="font-mono text-[0.75rem] font-medium tracking-[0.16em] text-gold">
                       {step.n}
                     </span>
-                    <h3 className="mt-2 text-[0.95rem] font-semibold text-ink">{step.title}</h3>
-                    <p className="mt-1.5 text-[0.82rem] leading-relaxed text-ink-muted">{step.body}</p>
+                    <h3 className="mt-2 text-[0.875rem] font-semibold text-ink">{step.title}</h3>
+                    <p className="mt-2 text-[0.75rem] leading-relaxed text-ink-muted">{step.body}</p>
                   </div>
                 </Reveal>
               ))}
@@ -481,15 +481,15 @@ export const LandingPage: React.FC = () => {
         {/* ===================================================================== */}
         <section id="standards" className="section rule-top bg-raised scroll-mt-20">
           <div className="shell">
-            <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+            <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
               <Reveal className="lg:col-span-6">
-                <div className="space-y-5">
+                <div className="space-y-6">
                   <div>
                     <span className="eyebrow">Quality standards</span>
-                    <h2 className="mt-2 font-serif text-[clamp(1.6rem,3.4vw,2.25rem)] font-semibold leading-[1.15] tracking-[-0.015em] text-ink">
+                    <h2 className="mt-2 font-display text-[clamp(1.6rem,3.4vw,2.25rem)] font-semibold leading-[1.15] tracking-[-0.015em] text-ink">
                       Who we accept into MySoulmates
                     </h2>
-                    <p className="measure mt-3 text-[0.95rem] leading-relaxed text-ink-muted">
+                    <p className="measure mt-3 text-[0.875rem] leading-relaxed text-ink-muted">
                       Because we focus on lasting marriages, we maintain clear standards for all male
                       and female applicants.
                     </p>
@@ -497,11 +497,11 @@ export const LandingPage: React.FC = () => {
 
                   <ul className="divide-y divide-hairline border-y border-hairline">
                     {STANDARDS.map((item) => (
-                      <li key={item.title} className="flex items-start gap-3 py-3.5">
-                        <CheckCircle2 className="mt-0.5 h-[1.15rem] w-[1.15rem] shrink-0 text-trust" aria-hidden="true" />
+                      <li key={item.title} className="flex items-start gap-3 py-4">
+                        <CheckCircle2 className="mt-1 h-[1.15rem] w-[1.15rem] shrink-0 text-trust" aria-hidden="true" />
                         <div>
                           <h3 className="text-[0.875rem] font-semibold text-ink">{item.title}</h3>
-                          <p className="mt-0.5 text-[0.78rem] leading-relaxed text-ink-muted">
+                          <p className="mt-1 text-[0.75rem] leading-relaxed text-ink-muted">
                             {item.body}
                           </p>
                         </div>
@@ -547,9 +547,9 @@ export const LandingPage: React.FC = () => {
         {SHOW_TESTIMONIALS && (
           <section className="section rule-top bg-ivory">
             <div className="shell">
-              <div className="mb-10 max-w-xl">
+              <div className="mb-8 max-w-xl">
                 <span className="eyebrow">Member experiences</span>
-                <h2 className="mt-2 font-serif text-[clamp(1.6rem,3.4vw,2.25rem)] font-semibold leading-[1.15] tracking-[-0.015em] text-ink">
+                <h2 className="mt-2 font-display text-[clamp(1.6rem,3.4vw,2.25rem)] font-semibold leading-[1.15] tracking-[-0.015em] text-ink">
                   Stories from intentional couples
                 </h2>
                 <p className="mt-2 text-xs text-ink-faint">
@@ -565,14 +565,14 @@ export const LandingPage: React.FC = () => {
                     className="flex flex-col justify-between space-y-4 rounded-lg border border-hairline bg-raised p-6"
                   >
                     <div className="space-y-3">
-                      <span className="inline-block rounded-xs bg-sunken px-2 py-0.5 font-mono text-[0.68rem] font-medium text-ink-faint">
+                      <span className="inline-block rounded-xs bg-sunken px-2 py-1 font-mono text-[0.75rem] font-medium text-ink-faint">
                         {item.coupleNames}
                       </span>
-                      <p className="text-[0.85rem] italic leading-relaxed text-ink-muted">
+                      <p className="text-[0.875rem] italic leading-relaxed text-ink-muted">
                         &ldquo;{item.quote}&rdquo;
                       </p>
                     </div>
-                    <div className="border-t border-hairline pt-3 text-[0.7rem] text-ink-faint">
+                    <div className="border-t border-hairline pt-3 text-[0.75rem] text-ink-faint">
                       <span>{item.location}</span>
                     </div>
                   </div>
@@ -590,10 +590,10 @@ export const LandingPage: React.FC = () => {
             <Reveal>
               <div className="mb-8 max-w-xl">
                 <span className="eyebrow">Got questions?</span>
-                <h2 className="mt-2 font-serif text-[clamp(1.6rem,3.4vw,2.25rem)] font-semibold leading-[1.15] tracking-[-0.015em] text-ink">
+                <h2 className="mt-2 font-display text-[clamp(1.6rem,3.4vw,2.25rem)] font-semibold leading-[1.15] tracking-[-0.015em] text-ink">
                   Frequently asked questions
                 </h2>
-                <p className="measure mt-3 text-[0.95rem] leading-relaxed text-ink-muted">
+                <p className="measure mt-3 text-[0.875rem] leading-relaxed text-ink-muted">
                   Transparent answers regarding our process, privacy and payment verification.
                 </p>
               </div>
@@ -608,9 +608,9 @@ export const LandingPage: React.FC = () => {
                       type="button"
                       onClick={() => toggleFaq(item.id)}
                       aria-expanded={isOpen}
-                      className="flex w-full items-center justify-between gap-5 py-4 text-left transition-colors hover:text-brand cursor-pointer"
+                      className="flex w-full items-center justify-between gap-6 py-4 text-left transition-colors hover:text-brand cursor-pointer"
                     >
-                      <span className="text-[0.9rem] font-medium leading-snug text-ink sm:text-[0.95rem]">
+                      <span className="text-[0.875rem] font-medium leading-snug text-ink sm:text-[0.875rem]">
                         {item.question}
                       </span>
                       <ChevronDown
@@ -621,7 +621,7 @@ export const LandingPage: React.FC = () => {
                       />
                     </button>
                     {isOpen && (
-                      <div className="measure pb-5 pr-8 text-[0.85rem] leading-relaxed text-ink-muted animate-fade-up">
+                      <div className="measure pb-6 pr-8 text-[0.875rem] leading-relaxed text-ink-muted animate-fade-up">
                         {item.answer}
                       </div>
                     )}
@@ -638,19 +638,19 @@ export const LandingPage: React.FC = () => {
         <section className="section rule-top paper">
           <div className="shell">
             <div className="mx-auto max-w-2xl text-center">
-              <h2 className="font-serif text-[clamp(1.7rem,3.8vw,2.5rem)] font-semibold leading-[1.12] tracking-[-0.02em] text-ink">
+              <h2 className="font-display text-[clamp(1.7rem,3.8vw,2.5rem)] font-semibold leading-[1.12] tracking-[-0.02em] text-ink">
                 Ready to meet your intentional life partner?
               </h2>
-              <p className="mx-auto mt-3 max-w-md text-[0.95rem] leading-relaxed text-ink-muted">
+              <p className="mx-auto mt-3 max-w-md text-[0.875rem] leading-relaxed text-ink-muted">
                 Take the 2-minute readiness quiz today. Choose your intention below to begin.
               </p>
 
               <IntentionButtons
                 onSelect={handleSelectSeeking}
-                className="mx-auto mt-7 max-w-md"
+                className="mx-auto mt-6 max-w-md"
               />
 
-              <p className="mt-6 flex items-center justify-center gap-2 text-[0.7rem] text-ink-faint">
+              <p className="mt-6 flex items-center justify-center gap-2 text-[0.75rem] text-ink-faint">
                 <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
                 Confidential · Commitment-filtered singles · mysoulmates.com.ng
               </p>

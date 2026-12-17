@@ -224,31 +224,31 @@ export const AdminLeadsPage: React.FC = () => {
     switch (status) {
       case 'new':
         return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sunken text-ink-soft border border-hairline">
+          <span className="inline-flex items-center px-2 py-1 rounded-full text-[0.75rem] font-semibold bg-sunken text-ink-soft border border-hairline">
             New
           </span>
         );
       case 'contacted':
         return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+          <span className="inline-flex items-center px-2 py-1 rounded-full text-[0.75rem] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
             Contacted
           </span>
         );
       case 'replied':
         return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-gold-soft text-gold border border-gold-line">
+          <span className="inline-flex items-center px-2 py-1 rounded-full text-[0.75rem] font-semibold bg-gold-soft text-gold border border-gold-line">
             Replied
           </span>
         );
       case 'converted':
         return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-trust-soft text-trust border border-trust-soft">
+          <span className="inline-flex items-center px-2 py-1 rounded-full text-[0.75rem] font-semibold bg-trust-soft text-trust border border-trust-soft">
             Converted
           </span>
         );
       case 'not_interested':
         return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-brand-soft text-brand border border-brand-line">
+          <span className="inline-flex items-center px-2 py-1 rounded-full text-[0.75rem] font-semibold bg-brand-soft text-brand border border-brand-line">
             Not Interested
           </span>
         );
@@ -260,14 +260,14 @@ export const AdminLeadsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-raised rounded-lg p-6 sm:p-7 border border-hairline shadow-raise">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-raised rounded-lg p-6 sm:p-6 border border-hairline shadow-raise">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-brand uppercase tracking-widest font-mono">
               Lead Follow-up Desk
             </span>
           </div>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink">
             Matchmaking Funnel Leads
           </h1>
           <p className="text-xs sm:text-sm text-sunken0">
@@ -275,12 +275,12 @@ export const AdminLeadsPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={fetchLeads}
             disabled={isLoading}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-md border border-hairline text-ink-soft hover:bg-sunken text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-4 py-3 rounded-md border border-hairline text-ink-soft hover:bg-sunken text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
             title="Refresh lead data"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
@@ -294,7 +294,7 @@ export const AdminLeadsPage: React.FC = () => {
         <button
           type="button"
           onClick={() => handleTabChange('unpaid')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-md text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+          className={`flex items-center gap-2 px-4 py-3 rounded-md text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
             tab === 'unpaid'
               ? 'bg-brand text-white shadow-raise'
               : 'bg-raised text-ink-soft hover:bg-sunken border border-hairline'
@@ -302,7 +302,7 @@ export const AdminLeadsPage: React.FC = () => {
         >
           <span>Didn't Pay</span>
           <span
-            className={`px-2 py-0.5 rounded-full text-xs font-mono font-bold ${
+            className={`px-2 py-1 rounded-full text-xs font-mono font-bold ${
               tab === 'unpaid' ? 'bg-gold text-ink' : 'bg-sunken text-ink-soft'
             }`}
           >
@@ -313,7 +313,7 @@ export const AdminLeadsPage: React.FC = () => {
         <button
           type="button"
           onClick={() => handleTabChange('paid_pending_profile')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-md text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+          className={`flex items-center gap-2 px-4 py-3 rounded-md text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
             tab === 'paid_pending_profile'
               ? 'bg-brand text-white shadow-raise'
               : 'bg-raised text-ink-soft hover:bg-sunken border border-hairline'
@@ -321,7 +321,7 @@ export const AdminLeadsPage: React.FC = () => {
         >
           <span>Paid, Profile Pending</span>
           <span
-            className={`px-2 py-0.5 rounded-full text-xs font-mono font-bold ${
+            className={`px-2 py-1 rounded-full text-xs font-mono font-bold ${
               tab === 'paid_pending_profile' ? 'bg-gold text-ink' : 'bg-sunken text-ink-soft'
             }`}
           >
@@ -332,7 +332,7 @@ export const AdminLeadsPage: React.FC = () => {
         <button
           type="button"
           onClick={() => handleTabChange('all')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-md text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+          className={`flex items-center gap-2 px-4 py-3 rounded-md text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
             tab === 'all'
               ? 'bg-brand text-white shadow-raise'
               : 'bg-raised text-ink-soft hover:bg-sunken border border-hairline'
@@ -340,7 +340,7 @@ export const AdminLeadsPage: React.FC = () => {
         >
           <span>All Leads</span>
           <span
-            className={`px-2 py-0.5 rounded-full text-xs font-mono font-bold ${
+            className={`px-2 py-1 rounded-full text-xs font-mono font-bold ${
               tab === 'all' ? 'bg-gold text-ink' : 'bg-sunken text-ink-soft'
             }`}
           >
@@ -358,7 +358,7 @@ export const AdminLeadsPage: React.FC = () => {
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search by full name..."
-            className="w-full pl-9 pr-20 py-2.5 rounded-md border border-hairline text-xs sm:text-sm text-ink bg-sunken/50 focus:bg-raised focus:outline-none focus:ring-2 focus:ring-brand"
+            className="w-full pl-8 pr-20 py-3 rounded-md border border-hairline text-xs sm:text-sm text-ink bg-sunken/50 focus:bg-raised focus:outline-none focus:ring-2 focus:ring-brand"
           />
           <Search className="w-4 h-4 text-ink-faint absolute left-3 top-3" />
           {searchInput && (
@@ -383,9 +383,9 @@ export const AdminLeadsPage: React.FC = () => {
         </form>
 
         {/* Filters */}
-        <div className="flex flex-wrap items-center gap-2.5 text-xs">
+        <div className="flex flex-wrap items-center gap-3 text-xs">
           {/* Period Filter */}
-          <div className="flex items-center gap-1.5 bg-sunken border border-hairline rounded-md px-2.5 py-1.5">
+          <div className="flex items-center gap-2 bg-sunken border border-hairline rounded-md px-3 py-2">
             <Calendar className="w-3.5 h-3.5 text-sunken0" />
             <span className="text-sunken0 font-medium">Period:</span>
             <select
@@ -401,7 +401,7 @@ export const AdminLeadsPage: React.FC = () => {
           </div>
 
           {/* Followup Filter */}
-          <div className="flex items-center gap-1.5 bg-sunken border border-hairline rounded-md px-2.5 py-1.5">
+          <div className="flex items-center gap-2 bg-sunken border border-hairline rounded-md px-3 py-2">
             <Filter className="w-3.5 h-3.5 text-sunken0" />
             <span className="text-sunken0 font-medium">Status:</span>
             <select
@@ -426,7 +426,7 @@ export const AdminLeadsPage: React.FC = () => {
           <div className="w-10 h-10 rounded-full bg-brand-soft text-brand mx-auto flex items-center justify-center">
             <AlertCircle className="w-5 h-5" />
           </div>
-          <h3 className="font-serif text-lg font-bold text-ink">
+          <h3 className="font-display text-lg font-bold text-ink">
             Failed to Load Leads
           </h3>
           <p className="text-xs sm:text-sm text-ink-muted max-w-md mx-auto">
@@ -455,11 +455,11 @@ export const AdminLeadsPage: React.FC = () => {
 
       {/* EMPTY STATE */}
       {!isLoading && !error && leads.length === 0 && (
-        <div className="bg-raised rounded-lg p-10 border border-hairline shadow-raise text-center space-y-3">
+        <div className="bg-raised rounded-lg p-8 border border-hairline shadow-raise text-center space-y-3">
           <div className="w-12 h-12 rounded-full bg-sunken text-ink-faint mx-auto flex items-center justify-center">
             <UserCheck className="w-6 h-6" />
           </div>
-          <h3 className="font-serif text-lg font-bold text-ink">
+          <h3 className="font-display text-lg font-bold text-ink">
             No Leads Found
           </h3>
           <p className="text-xs sm:text-sm text-sunken0 max-w-sm mx-auto">
@@ -474,7 +474,7 @@ export const AdminLeadsPage: React.FC = () => {
                 setPage(1);
                 updateFilters({ search: '', followup: '', page: '1' });
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-hairline text-xs font-semibold text-ink-soft hover:bg-sunken cursor-pointer"
+              className="inline-flex items-center gap-2 px-3 py-2 rounded-md border border-hairline text-xs font-semibold text-ink-soft hover:bg-sunken cursor-pointer"
             >
               Reset Filters
             </button>
@@ -490,7 +490,7 @@ export const AdminLeadsPage: React.FC = () => {
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-sunken/75 border-b border-hairline text-ink-muted font-semibold uppercase tracking-wider">
-                  <th className="py-3.5 px-3 w-10 text-center">
+                  <th className="py-4 px-3 w-10 text-center">
                     <input
                       type="checkbox"
                       checked={isAllSelected}
@@ -502,14 +502,14 @@ export const AdminLeadsPage: React.FC = () => {
                       title="Select all on this page"
                     />
                   </th>
-                  <th className="py-3.5 px-4">Lead Name</th>
-                  <th className="py-3.5 px-4">Seeking</th>
-                  <th className="py-3.5 px-4">Quiz Highlights</th>
-                  <th className="py-3.5 px-4">Signed Up</th>
-                  <th className="py-3.5 px-4">Campaign</th>
-                  <th className="py-3.5 px-4">Follow-up</th>
-                  <th className="py-3.5 px-4 text-center">Contacted</th>
-                  <th className="py-3.5 px-4 text-right">Action</th>
+                  <th className="py-4 px-4">Lead Name</th>
+                  <th className="py-4 px-4">Seeking</th>
+                  <th className="py-4 px-4">Quiz Highlights</th>
+                  <th className="py-4 px-4">Signed Up</th>
+                  <th className="py-4 px-4">Campaign</th>
+                  <th className="py-4 px-4">Follow-up</th>
+                  <th className="py-4 px-4 text-center">Contacted</th>
+                  <th className="py-4 px-4 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-sunken text-ink-soft">
@@ -523,7 +523,7 @@ export const AdminLeadsPage: React.FC = () => {
                     }`}
                   >
                     {/* Checkbox */}
-                    <td className="py-3.5 px-3 text-center" onClick={(e) => e.stopPropagation()}>
+                    <td className="py-4 px-3 text-center" onClick={(e) => e.stopPropagation()}>
                       <input
                         type="checkbox"
                         checked={selectedIds.includes(lead.id)}
@@ -533,15 +533,15 @@ export const AdminLeadsPage: React.FC = () => {
                     </td>
 
                     {/* Name & Phone */}
-                    <td className="py-3.5 px-4">
-                      <div className="font-bold text-ink font-serif text-sm">
+                    <td className="py-4 px-4">
+                      <div className="font-bold text-ink font-display text-sm">
                         {lead.full_name}
                       </div>
-                      <div className="font-mono text-[11px] text-sunken0 mt-0.5">
+                      <div className="font-mono text-[0.75rem] text-sunken0 mt-1">
                         +{lead.whatsapp}
                       </div>
                       {lead.plan_name && (
-                        <div className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-trust bg-trust-soft px-1.5 py-0.5 rounded border border-trust-soft">
+                        <div className="mt-1 inline-flex items-center gap-1 text-[0.75rem] font-semibold text-trust bg-trust-soft px-2 py-1 rounded border border-trust-soft">
                           <CheckCircle2 className="w-3 h-3" />
                           <span>{lead.plan_name}</span>
                         </div>
@@ -549,15 +549,15 @@ export const AdminLeadsPage: React.FC = () => {
                     </td>
 
                     {/* Seeking */}
-                    <td className="py-3.5 px-4">
+                    <td className="py-4 px-4">
                       <span className="capitalize font-medium text-ink-soft">
                         {lead.seeking_gender === 'husband' ? 'Husband' : 'Wife'}
                       </span>
                     </td>
 
                     {/* Highlights */}
-                    <td className="py-3.5 px-4 max-w-xs">
-                      <div className="space-y-1 text-[11px]">
+                    <td className="py-4 px-4 max-w-xs">
+                      <div className="space-y-1 text-[0.75rem]">
                         {lead.quiz_highlights.timeline && (
                           <div className="truncate text-ink-soft">
                             <span className="text-ink-faint">Timeline:</span> {lead.quiz_highlights.timeline}
@@ -577,34 +577,34 @@ export const AdminLeadsPage: React.FC = () => {
                     </td>
 
                     {/* Sign-up Time */}
-                    <td className="py-3.5 px-4 text-ink-muted whitespace-nowrap">
+                    <td className="py-4 px-4 text-ink-muted whitespace-nowrap">
                       {formatLagosDateTime(lead.created_at)}
                     </td>
 
                     {/* Campaign */}
-                    <td className="py-3.5 px-4 text-ink-muted whitespace-nowrap">
-                      <div className="font-mono text-[11px] text-ink-soft">
+                    <td className="py-4 px-4 text-ink-muted whitespace-nowrap">
+                      <div className="font-mono text-[0.75rem] text-ink-soft">
                         {lead.utm_source || 'direct'}
                       </div>
-                      <div className="text-[10px] text-ink-faint truncate max-w-[120px]">
+                      <div className="text-[0.75rem] text-ink-faint truncate max-w-[120px]">
                         {lead.utm_campaign || '(none)'}
                       </div>
                     </td>
 
                     {/* Followup Badge */}
-                    <td className="py-3.5 px-4 whitespace-nowrap">
+                    <td className="py-4 px-4 whitespace-nowrap">
                       {getFollowupBadge(lead.followup.status)}
                       {lead.followup.last_contacted_at && (
-                        <div className="text-[10px] text-ink-faint mt-1">
+                        <div className="text-[0.75rem] text-ink-faint mt-1">
                           Last: {formatLagosDate(lead.followup.last_contacted_at)}
                         </div>
                       )}
                     </td>
 
                     {/* Contact Count */}
-                    <td className="py-3.5 px-4 text-center whitespace-nowrap">
+                    <td className="py-4 px-4 text-center whitespace-nowrap">
                       <span
-                        className={`inline-block font-mono text-xs font-semibold px-2 py-0.5 rounded-full ${
+                        className={`inline-block font-mono text-xs font-semibold px-2 py-1 rounded-full ${
                           lead.followup.contact_count >= 3
                             ? 'bg-gold-soft text-gold border border-gold'
                             : lead.followup.contact_count > 0
@@ -617,11 +617,11 @@ export const AdminLeadsPage: React.FC = () => {
                     </td>
 
                     {/* WhatsApp Button opens lead detail */}
-                    <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                    <td className="py-4 px-4 text-right whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => navigate(`/admin/leads/${lead.id}`)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-trust hover:bg-trust text-white font-semibold text-xs shadow-raise transition-all cursor-pointer"
+                        className="inline-flex items-center gap-2 px-3 py-2 rounded-md bg-trust hover:bg-trust text-white font-semibold text-xs shadow-raise transition-all cursor-pointer"
                         title="Open lead contact desk"
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
@@ -646,8 +646,8 @@ export const AdminLeadsPage: React.FC = () => {
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-start gap-2.5 min-w-0">
-                    <div onClick={(e) => e.stopPropagation()} className="pt-0.5">
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div onClick={(e) => e.stopPropagation()} className="pt-1">
                       <input
                         type="checkbox"
                         checked={selectedIds.includes(lead.id)}
@@ -656,10 +656,10 @@ export const AdminLeadsPage: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <h3 className="font-serif font-bold text-ink text-base">
+                      <h3 className="font-display font-bold text-ink text-base">
                         {lead.full_name}
                       </h3>
-                      <div className="font-mono text-xs text-sunken0 mt-0.5">
+                      <div className="font-mono text-xs text-sunken0 mt-1">
                         +{lead.whatsapp} · Seeking {lead.seeking_gender === 'husband' ? 'Husband' : 'Wife'}
                       </div>
                     </div>
@@ -668,14 +668,14 @@ export const AdminLeadsPage: React.FC = () => {
                 </div>
 
                 {lead.plan_name && (
-                  <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-trust bg-trust-soft px-2 py-0.5 rounded border border-trust-soft">
+                  <div className="inline-flex items-center gap-1 text-[0.75rem] font-semibold text-trust bg-trust-soft px-2 py-1 rounded border border-trust-soft">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>Paid: {lead.plan_name}</span>
                   </div>
                 )}
 
                 {/* Highlights */}
-                <div className="p-2.5 rounded-md bg-sunken border border-sunken text-xs space-y-1">
+                <div className="p-3 rounded-md bg-sunken border border-sunken text-xs space-y-1">
                   {lead.quiz_highlights.timeline && (
                     <div className="text-ink-soft">
                       <span className="text-ink-faint">Timeline:</span> {lead.quiz_highlights.timeline}
@@ -688,7 +688,7 @@ export const AdminLeadsPage: React.FC = () => {
                   )}
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] text-sunken0 pt-1 border-t border-sunken">
+                <div className="flex items-center justify-between text-[0.75rem] text-sunken0 pt-1 border-t border-sunken">
                   <div>
                     <span>Signed: {formatLagosDate(lead.created_at)}</span>
                     <span className="ml-2 font-mono text-ink-faint">({lead.utm_source || 'direct'})</span>
@@ -701,7 +701,7 @@ export const AdminLeadsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => navigate(`/admin/leads/${lead.id}`)}
-                  className="w-full py-2.5 rounded-md bg-trust hover:bg-trust text-white font-semibold text-xs flex items-center justify-center gap-2 shadow-raise transition-all cursor-pointer"
+                  className="w-full py-3 rounded-md bg-trust hover:bg-trust text-white font-semibold text-xs flex items-center justify-center gap-2 shadow-raise transition-all cursor-pointer"
                 >
                   <MessageCircle className="w-4 h-4" />
                   <span>Open WhatsApp Lead Desk</span>
@@ -728,7 +728,7 @@ export const AdminLeadsPage: React.FC = () => {
                   updateFilters({ page: String(newPage) });
                 }}
                 disabled={page <= 1}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-hairline text-xs font-semibold text-ink-soft hover:bg-raised disabled:opacity-40 disabled:cursor-not-allowed bg-sunken cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-md border border-hairline text-xs font-semibold text-ink-soft hover:bg-raised disabled:opacity-40 disabled:cursor-not-allowed bg-sunken cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
                 <span>Previous</span>
@@ -742,7 +742,7 @@ export const AdminLeadsPage: React.FC = () => {
                   updateFilters({ page: String(newPage) });
                 }}
                 disabled={page >= totalPages}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-hairline text-xs font-semibold text-ink-soft hover:bg-raised disabled:opacity-40 disabled:cursor-not-allowed bg-sunken cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-md border border-hairline text-xs font-semibold text-ink-soft hover:bg-raised disabled:opacity-40 disabled:cursor-not-allowed bg-sunken cursor-pointer"
               >
                 <span>Next</span>
                 <ChevronRight className="w-4 h-4" />
@@ -768,7 +768,7 @@ export const AdminLeadsPage: React.FC = () => {
           <button
             type="button"
             onClick={handleOpenBulkDelete}
-            className="py-1.5 px-3.5 rounded-md bg-brand hover:bg-brand text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-raise"
+            className="py-2 px-4 rounded-md bg-brand hover:bg-brand text-white text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-raise"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>Delete Selected</span>
@@ -779,13 +779,13 @@ export const AdminLeadsPage: React.FC = () => {
       {/* Bulk Delete Modal */}
       {showBulkDeleteModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-raised rounded-lg p-6 sm:p-7 max-w-md w-full border border-hairline shadow-2xl space-y-4">
+          <div className="bg-raised rounded-lg p-6 sm:p-6 max-w-md w-full border border-hairline shadow-2xl space-y-4">
             <div className="w-12 h-12 rounded-full bg-brand-soft text-brand mx-auto flex items-center justify-center">
               <Trash2 className="w-6 h-6" />
             </div>
 
             <div className="text-center space-y-1">
-              <h3 className="font-serif text-xl font-bold text-ink">
+              <h3 className="font-display text-xl font-bold text-ink">
                 Delete {selectedIds.length} Person{selectedIds.length > 1 ? 's' : ''} Completely?
               </h3>
               <p className="text-xs text-ink-muted leading-relaxed">
@@ -795,7 +795,7 @@ export const AdminLeadsPage: React.FC = () => {
 
             {/* Selected names preview */}
             <div className="p-3 rounded-md bg-sunken border border-hairline text-xs space-y-1">
-              <span className="text-[11px] font-semibold text-sunken0 uppercase tracking-wider block">
+              <span className="text-[0.75rem] font-semibold text-sunken0 uppercase tracking-wider block">
                 Selected candidates:
               </span>
               <p className="text-ink-soft font-medium leading-relaxed">
@@ -812,12 +812,12 @@ export const AdminLeadsPage: React.FC = () => {
             </div>
 
             {/* Checkbox: Also delete people with paid payments */}
-            <label className="flex items-start gap-2.5 p-3 rounded-md bg-gold-soft/70 border border-gold-line text-xs text-gold cursor-pointer">
+            <label className="flex items-start gap-3 p-3 rounded-md bg-gold-soft/70 border border-gold-line text-xs text-gold cursor-pointer">
               <input
                 type="checkbox"
                 checked={bulkIncludePaid}
                 onChange={(e) => setBulkIncludePaid(e.target.checked)}
-                className="mt-0.5 rounded border-gold text-brand focus:ring-brand"
+                className="mt-1 rounded border-gold text-brand focus:ring-brand"
               />
               <span className="leading-relaxed">
                 <strong>Also delete people with paid payments.</strong> If left unchecked, leads with paid payments will be skipped safely.
@@ -838,7 +838,7 @@ export const AdminLeadsPage: React.FC = () => {
                   setBulkDeleteError(null);
                 }}
                 disabled={isBulkDeleting}
-                className="flex-1 py-2.5 rounded-md border border-hairline text-ink-soft hover:bg-sunken text-xs font-semibold"
+                className="flex-1 py-3 rounded-md border border-hairline text-ink-soft hover:bg-sunken text-xs font-semibold"
               >
                 Cancel
               </button>
@@ -846,7 +846,7 @@ export const AdminLeadsPage: React.FC = () => {
                 type="button"
                 onClick={handleConfirmBulkDelete}
                 disabled={isBulkDeleting}
-                className="flex-1 py-2.5 rounded-md bg-brand hover:bg-brand-deep disabled:bg-hairline disabled:text-ink-faint text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
+                className="flex-1 py-3 rounded-md bg-brand hover:bg-brand-deep disabled:bg-hairline disabled:text-ink-faint text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
               >
                 {isBulkDeleting && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                 <span>{isBulkDeleting ? 'Deleting...' : 'Delete Selected'}</span>

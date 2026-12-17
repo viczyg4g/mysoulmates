@@ -9,8 +9,10 @@
 
 import { supabaseMember } from '../lib/supabaseMember';
 import { ALL_LOCATIONS_REQUIRES_PAID_PLAN } from '../config';
-import { compressPhotoForUpload } from '../utils/image';
+import { compressPhotoForUpload, photoErrorMessage } from '../utils/image';
+import { logUploadError } from './uploadErrors';
 import type { ContactPreference } from './interests';
+import type { IntentionTagValue } from './intentions';
 
 /** Untyped handle: the generated types predate the account columns. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -40,6 +42,9 @@ export interface MemberProfile {
   contact_preference_set: boolean;
   notify_sound: boolean;
   notify_push: boolean;
+  /** What the member is looking for (null until they choose). */
+  intention_id?: string | null;
+  intention?: IntentionTagValue | null;
 }
 
 export interface MateCard {
@@ -75,10 +80,11 @@ export interface NewMemberProfile {
   contact_preference_set?: boolean;
   notify_sound?: boolean;
   notify_push?: boolean;
+  intention_id?: string | null;
 }
 
 const PROFILE_COLUMNS =
-  'id,user_id,lead_id,full_name,gender,age,state_of_origin,state_of_residence,country_of_residence,genotype,religion,denomination,education,occupation,bio,whatsapp,photo_paths,status,submitted_at,contact_preference,contact_preference_set,notify_sound,notify_push';
+  'id,user_id,lead_id,full_name,gender,age,state_of_origin,state_of_residence,country_of_residence,genotype,religion,denomination,education,occupation,bio,whatsapp,photo_paths,status,submitted_at,contact_preference,contact_preference_set,notify_sound,notify_push,intention_id';
 
 const BUCKET = 'profile-photos';
 
@@ -162,29 +168,82 @@ export async function fetchMyProfile(userId: string): Promise<{
   return { profile, error: null };
 }
 
+const UPLOAD_ATTEMPTS = 3;
+
+/**
+ * Turns technical storage errors into something a member can act on. The raw
+ * message is still logged to `upload_errors` for the desk.
+ */
+function friendlyUploadError(message: string): string {
+  const lower = message.toLowerCase();
+  if (lower.includes('fetch') || lower.includes('network') || lower.includes('timeout')) {
+    return 'Your network is slow. Tap Retry.';
+  }
+  if (lower.includes('payload') || lower.includes('too large') || lower.includes('413')) {
+    return 'That photo is too large to send. Please try a smaller one.';
+  }
+  if (lower.includes('mime') || lower.includes('content type')) {
+    return 'That photo is in a format we cannot store. Please try a different one.';
+  }
+  return 'We could not upload your photo. Please tap Retry.';
+}
+
+/**
+ * Uploads a member photo. Every file is converted on the device first (HEIC,
+ * empty MIME types and rotated photos included), always stored as a JPEG at
+ * `<user_id>/<uuid>.jpg`, and retried three times before giving up.
+ */
 export async function uploadMemberPhoto(userId: string, file: File): Promise<{
   path: string | null;
   error: string | null;
 }> {
   if (!db) return { path: null, error: 'Member area is not configured.' };
 
-  // Re-encode on the device first: a 12MB camera photo lands in the bucket as
-  // a few hundred KB with no visible loss, and the upload itself is quicker.
-  const optimised = await compressPhotoForUpload(file);
-  const extension = (optimised.name.split('.').pop() || 'jpg').toLowerCase();
-  const path = `${userId}/${Date.now()}.${extension}`;
+  let prepared: File;
+  try {
+    prepared = await compressPhotoForUpload(file);
+  } catch (error) {
+    const message = photoErrorMessage(error);
+    void logUploadError({
+      userId,
+      stage: 'prepare',
+      fileName: file?.name,
+      fileType: file?.type,
+      fileSize: file?.size,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return { path: null, error: message };
+  }
 
-  // A member's photo path never changes once uploaded, so the browser and the
-  // CDN may keep it indefinitely: revisiting Discover then costs no photo
-  // traffic at all.
-  const { error } = await supabaseMember!.storage.from(BUCKET).upload(path, optimised, {
-    cacheControl: '31536000',
-    upsert: false,
-    contentType: optimised.type || 'image/jpeg',
+  const path = `${userId}/${crypto.randomUUID()}.jpg`;
+  let lastError = '';
+
+  for (let attempt = 1; attempt <= UPLOAD_ATTEMPTS; attempt += 1) {
+    const { error } = await supabaseMember!.storage.from(BUCKET).upload(path, prepared, {
+      cacheControl: '31536000',
+      upsert: true,
+      contentType: 'image/jpeg',
+    });
+
+    if (!error) return { path, error: null };
+
+    lastError = error.message || 'upload failed';
+    // A rejected format or permission error will never succeed on retry.
+    if (/mime|content|policy|row-level|unauthori[sz]ed/i.test(lastError)) break;
+    await new Promise((resolve) => setTimeout(resolve, 700 * attempt));
+  }
+
+  void logUploadError({
+    userId,
+    stage: 'upload',
+    fileName: file?.name,
+    fileType: file?.type,
+    fileSize: file?.size,
+    error: lastError,
+    context: path,
   });
 
-  if (error) return { path: null, error: error.message };
-  return { path, error: null };
+  return { path: null, error: friendlyUploadError(lastError) };
 }
 
 /**
@@ -251,6 +310,9 @@ export async function updateMyProfile(
 export interface MateFeedCard extends MateCard {
   country_of_residence: string | null;
   religion: string | null;
+  verified?: boolean;
+  /** Online right now (only true when the admin knob is ON). */
+  online?: boolean;
   /** Retired: free members now hold a balance instead of a fixed gift list. */
   gift: boolean;
   /** A profile this member has already spent a connection on, or opened. */
@@ -259,6 +321,8 @@ export interface MateFeedCard extends MateCard {
   boosted: boolean;
   /** Whether this card is readable in full for this member right now. */
   unlocked: boolean;
+  /** The member's intention tag, when the feature is on and they chose one. */
+  intention?: IntentionTagValue | null;
 }
 
 /**
@@ -266,6 +330,32 @@ export interface MateFeedCard extends MateCard {
  * Kept apart from a blank value, which means "where I live".
  */
 export const ALL_LOCATIONS = '__all__';
+
+/**
+ * Discover order: Boost on top, then the newest registration first.
+ *
+ * The database already ranks Boost. Re-sorting here keeps that rank and makes
+ * the registration date (`created_at`, the profile's `submitted_at`) the only
+ * tie-break, so a member who joins today opens their state's grid on page one
+ * and older or migrated members fall to the later pages. Array#sort is stable,
+ * so cards the server ranks equal keep the server's own order.
+ */
+function newestFirst<T extends { created_at?: string | null; boosted?: boolean }>(cards: T[]): T[] {
+  const time = (card: T) => {
+    const parsed = card.created_at ? Date.parse(card.created_at) : NaN;
+    return Number.isNaN(parsed) ? 0 : parsed;
+  };
+
+  return [...cards].sort((a, b) => {
+    const boost = (b.boosted === true ? 1 : 0) - (a.boosted === true ? 1 : 0);
+    if (boost !== 0) return boost;
+
+    const aTime = time(a);
+    const bTime = time(b);
+    if (aTime === bTime) return 0;
+    return bTime > aTime ? 1 : -1;
+  });
+}
 
 /**
  * Discovery feed for the signed-in member.
@@ -284,7 +374,7 @@ export const ALL_LOCATIONS = '__all__';
 export async function fetchMateFeed(
   state: string | null,
   limit = 200,
-  options: { planActive?: boolean } = {}
+  options: { planActive?: boolean; verifiedOnly?: boolean } = {}
 ): Promise<{
   cards: MateFeedCard[];
   error: string | null;
@@ -300,14 +390,15 @@ export async function fetchMateFeed(
 
   try {
     const { data, error } =   await withTimeout<any>(
-      db.rpc('mate_feed', {
+      db.rpc('mate_feed_ranked', {
         p_state: stateFilter,
         p_limit: limit,
+        p_verified_only: options.verifiedOnly === true,
       })
     );
 
     if (error) return { cards: [], error: error.message };
-    return { cards: (data as MateFeedCard[]) || [], error: null };
+    return { cards: newestFirst((data as MateFeedCard[]) || []), error: null };
   } catch (error) {
     return { cards: [], error: timeoutMessage(error) };
   }
@@ -320,17 +411,21 @@ export interface MateSearchFilters {
   genotypes?: string[] | null;
   religion?: string | null;
   keywords?: string | null;
+  verified?: boolean | null;
 }
 
 export interface MateSearchCard extends MateCard {
   country_of_residence: string | null;
   religion: string | null;
+  verified?: boolean;
   /** Paid detail: only present on cards the member can read in full. */
   genotype: string | null;
   /** Whether this card is readable in full for this member right now. */
   unlocked: boolean;
   /** True while the member is paying for a Boost. */
   boosted: boolean;
+  /** The member's intention tag, when the feature is on and they chose one. */
+  intention?: IntentionTagValue | null;
 }
 
 /**
@@ -354,13 +449,47 @@ export async function searchMates(
         p_religion: filters.religion?.trim() || null,
         p_keywords: filters.keywords?.trim() || null,
         p_limit: limit,
+        p_verified_only: filters.verified === true,
       })
     );
 
     if (error) return { results: [], error: error.message };
-    return { results: (data as MateSearchCard[]) || [], error: null };
+    return { results: newestFirst((data as MateSearchCard[]) || []), error: null };
   } catch (error) {
     return { results: [], error: timeoutMessage(error) };
+  }
+}
+
+export interface DailySuggestionCard extends MateCard {
+  country_of_residence: string | null;
+  verified?: boolean;
+  opened?: boolean;
+  /** Whether this card is readable in full for this member right now. */
+  unlocked?: boolean;
+}
+
+/**
+ * Today's cross-state suggestions for the signed-in member: 4 most recently
+ * registered eligible profiles + 2 random earlier-registered, opposite gender,
+ * excluding the local grid (passed in), the viewer, blocked pairs and
+ * suspended/deleted accounts. Shuffled per user per day on the server.
+ */
+export async function fetchDailySuggestions(
+  excludeIds: string[] = []
+): Promise<{ cards: DailySuggestionCard[]; error: string | null }> {
+  if (!db) return { cards: [], error: 'Member area is not configured.' };
+
+  try {
+    const { data, error } = await withTimeout<any>(
+      db.rpc('daily_suggestions', {
+        p_exclude_ids: excludeIds.length > 0 ? excludeIds : null,
+      })
+    );
+
+    if (error) return { cards: [], error: error.message };
+    return { cards: (data as DailySuggestionCard[]) || [], error: null };
+  } catch (error) {
+    return { cards: [], error: timeoutMessage(error) };
   }
 }
 
@@ -620,11 +749,15 @@ export interface MateDetail {
   photo_paths: string[];
   contact_preference?: ContactPreference;
   has_account?: boolean;
+  verified?: boolean;
+  online?: boolean;
   created_at?: string;
   /** Distinct profiles opened in the current paid period. */
   unlocks_used?: number;
   unlocks_allowance?: number;
   subscription_active?: boolean;
+  /** Present only while the Intention feature is on and the member chose one. */
+  intention?: IntentionTagValue | null;
 }
 
 /** Full profile + contact, unlocked only when within the member's allowance. */

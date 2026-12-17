@@ -128,11 +128,11 @@ export const PaymentPage: React.FC = () => {
     <div className="app-shell bg-ivory">
       <header className="app-bar">
         <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between px-4 sm:px-6">
-          <Link to="/" className="flex items-center gap-2.5">
+          <Link to="/" className="flex items-center gap-3">
             <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-brand text-gold-soft">
               <Heart className="h-4 w-4 fill-current stroke-none" />
             </span>
-            <span className="font-serif text-[1.25rem] font-semibold tracking-[-0.02em] text-ink">
+            <span className="font-display text-[1.25rem] font-semibold tracking-[-0.02em] text-ink">
               MySoulmates
             </span>
           </Link>
@@ -151,11 +151,11 @@ export const PaymentPage: React.FC = () => {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-9 sm:px-6 sm:py-14">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
         {wasCancelled && (
           <div className="mx-auto mb-8 flex max-w-2xl items-start gap-3 rounded-md border border-hairline bg-sunken p-4">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-ink-faint" />
-            <div className="space-y-0.5 text-[0.82rem]">
+            <Info className="mt-1 h-4 w-4 shrink-0 text-ink-faint" />
+            <div className="space-y-1 text-[0.75rem]">
               <p className="font-semibold text-ink">Checkout was cancelled</p>
               <p className="leading-relaxed text-ink-muted">
                 No charges were made. You can choose a plan whenever you are ready to continue.
@@ -164,12 +164,12 @@ export const PaymentPage: React.FC = () => {
           </div>
         )}
 
-        <div className="mx-auto mb-10 max-w-2xl space-y-3 text-center sm:mb-14">
+        <div className="mx-auto mb-8 max-w-2xl space-y-3 text-center sm:mb-12">
           <p className="eyebrow">Step 3 of 4 · Membership</p>
-          <h1 className="font-serif text-[clamp(1.9rem,5.4vw,2.6rem)] font-semibold leading-[1.1] tracking-[-0.025em] text-ink">
+          <h1 className="font-display text-[clamp(1.9rem,5.4vw,2.6rem)] font-semibold leading-[1.1] tracking-[-0.025em] text-ink">
             {firstName}, choose your membership
           </h1>
-          <p className="mx-auto max-w-lg text-[0.9rem] leading-relaxed text-ink-muted">
+          <p className="mx-auto max-w-lg text-[0.875rem] leading-relaxed text-ink-muted">
             Pick the plan that fits your journey. Your confidential profile form opens right after
             your payment is confirmed.
           </p>
@@ -200,8 +200,8 @@ export const PaymentPage: React.FC = () => {
             <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-brand-soft text-brand">
               <AlertCircle className="h-5 w-5" />
             </span>
-            <h3 className="font-serif text-xl font-semibold text-ink">Unable to load plans</h3>
-            <p className="text-[0.85rem] leading-relaxed text-ink-muted">{fetchError}</p>
+            <h3 className="font-display text-xl font-semibold text-ink">Unable to load plans</h3>
+            <p className="text-[0.875rem] leading-relaxed text-ink-muted">{fetchError}</p>
             <button
               type="button"
               onClick={handleRetry}
@@ -215,12 +215,12 @@ export const PaymentPage: React.FC = () => {
 
         {/* EMPTY */}
         {!isLoading && !fetchError && plans.length === 0 && (
-          <div className="surface mx-auto my-12 max-w-md space-y-5 p-8 text-center">
+          <div className="surface mx-auto my-12 max-w-md space-y-6 p-8 text-center">
             <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-gold-soft text-gold">
               <Sparkles className="h-5 w-5" />
             </span>
-            <h3 className="font-serif text-xl font-semibold text-ink">Plans being updated</h3>
-            <p className="text-[0.85rem] leading-relaxed text-ink-muted">
+            <h3 className="font-display text-xl font-semibold text-ink">Plans being updated</h3>
+            <p className="text-[0.875rem] leading-relaxed text-ink-muted">
               Membership plans are being updated. Please check back shortly.
             </p>
             <a
@@ -243,7 +243,7 @@ export const PaymentPage: React.FC = () => {
             <div
               role="radiogroup"
               aria-label="Membership Plans"
-              className={`grid gap-5 ${
+              className={`grid gap-6 ${
                 plans.length === 1
                   ? 'mx-auto max-w-md grid-cols-1'
                   : plans.length === 2
@@ -283,7 +283,7 @@ export const PaymentPage: React.FC = () => {
                   >
                     <div className="mb-4 flex min-h-[22px] items-center justify-between gap-2">
                       {plan.badge ? (
-                        <span className="label-caps rounded-xs bg-gold-soft px-2 py-0.5 text-gold">
+                        <span className="label-caps rounded-xs bg-gold-soft px-2 py-1 text-gold">
                           {plan.badge}
                         </span>
                       ) : (
@@ -299,20 +299,20 @@ export const PaymentPage: React.FC = () => {
                       </span>
                     </div>
 
-                    <div className="mb-5 space-y-1.5">
-                      <h3 className="font-serif text-[1.35rem] font-semibold leading-tight tracking-[-0.015em] text-ink">
+                    <div className="mb-6 space-y-2">
+                      <h3 className="font-display text-[1.35rem] font-semibold leading-tight tracking-[-0.015em] text-ink">
                         {plan.name}
                       </h3>
                       {plan.tagline && (
-                        <p className="text-[0.78rem] font-semibold text-brand">{plan.tagline}</p>
+                        <p className="text-[0.75rem] font-semibold text-brand">{plan.tagline}</p>
                       )}
                       {plan.headline && (
-                        <p className="text-[0.78rem] leading-snug text-ink-muted">{plan.headline}</p>
+                        <p className="text-[0.75rem] leading-snug text-ink-muted">{plan.headline}</p>
                       )}
                     </div>
 
-                    <div className="mb-5 space-y-1 border-y border-hairline py-4">
-                      <p className="font-serif text-[2rem] font-semibold leading-none tabular-nums tracking-[-0.02em] text-ink">
+                    <div className="mb-6 space-y-1 border-y border-hairline py-4">
+                      <p className="font-display text-[2rem] font-semibold leading-none tabular-nums tracking-[-0.02em] text-ink">
                         {formatNaira(plan.price_ngn)}
                       </p>
                       <p className="text-[0.75rem] font-medium text-ink-muted">{durationText}</p>
@@ -320,10 +320,10 @@ export const PaymentPage: React.FC = () => {
 
                     <div className="mb-6 flex-1 space-y-3">
                       <p className="label-caps text-ink-faint">What&apos;s included</p>
-                      <ul className="space-y-2.5 text-[0.82rem] text-ink-soft">
+                      <ul className="space-y-3 text-[0.75rem] text-ink-soft">
                         {plan.features.map((feature, idx) => (
-                          <li key={idx} className="flex items-start gap-2.5">
-                            <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
+                          <li key={idx} className="flex items-start gap-3">
+                            <span className="mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
                               <Check className="h-2.5 w-2.5 stroke-[3]" />
                             </span>
                             <span className="leading-snug">{feature}</span>
@@ -333,7 +333,7 @@ export const PaymentPage: React.FC = () => {
                     </div>
 
                     {plan.fine_print && (
-                      <p className="border-t border-hairline pt-2 text-[0.7rem] leading-tight text-ink-faint">
+                      <p className="border-t border-hairline pt-2 text-[0.75rem] leading-tight text-ink-faint">
                         {plan.fine_print}
                       </p>
                     )}
@@ -365,8 +365,8 @@ export const PaymentPage: React.FC = () => {
 
             {checkoutError && (
               <div className="flex mx-auto max-w-md items-start gap-3 rounded-md border border-brand-line bg-brand-soft p-4">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
-                <div className="space-y-0.5 text-[0.82rem]">
+                <AlertCircle className="mt-1 h-4 w-4 shrink-0 text-brand" />
+                <div className="space-y-1 text-[0.75rem]">
                   <p className="font-semibold text-brand">Unable to proceed</p>
                   <p className="leading-relaxed text-ink-soft">{checkoutError}</p>
                 </div>
@@ -395,7 +395,7 @@ export const PaymentPage: React.FC = () => {
                 )}
               </button>
 
-              <p className="flex items-center gap-1.5 text-[0.72rem] text-ink-faint">
+              <p className="flex items-center gap-2 text-[0.75rem] text-ink-faint">
                 <Lock className="h-3 w-3 text-trust" />
                 Encrypted checkout via Bachs · profile access after confirmation
               </p>
@@ -405,14 +405,14 @@ export const PaymentPage: React.FC = () => {
 
         {/* HOW IT WORKS */}
         <section className="mt-16 border-t border-hairline pt-12 sm:mt-24">
-          <div className="mx-auto mb-10 max-w-xl space-y-2 text-center">
+          <div className="mx-auto mb-8 max-w-xl space-y-2 text-center">
             <p className="eyebrow">Simple &amp; transparent</p>
-            <h2 className="font-serif text-[clamp(1.5rem,4vw,1.9rem)] font-semibold tracking-[-0.02em] text-ink">
+            <h2 className="font-display text-[clamp(1.5rem,4vw,1.9rem)] font-semibold tracking-[-0.02em] text-ink">
               How it works
             </h2>
           </div>
 
-          <div className="mx-auto grid max-w-4xl grid-cols-1 gap-5 md:grid-cols-3">
+          <div className="mx-auto grid max-w-4xl grid-cols-1 gap-6 md:grid-cols-3">
             {[
               {
                 n: '01',
@@ -434,16 +434,16 @@ export const PaymentPage: React.FC = () => {
                 <span className="flex h-8 w-8 items-center justify-center rounded-sm bg-sunken font-mono text-[0.75rem] font-bold text-ink-soft">
                   {item.n}
                 </span>
-                <h3 className="text-[0.95rem] font-semibold text-ink">{item.title}</h3>
-                <p className="text-[0.82rem] leading-relaxed text-ink-muted">{item.body}</p>
+                <h3 className="text-[0.875rem] font-semibold text-ink">{item.title}</h3>
+                <p className="text-[0.75rem] leading-relaxed text-ink-muted">{item.body}</p>
               </div>
             ))}
           </div>
         </section>
 
         {/* FAQ */}
-        <section className="mx-auto mt-14 max-w-2xl space-y-3">
-          <h3 className="mb-5 text-center font-serif text-xl font-semibold tracking-[-0.02em] text-ink">
+        <section className="mx-auto mt-12 max-w-2xl space-y-3">
+          <h3 className="mb-6 text-center font-display text-xl font-semibold tracking-[-0.02em] text-ink">
             Frequently asked questions
           </h3>
 
@@ -471,7 +471,7 @@ export const PaymentPage: React.FC = () => {
                   type="button"
                   onClick={() => setOpenFaq(isOpen ? null : item.id)}
                   aria-expanded={isOpen}
-                  className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-[0.9rem] font-semibold text-ink"
+                  className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-[0.875rem] font-semibold text-ink"
                 >
                   <span>{item.q}</span>
                   <ChevronDown
@@ -481,7 +481,7 @@ export const PaymentPage: React.FC = () => {
                   />
                 </button>
                 {isOpen && (
-                  <div className="border-t border-hairline px-5 pb-5 pt-3 text-[0.82rem] leading-relaxed text-ink-muted">
+                  <div className="border-t border-hairline px-5 pb-6 pt-3 text-[0.75rem] leading-relaxed text-ink-muted">
                     {item.a}
                   </div>
                 )}
@@ -495,10 +495,10 @@ export const PaymentPage: React.FC = () => {
       <div className="mobile-dock sm:hidden">
         <div className="mx-auto flex max-w-md items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="truncate text-[0.7rem] text-ink-faint">
+            <p className="truncate text-[0.75rem] text-ink-faint">
               {selectedPlan ? selectedPlan.name : 'No plan selected'}
             </p>
-            <p className="font-serif text-[1.05rem] font-semibold tabular-nums text-ink">
+            <p className="font-display text-[1.05rem] font-semibold tabular-nums text-ink">
               {selectedPlan ? formatNaira(selectedPlan.price_ngn) : '—'}
             </p>
           </div>
@@ -521,20 +521,20 @@ export const PaymentPage: React.FC = () => {
         </div>
       </div>
 
-      <footer className="border-t border-hairline bg-night pb-8 pt-10 text-night-ink/70">
+      <footer className="border-t border-hairline bg-night pb-8 pt-8 text-night-ink/70">
         <div className="mx-auto w-full max-w-5xl space-y-6 px-4 text-[0.75rem] sm:px-6">
           <div className="flex flex-col items-center justify-between gap-4 text-center sm:flex-row sm:text-left">
             <div className="flex items-center gap-2">
               <span className="flex h-6 w-6 items-center justify-center rounded-[7px] bg-brand text-gold-soft">
                 <Heart className="h-3.5 w-3.5 fill-current stroke-none" />
               </span>
-              <span className="font-serif text-[1.05rem] font-semibold text-night-ink">MySoulmates</span>
+              <span className="font-display text-[1.05rem] font-semibold text-night-ink">MySoulmates</span>
             </div>
 
             <div className="flex items-center gap-4">
               <a
                 href={`mailto:${SUPPORT_EMAIL}`}
-                className="flex items-center gap-1.5 transition-colors hover:text-night-ink"
+                className="flex items-center gap-2 transition-colors hover:text-night-ink"
               >
                 <Mail className="h-3.5 w-3.5" />
                 <span>{SUPPORT_EMAIL}</span>
@@ -544,7 +544,7 @@ export const PaymentPage: React.FC = () => {
                 href={getWhatsAppSupportUrl()}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1.5 transition-colors hover:text-night-ink"
+                className="flex items-center gap-2 transition-colors hover:text-night-ink"
               >
                 <MessageCircle className="h-3.5 w-3.5" />
                 <span>WhatsApp desk</span>

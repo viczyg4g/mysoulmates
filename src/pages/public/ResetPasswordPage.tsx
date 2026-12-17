@@ -22,9 +22,9 @@ import { getWhatsAppSupportUrl } from '../../config';
 type Stage = 'resolving' | 'form' | 'invalid' | 'request' | 'sent';
 
 const inputClass =
-  'h-12 w-full rounded-md border border-hairline-strong bg-raised px-3.5 text-[0.95rem] text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none';
+  'h-12 w-full rounded-md border border-hairline-strong bg-raised px-4 text-[0.875rem] text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none';
 
-const labelClass = 'mb-1.5 block text-[0.8rem] font-semibold text-ink';
+const labelClass = 'mb-2 block text-[0.75rem] font-semibold text-ink';
 
 function friendlyError(message: string): string {
   const lower = message.toLowerCase();
@@ -210,11 +210,11 @@ export const ResetPasswordPage: React.FC = () => {
     <div className="app-shell bg-ivory">
       <header className="app-bar">
         <div className="shell flex h-16 items-center justify-between">
-          <Link to="/" className="flex items-center gap-2.5">
+          <Link to="/" className="flex items-center gap-3">
             <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-brand text-gold-soft">
               <Heart className="h-4 w-4 fill-current stroke-none" />
             </span>
-            <span className="font-serif text-[1.3rem] font-semibold tracking-[-0.02em] text-ink">
+            <span className="font-display text-[1.3rem] font-semibold tracking-[-0.02em] text-ink">
               MySoulmates
             </span>
           </Link>
@@ -224,12 +224,12 @@ export const ResetPasswordPage: React.FC = () => {
         </div>
       </header>
 
-      <main className="flex-1 px-4 py-10 sm:py-14">
+      <main className="flex-1 px-5 py-8 sm:px-6 sm:py-12">
         <div className="mx-auto w-full max-w-md">
           {stage === 'resolving' && (
             <div className="flex flex-col items-center gap-3 py-16 text-center">
               <Loader2 className="h-6 w-6 animate-spin text-brand" />
-              <p className="text-[0.85rem] text-ink-muted">Checking your reset link…</p>
+              <p className="text-[0.875rem] text-ink-muted">Checking your reset link…</p>
             </div>
           )}
 
@@ -238,15 +238,15 @@ export const ResetPasswordPage: React.FC = () => {
               <span className="flex h-11 w-11 items-center justify-center rounded-md bg-brand-soft text-brand">
                 <KeyRound className="h-5 w-5" />
               </span>
-              <h1 className="mt-4 font-serif text-[clamp(1.7rem,5vw,2.1rem)] font-semibold leading-tight tracking-[-0.02em] text-ink">
+              <h1 className="mt-4 font-display text-[clamp(1.7rem,5vw,2.1rem)] font-semibold leading-tight tracking-[-0.02em] text-ink">
                 Choose a new password.
               </h1>
-              <p className="mt-2 text-[0.9rem] leading-relaxed text-ink-muted">
+              <p className="mt-2 text-[0.875rem] leading-relaxed text-ink-muted">
                 Your reset link is valid. Set a password you have not used here before, and
                 you&apos;ll go straight to your matches.
               </p>
 
-              <form onSubmit={handleSave} className="mt-7 space-y-4" noValidate>
+              <form onSubmit={handleSave} className="mt-6 space-y-4" noValidate>
                 <div>
                   <label htmlFor="new-password" className={labelClass}>
                     New password
@@ -288,7 +288,7 @@ export const ResetPasswordPage: React.FC = () => {
                 </div>
 
                 {error && (
-                  <p role="alert" className="rounded-sm bg-brand-soft px-3 py-2 text-[0.8rem] text-brand">
+                  <p role="alert" className="rounded-sm bg-brand-soft px-3 py-2 text-[0.75rem] text-brand">
                     {error}
                   </p>
                 )}
@@ -306,10 +306,10 @@ export const ResetPasswordPage: React.FC = () => {
               <span className="flex h-11 w-11 items-center justify-center rounded-md bg-gold-soft text-gold">
                 <Mail className="h-5 w-5" />
               </span>
-              <h1 className="mt-4 font-serif text-[clamp(1.7rem,5vw,2.1rem)] font-semibold leading-tight tracking-[-0.02em] text-ink">
+              <h1 className="mt-4 font-display text-[clamp(1.7rem,5vw,2.1rem)] font-semibold leading-tight tracking-[-0.02em] text-ink">
                 That link did not work.
               </h1>
-              <p className="mt-2 text-[0.9rem] leading-relaxed text-ink-muted">
+              <p className="mt-2 text-[0.875rem] leading-relaxed text-ink-muted">
                 {error || 'Reset links expire after a short while and only work once.'} Enter your
                 email and we&apos;ll send a fresh one.
               </p>
@@ -332,15 +332,15 @@ export const ResetPasswordPage: React.FC = () => {
               <span className="flex h-11 w-11 items-center justify-center rounded-md bg-brand-soft text-brand">
                 <Mail className="h-5 w-5" />
               </span>
-              <h1 className="mt-4 font-serif text-[clamp(1.7rem,5vw,2.1rem)] font-semibold leading-tight tracking-[-0.02em] text-ink">
+              <h1 className="mt-4 font-display text-[clamp(1.7rem,5vw,2.1rem)] font-semibold leading-tight tracking-[-0.02em] text-ink">
                 Reset your password.
               </h1>
-              <p className="mt-2 text-[0.9rem] leading-relaxed text-ink-muted">
+              <p className="mt-2 text-[0.875rem] leading-relaxed text-ink-muted">
                 Enter the email you signed up with and we&apos;ll send a link that lets you set a
                 new password.
               </p>
 
-              <form onSubmit={handleRequest} className="mt-7 space-y-4" noValidate>
+              <form onSubmit={handleRequest} className="mt-6 space-y-4" noValidate>
                 <div>
                   <label htmlFor="reset-email" className={labelClass}>
                     Email address
@@ -358,7 +358,7 @@ export const ResetPasswordPage: React.FC = () => {
                 </div>
 
                 {error && (
-                  <p role="alert" className="rounded-sm bg-brand-soft px-3 py-2 text-[0.8rem] text-brand">
+                  <p role="alert" className="rounded-sm bg-brand-soft px-3 py-2 text-[0.75rem] text-brand">
                     {error}
                   </p>
                 )}
@@ -369,7 +369,7 @@ export const ResetPasswordPage: React.FC = () => {
                 </button>
               </form>
 
-              <div className="mt-6 border-t border-hairline pt-5 text-center text-[0.82rem] text-ink-muted">
+              <div className="mt-6 border-t border-hairline pt-6 text-center text-[0.75rem] text-ink-muted">
                 Remembered it?{' '}
                 <Link to="/login" className="font-semibold text-brand">
                   Sign in
@@ -379,16 +379,16 @@ export const ResetPasswordPage: React.FC = () => {
           )}
 
           {stage === 'sent' && (
-            <div className="animate-settle rounded-xl border border-hairline bg-raised p-7 shadow-raise">
+            <div className="animate-settle rounded-xl border border-hairline bg-raised p-6 shadow-raise">
               <span className="flex h-11 w-11 items-center justify-center rounded-md bg-trust-soft text-trust">
                 <Mail className="h-5 w-5" />
               </span>
-              <h1 className="mt-4 font-serif text-2xl font-semibold text-ink">Check your inbox</h1>
-              <p className="mt-2 text-[0.9rem] leading-relaxed text-ink-muted">
+              <h1 className="mt-4 font-display text-2xl font-semibold text-ink">Check your inbox</h1>
+              <p className="mt-2 text-[0.875rem] leading-relaxed text-ink-muted">
                 If an account exists for <strong className="text-ink">{email}</strong>, a reset link
                 is on its way. Open it on this device to set a new password.
               </p>
-              <p className="mt-3 text-[0.78rem] leading-relaxed text-ink-faint">
+              <p className="mt-3 text-[0.75rem] leading-relaxed text-ink-faint">
                 Nothing arrived? Check spam, or send it again in a few minutes.
               </p>
               <Link to="/login" className="btn-primary mt-6 w-full">
@@ -398,7 +398,7 @@ export const ResetPasswordPage: React.FC = () => {
             </div>
           )}
 
-          <p className="mt-6 text-center text-[0.72rem] text-ink-faint">
+          <p className="mt-6 text-center text-[0.75rem] text-ink-faint">
             Need help?{' '}
             <a
               href={getWhatsAppSupportUrl('Hello MySoulmates Team, I am trying to reset my password.')}

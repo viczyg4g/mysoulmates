@@ -10,10 +10,12 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { supabaseMember } from '../lib/supabaseMember';
+import { trackMetaEvent } from '../lib/metaPixel';
 import {
   claimMemberAccount,
   getMemberLinkStatus,
 } from '../services/memberAccount';
+import { logMemberLogin } from '../services/activity';
 
 interface MemberLoginCardProps {
   token: string;
@@ -137,6 +139,9 @@ export const MemberLoginCard: React.FC<MemberLoginCardProps> = ({ token }) => {
         return;
       }
 
+      // The server created this login, so it is a real account creation.
+      trackMetaEvent('CompleteRegistration');
+
       const rawPassword = password;
       setEmail('');
       setPassword('');
@@ -155,6 +160,7 @@ export const MemberLoginCard: React.FC<MemberLoginCardProps> = ({ token }) => {
 
         if (signInData?.session) {
           setHasMemberSession(true);
+          void logMemberLogin();
         }
       }
     } finally {
@@ -166,17 +172,17 @@ export const MemberLoginCard: React.FC<MemberLoginCardProps> = ({ token }) => {
   return (
     <section
       aria-labelledby="member-login-card-title"
-      className="bg-white rounded-2xl border border-stone-200 shadow-sm p-6 sm:p-7 space-y-4"
+      className="bg-white rounded-2xl border border-stone-200 shadow-sm p-6 sm:p-6 space-y-4"
     >
       <div className="flex items-start justify-between gap-4">
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-rose-50 border border-rose-100 text-rose-900 flex items-center justify-center shrink-0">
             <KeyRound className="w-4 h-4" />
           </div>
           <div>
             <h2
               id="member-login-card-title"
-              className="font-serif text-lg font-bold text-stone-950"
+              className="font-display text-lg font-bold text-stone-950"
             >
               Your login
             </h2>
@@ -191,7 +197,7 @@ export const MemberLoginCard: React.FC<MemberLoginCardProps> = ({ token }) => {
             type="button"
             onClick={handleSignOut}
             disabled={isSigningOut}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600 hover:text-rose-900 transition-colors cursor-pointer shrink-0 pt-1"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-stone-600 hover:text-rose-900 transition-colors cursor-pointer shrink-0 pt-1"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>{isSigningOut ? 'Signing out…' : 'Sign out'}</span>
@@ -200,20 +206,20 @@ export const MemberLoginCard: React.FC<MemberLoginCardProps> = ({ token }) => {
       </div>
 
       {loadingStatus ? (
-        <div className="py-4 flex items-center gap-2.5 text-xs text-stone-500">
+        <div className="py-4 flex items-center gap-3 text-xs text-stone-500">
           <div className="w-4 h-4 border-2 border-rose-900 border-t-transparent rounded-full animate-spin" />
           <span>Checking login status…</span>
         </div>
       ) : statusError ? (
-        <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 space-y-2">
+        <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 space-y-2">
           <div className="flex items-start gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-700" />
+            <AlertCircle className="w-4 h-4 shrink-0 mt-1 text-rose-700" />
             <span>{statusError}</span>
           </div>
           <button
             type="button"
             onClick={loadLinkStatus}
-            className="ml-6 inline-flex items-center gap-1.5 font-semibold text-rose-900 hover:text-rose-950 underline cursor-pointer"
+            className="ml-6 inline-flex items-center gap-2 font-semibold text-rose-900 hover:text-rose-950 underline cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Retry</span>
@@ -222,8 +228,8 @@ export const MemberLoginCard: React.FC<MemberLoginCardProps> = ({ token }) => {
       ) : hasAccount ? (
         <div className="space-y-3">
           {createdEmail ? (
-            <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 flex items-start gap-2.5">
-              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-700" />
+            <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 flex items-start gap-3">
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-1 text-emerald-700" />
               <p className="leading-relaxed">
                 Login created. Next time, sign in at{' '}
                 <Link to="/login" className="font-semibold underline hover:text-emerald-800">
@@ -258,7 +264,7 @@ export const MemberLoginCard: React.FC<MemberLoginCardProps> = ({ token }) => {
         <form onSubmit={handleCreateLogin} className="space-y-4">
           {formError && (
             <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-700" />
+              <AlertCircle className="w-4 h-4 shrink-0 mt-1 text-rose-700" />
               <span className="leading-relaxed">{formError}</span>
             </div>
           )}
@@ -266,7 +272,7 @@ export const MemberLoginCard: React.FC<MemberLoginCardProps> = ({ token }) => {
           <div>
             <label
               htmlFor="member-claim-email"
-              className="block text-xs font-semibold text-stone-700 mb-1.5"
+              className="block text-xs font-semibold text-stone-700 mb-2"
             >
               Email
             </label>
@@ -279,15 +285,15 @@ export const MemberLoginCard: React.FC<MemberLoginCardProps> = ({ token }) => {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-white text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-rose-900/20 focus:border-rose-900 disabled:bg-stone-50"
+              className="w-full px-4 py-3 rounded-xl border border-stone-200 bg-white text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-rose-900/20 focus:border-rose-900 disabled:bg-stone-50"
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label
                 htmlFor="member-claim-password"
-                className="block text-xs font-semibold text-stone-700 mb-1.5"
+                className="block text-xs font-semibold text-stone-700 mb-2"
               >
                 Password
               </label>
@@ -301,13 +307,13 @@ export const MemberLoginCard: React.FC<MemberLoginCardProps> = ({ token }) => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="At least 8 characters"
-                  className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-stone-200 bg-white text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-rose-900/20 focus:border-rose-900 disabled:bg-stone-50"
+                  className="w-full px-4 py-3 pr-8 rounded-xl border border-stone-200 bg-white text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-rose-900/20 focus:border-rose-900 disabled:bg-stone-50"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-stone-400 hover:text-stone-700 transition-colors cursor-pointer"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-stone-400 hover:text-stone-700 transition-colors cursor-pointer"
                 >
                   {showPassword ? (
                     <EyeOff className="w-4 h-4" />
@@ -321,7 +327,7 @@ export const MemberLoginCard: React.FC<MemberLoginCardProps> = ({ token }) => {
             <div>
               <label
                 htmlFor="member-claim-confirm-password"
-                className="block text-xs font-semibold text-stone-700 mb-1.5"
+                className="block text-xs font-semibold text-stone-700 mb-2"
               >
                 Confirm password
               </label>
@@ -335,13 +341,13 @@ export const MemberLoginCard: React.FC<MemberLoginCardProps> = ({ token }) => {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Re-enter password"
-                  className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-stone-200 bg-white text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-rose-900/20 focus:border-rose-900 disabled:bg-stone-50"
+                  className="w-full px-4 py-3 pr-8 rounded-xl border border-stone-200 bg-white text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-rose-900/20 focus:border-rose-900 disabled:bg-stone-50"
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword((prev) => !prev)}
                   aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-stone-400 hover:text-stone-700 transition-colors cursor-pointer"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-stone-400 hover:text-stone-700 transition-colors cursor-pointer"
                 >
                   {showConfirmPassword ? (
                     <EyeOff className="w-4 h-4" />
@@ -353,14 +359,14 @@ export const MemberLoginCard: React.FC<MemberLoginCardProps> = ({ token }) => {
             </div>
           </div>
 
-          <p className="text-[11px] text-stone-500 leading-relaxed">
+          <p className="text-[0.75rem] text-stone-500 leading-relaxed">
             At least 8 characters, no easy passwords. We do not send emails yet, so use an email you will remember.
           </p>
 
           <button
             type="submit"
             disabled={isSubmitting}
-            className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition-all cursor-pointer ${
+            className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition-all cursor-pointer ${
               isSubmitting
                 ? 'bg-stone-300 text-stone-600 cursor-not-allowed'
                 : 'bg-rose-900 hover:bg-rose-950 active:scale-[0.99] text-white'

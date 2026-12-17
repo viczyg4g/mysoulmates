@@ -42,12 +42,12 @@ export const AdminCampaignsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-raised rounded-lg p-6 sm:p-7 border border-hairline shadow-raise">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-raised rounded-lg p-6 sm:p-6 border border-hairline shadow-raise">
         <div className="space-y-1">
           <span className="text-xs font-semibold text-brand uppercase tracking-widest font-mono">
             Traffic & Conversion
           </span>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink">
             Campaign Performance
           </h1>
           <p className="text-xs sm:text-sm text-sunken0">
@@ -61,7 +61,7 @@ export const AdminCampaignsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setPeriod('7d')}
-              className={`px-3 py-1.5 rounded-md transition-all cursor-pointer ${
+              className={`px-3 py-2 rounded-md transition-all cursor-pointer ${
                 period === '7d'
                   ? 'bg-brand text-white shadow-raise'
                   : 'text-ink-muted hover:text-ink'
@@ -72,7 +72,7 @@ export const AdminCampaignsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setPeriod('30d')}
-              className={`px-3 py-1.5 rounded-md transition-all cursor-pointer ${
+              className={`px-3 py-2 rounded-md transition-all cursor-pointer ${
                 period === '30d'
                   ? 'bg-brand text-white shadow-raise'
                   : 'text-ink-muted hover:text-ink'
@@ -86,7 +86,7 @@ export const AdminCampaignsPage: React.FC = () => {
             type="button"
             onClick={fetchStats}
             disabled={isLoading}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-hairline text-ink-soft hover:bg-sunken text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-3 py-2 rounded-md border border-hairline text-ink-soft hover:bg-sunken text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
             title="Refresh statistics"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
@@ -101,7 +101,7 @@ export const AdminCampaignsPage: React.FC = () => {
           <Info className="w-5 h-5 text-gold shrink-0" />
           <div>
             <p className="font-bold">Sample Limit Reached (5,000 leads)</p>
-            <p className="text-[11px] text-gold mt-0.5">
+            <p className="text-[0.75rem] text-gold mt-1">
               Only the 5,000 most recent leads in this {period === '7d' ? '7-day' : '30-day'} window were analyzed to ensure quick server performance.
             </p>
           </div>
@@ -113,10 +113,10 @@ export const AdminCampaignsPage: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="bg-raised rounded-lg p-5 border border-hairline shadow-raise flex items-center justify-between">
             <div>
-              <span className="text-[11px] font-semibold text-sunken0 uppercase tracking-wider block">
+              <span className="text-[0.75rem] font-semibold text-sunken0 uppercase tracking-wider block">
                 Tracked Leads ({period})
               </span>
-              <p className="font-serif text-2xl font-bold text-ink mt-1">
+              <p className="font-display text-2xl font-bold text-ink mt-1">
                 {totalLeads.toLocaleString()}
               </p>
             </div>
@@ -127,10 +127,10 @@ export const AdminCampaignsPage: React.FC = () => {
 
           <div className="bg-raised rounded-lg p-5 border border-hairline shadow-raise flex items-center justify-between">
             <div>
-              <span className="text-[11px] font-semibold text-trust uppercase tracking-wider block">
+              <span className="text-[0.75rem] font-semibold text-trust uppercase tracking-wider block">
                 Paid Members ({period})
               </span>
-              <p className="font-serif text-2xl font-bold text-emerald-950 mt-1">
+              <p className="font-display text-2xl font-bold text-emerald-950 mt-1">
                 {totalPaid.toLocaleString()}
               </p>
             </div>
@@ -141,10 +141,10 @@ export const AdminCampaignsPage: React.FC = () => {
 
           <div className="bg-raised rounded-lg p-5 border border-hairline shadow-raise flex items-center justify-between">
             <div>
-              <span className="text-[11px] font-semibold text-brand uppercase tracking-wider block">
+              <span className="text-[0.75rem] font-semibold text-brand uppercase tracking-wider block">
                 Aggregate Conversion
               </span>
-              <p className="font-serif text-2xl font-bold text-brand-deep mt-1">
+              <p className="font-display text-2xl font-bold text-brand-deep mt-1">
                 {overallConversion}%
               </p>
             </div>
@@ -161,7 +161,7 @@ export const AdminCampaignsPage: React.FC = () => {
           <div className="w-10 h-10 rounded-full bg-brand-soft text-brand mx-auto flex items-center justify-center">
             <AlertCircle className="w-5 h-5" />
           </div>
-          <h3 className="font-serif text-lg font-bold text-ink">
+          <h3 className="font-display text-lg font-bold text-ink">
             Failed to Load Campaign Analytics
           </h3>
           <p className="text-xs sm:text-sm text-ink-muted max-w-md mx-auto">{error}</p>
@@ -192,7 +192,7 @@ export const AdminCampaignsPage: React.FC = () => {
           <div className="w-12 h-12 rounded-full bg-sunken text-ink-faint mx-auto flex items-center justify-center">
             <BarChart3 className="w-6 h-6" />
           </div>
-          <h3 className="font-serif text-lg font-bold text-ink">
+          <h3 className="font-display text-lg font-bold text-ink">
             No Campaign Data Recorded
           </h3>
           <p className="text-xs sm:text-sm text-sunken0 max-w-sm mx-auto">
@@ -206,7 +206,7 @@ export const AdminCampaignsPage: React.FC = () => {
         <div className="bg-raised rounded-lg border border-hairline shadow-raise overflow-hidden">
           <div className="p-4 sm:p-5 border-b border-sunken flex items-center justify-between">
             <div>
-              <h2 className="font-serif text-lg font-bold text-ink">
+              <h2 className="font-display text-lg font-bold text-ink">
                 Top Acquisition Channels
               </h2>
               <p className="text-xs text-sunken0">
@@ -222,41 +222,41 @@ export const AdminCampaignsPage: React.FC = () => {
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-sunken/75 border-b border-hairline text-ink-muted font-semibold uppercase tracking-wider">
-                  <th className="py-3.5 px-4">Source</th>
-                  <th className="py-3.5 px-4">Campaign</th>
-                  <th className="py-3.5 px-4 text-center">Leads</th>
-                  <th className="py-3.5 px-4 text-center">Paid Members</th>
-                  <th className="py-3.5 px-4 text-right">Conversion Rate</th>
+                  <th className="py-4 px-4">Source</th>
+                  <th className="py-4 px-4">Campaign</th>
+                  <th className="py-4 px-4 text-center">Leads</th>
+                  <th className="py-4 px-4 text-center">Paid Members</th>
+                  <th className="py-4 px-4 text-right">Conversion Rate</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-sunken text-ink-soft">
                 {stats.rows.map((row, idx) => (
                   <tr key={idx} className="hover:bg-sunken/60 transition-colors">
                     {/* Source */}
-                    <td className="py-3.5 px-4">
-                      <span className="font-mono font-bold text-ink bg-sunken px-2 py-0.5 rounded border border-hairline">
+                    <td className="py-4 px-4">
+                      <span className="font-mono font-bold text-ink bg-sunken px-2 py-1 rounded border border-hairline">
                         {row.source}
                       </span>
                     </td>
 
                     {/* Campaign */}
-                    <td className="py-3.5 px-4 font-mono text-ink-soft">
+                    <td className="py-4 px-4 font-mono text-ink-soft">
                       {row.campaign}
                     </td>
 
                     {/* Leads */}
-                    <td className="py-3.5 px-4 text-center font-mono font-semibold text-ink">
+                    <td className="py-4 px-4 text-center font-mono font-semibold text-ink">
                       {row.leads.toLocaleString()}
                     </td>
 
                     {/* Paid */}
-                    <td className="py-3.5 px-4 text-center font-mono font-semibold text-trust">
+                    <td className="py-4 px-4 text-center font-mono font-semibold text-trust">
                       {row.paid.toLocaleString()}
                     </td>
 
                     {/* Conversion */}
-                    <td className="py-3.5 px-4 text-right">
-                      <div className="inline-flex items-center gap-1.5 font-mono font-bold text-sm">
+                    <td className="py-4 px-4 text-right">
+                      <div className="inline-flex items-center gap-2 font-mono font-bold text-sm">
                         <span
                           className={`${
                             row.conversion_pct >= 10

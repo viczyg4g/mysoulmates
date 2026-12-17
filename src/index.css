@@ -9,6 +9,7 @@
 @theme {
   /* Type ------------------------------------------------------------------ */
   --font-serif: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-display: 'Clash Display', sans-serif;
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
@@ -69,12 +70,12 @@
   --color-scrim: #1b1714;
 
   /* Radius scale ---------------------------------------------------------- */
-  --radius-xs: 6px;
-  --radius-sm: 8px;
+  --radius-xs: 8px;
+  --radius-sm: 12px;
   --radius-md: 12px;
-  --radius-lg: 18px;
+  --radius-lg: 16px;
   --radius-xl: 24px;
-  --radius-2xl: 32px;
+  --radius-2xl: 28px;
 
   /* Depth — light comes from above: soft, low, never floaty --------------- */
   --shadow-raise: 0 1px 1px rgb(27 23 20 / 0.04), 0 6px 16px -10px rgb(27 23 20 / 0.16);
@@ -89,6 +90,20 @@
   --animate-blur-rise: blur-rise 0.7s var(--ease-out-quint) both;
   --animate-drop-in: drop-in 0.5s var(--ease-out-quint) both;
   --animate-settle: settle 0.35s var(--ease-out-quint) both;
+  --animate-shimmer-slide: shimmer-slide var(--speed) ease-in-out infinite alternate;
+  --animate-spin-around: spin-around calc(var(--speed) * 2) infinite linear;
+}
+
+/* Magic UI Shimmer Button perimeter light. */
+@keyframes shimmer-slide {
+  to { transform: translate(calc(100cqw - 100%), 0); }
+}
+
+@keyframes spin-around {
+  0% { transform: translateZ(0) rotate(0); }
+  15%, 35% { transform: translateZ(0) rotate(90deg); }
+  65%, 85% { transform: translateZ(0) rotate(270deg); }
+  100% { transform: translateZ(0) rotate(360deg); }
 }
 
 @keyframes fade-up {
@@ -116,6 +131,18 @@
   to { transform: translate3d(-50%, 0, 0); }
 }
 
+/* The profile card deck: the next person slides in from the right, the one
+   before from the left. Only the card moves — the grid behind never reloads. */
+@keyframes card-in-next {
+  from { opacity: 0; transform: translate3d(12%, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes card-in-prev {
+  from { opacity: 0; transform: translate3d(-12%, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
 /* Base ------------------------------------------------------------------ */
 
 @layer base {
@@ -132,7 +159,7 @@
   body {
     margin: 0;
     padding: 0;
-    min-height: 100vh;
+    min-height: 100svh;
     /* A stray wide child must never make the whole app slide sideways on a
        small phone. `clip` keeps sticky headers working (unlike hidden). */
     overflow-x: clip;
@@ -142,6 +169,8 @@
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     font-feature-settings: 'ss01', 'cv11';
+    font-size: 1rem;
+    line-height: 1.5;
     /* One pull-to-refresh: ours. `contain` stops the browser's own overscroll
        (and its reload gesture) so a tab and the installed app behave alike. */
     overscroll-behavior-y: contain;
@@ -151,6 +180,17 @@
   p, li { text-wrap: pretty; }
 
   a, button, [role='button'] { -webkit-tap-highlight-color: transparent; }
+
+  button:not(:disabled),
+  a[href],
+  [role='button'],
+  [role='tab'],
+  select:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  button:disabled { cursor: not-allowed; }
 
   :focus-visible {
     outline: 2px solid var(--color-brand);
@@ -185,7 +225,7 @@
 /* Layout primitives ----------------------------------------------------- */
 
 @utility app-shell {
-  min-height: 100dvh;
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
   overscroll-behavior-y: contain;
@@ -195,18 +235,18 @@
   width: 100%;
   max-width: 72rem;
   margin-inline: auto;
-  padding-inline: clamp(1rem, 4vw, 1.75rem);
+  padding-inline: clamp(1.25rem, 4vw, 1.5rem);
 }
 
 @utility shell-narrow {
   width: 100%;
   max-width: 48rem;
   margin-inline: auto;
-  padding-inline: clamp(1rem, 4vw, 1.75rem);
+  padding-inline: clamp(1.25rem, 4vw, 1.5rem);
 }
 
 @utility section {
-  padding-block: clamp(3.5rem, 7vw, 6rem);
+  padding-block: clamp(3rem, 6vw, 4rem);
 }
 
 /* The measure rule: 45–75 characters, never full-width prose */
@@ -222,18 +262,18 @@
 
 /* Small caps label — always uppercase *and* tracked, never one without the other */
 @utility label-caps {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   line-height: 1.4;
   font-weight: 600;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
 @utility eyebrow {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   line-height: 1.4;
   font-weight: 600;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--color-brand-accent);
 }
@@ -273,7 +313,7 @@
   justify-content: center;
   gap: 0.5rem;
   min-height: 44px;
-  padding: 0.75rem 1.35rem;
+  padding: 0.75rem 1.5rem;
   border-radius: var(--radius-md);
   background: var(--color-brand);
   color: #fff;
@@ -305,7 +345,7 @@
   justify-content: center;
   gap: 0.5rem;
   min-height: 44px;
-  padding: 0.75rem 1.25rem;
+  padding: 0.75rem 1.5rem;
   border-radius: var(--radius-md);
   background: var(--color-raised);
   color: var(--color-ink);
@@ -330,12 +370,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
-  min-height: 40px;
+  gap: 0.25rem;
+  min-height: 44px;
   padding: 0.5rem 0.75rem;
   border-radius: var(--radius-sm);
   color: var(--color-ink-soft);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 500;
   transition: color 0.16s var(--ease-out-quint), background-color 0.16s var(--ease-out-quint);
 }
@@ -458,20 +498,22 @@
   animation: skeleton-sweep 1.5s linear infinite;
 }
 
-/* Floating member navigation: rounded, glass, 24px clear of every edge. */
+/* Pinned bottom navigation: flat, full width, never floats. */
 @utility member-dock {
   position: fixed;
-  left: 1.5rem;
-  right: 1.5rem;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 1.5rem);
+  left: 0;
+  right: 0;
+  bottom: 0;
   z-index: 45;
-  height: 68px;
-  border-radius: 9999px;
-  background: var(--color-glass);
-  border: 1px solid var(--color-glass-line);
-  -webkit-backdrop-filter: blur(20px) saturate(1.4);
-  backdrop-filter: blur(20px) saturate(1.4);
-  box-shadow: var(--shadow-lift);
+  height: calc(64px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+  justify-items: center;
+  background: #1A1214;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  box-sizing: border-box;
 }
 
 /* Native-app touch feel on mobile */
@@ -569,9 +611,10 @@ html[data-theme='dark'] {
   --color-info-soft: #16212d;
   --color-info-line: #2b3d52;
 
-  /* Depth reads as absence of light, so shadows go black rather than warm */
-  --shadow-raise: 0 1px 1px rgb(0 0 0 / 0.4), 0 8px 20px -12px rgb(0 0 0 / 0.6);
-  --shadow-lift: 0 1px 2px rgb(0 0 0 / 0.45), 0 20px 44px -24px rgb(0 0 0 / 0.75);
+  /* Depth reads as absence of light, so shadows go black rather than warm.
+     Cards share one soft token instead of stacking heavy shadows. */
+  --shadow-raise: 0 8px 24px rgb(0 0 0 / 0.35);
+  --shadow-lift: 0 12px 32px rgb(0 0 0 / 0.42);
   --shadow-sheet: 0 -1px 0 rgb(0 0 0 / 0.5), 0 -18px 40px -24px rgb(0 0 0 / 0.8);
   --shadow-inset: inset 0 1px 2px rgb(0 0 0 / 0.45);
 }
@@ -977,6 +1020,25 @@ html[data-theme='dark'] .border-amber-200 {
   pointer-events: none;
 }
 
+/* Gentle tap pop on one dock tab: up 1.15x and back in 180ms. */
+@keyframes dock-tab-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+
+.dock-tab-pop {
+  animation: dock-tab-pop 180ms ease-out;
+  transform-origin: center;
+}
+
+/* The liquid dock tab keeps a visible gold focus ring on the dark glass. */
+.liquid-nav-tab:focus-visible {
+  outline: 2px solid #F5B544;
+  outline-offset: 2px;
+  border-radius: 28px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .member-dock,
   .photo-image,
@@ -984,8 +1046,165 @@ html[data-theme='dark'] .border-amber-200 {
     transition-duration: 1ms;
   }
 
+  /* Reduced motion: the highlight still moves at once, without the zoom. */
+  .dock-tab-pop {
+    animation: none;
+  }
+
   .photo-placeholder::after {
     animation: none;
   }
 }
 
+
+@keyframes verified-pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+.verified-pulse {
+  animation: verified-pulse 2.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* The heart on the "It's a match!" screen */
+@keyframes match-heart {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.18); }
+  70% { transform: scale(0.96); }
+  100% { transform: scale(1); }
+}
+.match-heart {
+  animation: match-heart 1.6s ease-in-out infinite;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .match-heart { animation: none; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .verified-pulse { animation: none; transform: none; }
+}
+
+@keyframes badge-pop {
+  0% { transform: scale(0.9); opacity: 0.6; }
+  60% { transform: scale(1.03); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.badge-pop {
+  animation: badge-pop 220ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .badge-pop { animation: none; }
+}
+
+/* ----------------------------------------------------------------------------
+   Onboarding: the Discover suggestions slider and the location pill.
+   Only the connections slot moves; the track is a plain transform.
+   ---------------------------------------------------------------------------- */
+.suggestions-viewport {
+  overflow: hidden;
+  touch-action: pan-y;
+  border-radius: 16px;
+  outline: none;
+  transition: height 280ms cubic-bezier(.22, .61, .36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .suggestions-viewport { transition: none; }
+}
+
+.suggestions-viewport:focus-visible {
+  box-shadow: 0 0 0 2px var(--color-brand-line);
+}
+
+.suggestions-track {
+  display: flex;
+  width: 100%;
+  will-change: transform;
+}
+
+.suggestions-slide {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+
+/* A slow light sweep across the location pill, plus a soft breathing glow. */
+.location-hint::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  pointer-events: none;
+  box-shadow: 0 0 0 1px rgb(200 85 122 / 0.35), 0 0 14px rgb(200 85 122 / 0.3);
+  animation: location-glow 3.8s ease-in-out infinite;
+}
+
+.location-shine {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.location-shine::before {
+  content: '';
+  position: absolute;
+  top: -40%;
+  bottom: -40%;
+  left: -60%;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.75), transparent);
+  transform: skewX(-18deg);
+  animation: location-sweep 4.6s ease-in-out infinite;
+}
+
+@keyframes location-sweep {
+  0%, 55% { left: -60%; }
+  85%, 100% { left: 130%; }
+}
+
+@keyframes location-glow {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .location-shine::before { display: none; }
+  .location-hint::after { animation: none; opacity: 0.7; }
+}
+
+/* Subtle shimmer sweep on primary buttons (Find my match uses Magic UI's
+   ShimmerButton; the rest use this). Motion-safe visitors only. */
+.btn-glow {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.btn-glow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 38%,
+    rgb(255 255 255 / 0.16) 50%,
+    transparent 62%
+  );
+  transform: translateX(-130%);
+  animation: btn-glow-sweep 4.8s var(--ease-out-quint) infinite;
+}
+
+@keyframes btn-glow-sweep {
+  0%, 64% { transform: translateX(-130%); }
+  90%, 100% { transform: translateX(130%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-glow::after,
+  .shimmer-spark {
+    display: none;
+  }
+}

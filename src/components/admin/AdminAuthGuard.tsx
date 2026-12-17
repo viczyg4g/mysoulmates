@@ -84,7 +84,7 @@ export const AdminAuthGuard: React.FC<AdminAuthGuardProps> = ({ children }) => {
 
   if (isLoading) {
     return (
-      <div className="theme-fixed min-h-screen bg-ivory flex flex-col items-center justify-center p-4">
+      <div className="theme-fixed min-h-svh bg-ivory flex flex-col items-center justify-center p-4">
         <div className="bg-raised rounded-lg p-8 border border-hairline shadow-raise text-center space-y-4 max-w-sm w-full">
           <div className="w-10 h-10 border-3 border-brand border-t-transparent rounded-full animate-spin mx-auto" />
           <p className="text-xs font-semibold text-ink-soft uppercase tracking-wider">
@@ -97,13 +97,13 @@ export const AdminAuthGuard: React.FC<AdminAuthGuardProps> = ({ children }) => {
 
   if (authError || !admin) {
     return (
-      <div className="theme-fixed min-h-screen bg-ivory flex flex-col items-center justify-center p-4">
-        <div className="bg-raised rounded-lg p-8 border border-brand-line shadow-raise text-center space-y-5 max-w-md w-full">
+      <div className="theme-fixed min-h-svh bg-ivory flex flex-col items-center justify-center p-4">
+        <div className="bg-raised rounded-lg p-8 border border-brand-line shadow-raise text-center space-y-6 max-w-md w-full">
           <div className="w-14 h-14 rounded-full bg-brand-soft text-brand mx-auto flex items-center justify-center">
             <ShieldAlert className="w-7 h-7" />
           </div>
           <div className="space-y-1">
-            <h1 className="font-serif text-2xl font-bold text-ink">
+            <h1 className="font-display text-2xl font-bold text-ink">
               Access Restricted
             </h1>
             <p className="text-xs sm:text-sm text-ink-muted">

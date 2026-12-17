@@ -166,35 +166,35 @@ export const AdminPaymentsPage: React.FC = () => {
     switch (st) {
       case 'paid':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-trust-soft text-trust border border-trust-soft">
+          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-trust-soft text-trust border border-trust-soft">
             <CheckCircle2 className="w-3 h-3 text-trust" />
             Paid
           </span>
         );
       case 'needs_review':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-brand-soft text-brand border border-brand-line">
+          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-brand-soft text-brand border border-brand-line">
             <AlertTriangle className="w-3 h-3 text-brand" />
             Needs review
           </span>
         );
       case 'pending':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-gold-soft text-gold border border-gold-line">
+          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-gold-soft text-gold border border-gold-line">
             <Clock className="w-3 h-3 text-amber-600" />
             Pending
           </span>
         );
       case 'failed':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-sunken text-ink-muted border border-hairline">
+          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-sunken text-ink-muted border border-hairline">
             <XCircle className="w-3 h-3 text-sunken0" />
             Failed
           </span>
         );
       case 'expired':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-sunken text-sunken0 border border-hairline">
+          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-sunken text-sunken0 border border-hairline">
             Expired
           </span>
         );
@@ -208,12 +208,12 @@ export const AdminPaymentsPage: React.FC = () => {
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-raised rounded-lg p-6 sm:p-7 border border-hairline shadow-raise">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-raised rounded-lg p-6 sm:p-6 border border-hairline shadow-raise">
         <div className="space-y-1">
           <span className="text-xs font-semibold text-brand uppercase tracking-widest font-mono">
             Transaction Ledger
           </span>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink">
             Payments & Collections
           </h1>
           <p className="text-xs sm:text-sm text-sunken0">
@@ -228,7 +228,7 @@ export const AdminPaymentsPage: React.FC = () => {
             fetchPayments();
           }}
           disabled={isLoadingRows || isLoadingSummary}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-semibold text-ink-soft bg-sunken hover:bg-hairline transition-colors cursor-pointer self-start sm:self-auto disabled:opacity-50"
+          className="inline-flex items-center gap-2 px-3 py-2 rounded-md text-xs font-semibold text-ink-soft bg-sunken hover:bg-hairline transition-colors cursor-pointer self-start sm:self-auto disabled:opacity-50"
           title="Refresh transaction data"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isLoadingRows ? 'animate-spin' : ''}`} />
@@ -256,11 +256,11 @@ export const AdminPaymentsPage: React.FC = () => {
       {/* ========================================================================= */}
       {/* SECTION 1: FINANCIAL SUMMARY CARDS & PER-PLAN BREAKDOWN                   */}
       {/* ========================================================================= */}
-      <div className="bg-raised rounded-lg p-6 border border-hairline shadow-raise space-y-5">
+      <div className="bg-raised rounded-lg p-6 border border-hairline shadow-raise space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-sunken">
           <div className="flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-brand" />
-            <h2 className="font-serif text-base font-bold text-ink">
+            <h2 className="font-display text-base font-bold text-ink">
               Revenue & Volume Summary
             </h2>
           </div>
@@ -288,50 +288,50 @@ export const AdminPaymentsPage: React.FC = () => {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Card 1: Paid Count */}
           <div className="p-4 rounded-md bg-trust-soft/60 border border-trust-soft space-y-1">
-            <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-trust">
+            <div className="flex items-center justify-between text-[0.75rem] font-semibold uppercase tracking-wider text-trust">
               <span>Paid Count</span>
               <CheckCircle2 className="w-3.5 h-3.5" />
             </div>
-            <p className="font-serif text-2xl sm:text-3xl font-bold text-emerald-950">
+            <p className="font-display text-2xl sm:text-3xl font-bold text-emerald-950">
               {isLoadingSummary ? '—' : summary?.paid_count.toLocaleString() ?? '0'}
             </p>
-            <p className="text-[10px] text-trust">Completed payments</p>
+            <p className="text-[0.75rem] text-trust">Completed payments</p>
           </div>
 
           {/* Card 2: Revenue */}
           <div className="p-4 rounded-md bg-gold-soft/60 border border-gold-soft space-y-1">
-            <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-gold">
+            <div className="flex items-center justify-between text-[0.75rem] font-semibold uppercase tracking-wider text-gold">
               <span>Gross Revenue</span>
               <CreditCard className="w-3.5 h-3.5" />
             </div>
-            <p className="font-serif text-2xl sm:text-3xl font-bold text-gold truncate">
+            <p className="font-display text-2xl sm:text-3xl font-bold text-gold truncate">
               {isLoadingSummary ? '—' : formatNaira(summary?.revenue_ngn ?? 0)}
             </p>
-            <p className="text-[10px] text-gold">Collected in Naira</p>
+            <p className="text-[0.75rem] text-gold">Collected in Naira</p>
           </div>
 
           {/* Card 3: Needs Review */}
           <div className="p-4 rounded-md bg-brand-soft/60 border border-brand-soft space-y-1">
-            <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-brand">
+            <div className="flex items-center justify-between text-[0.75rem] font-semibold uppercase tracking-wider text-brand">
               <span>Needs Review</span>
               <AlertTriangle className="w-3.5 h-3.5" />
             </div>
-            <p className="font-serif text-2xl sm:text-3xl font-bold text-brand-deep">
+            <p className="font-display text-2xl sm:text-3xl font-bold text-brand-deep">
               {isLoadingSummary ? '—' : summary?.needs_review_count.toLocaleString() ?? '0'}
             </p>
-            <p className="text-[10px] text-brand">Amount mismatch</p>
+            <p className="text-[0.75rem] text-brand">Amount mismatch</p>
           </div>
 
           {/* Card 4: Pending */}
           <div className="p-4 rounded-md bg-sunken border border-hairline space-y-1">
-            <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+            <div className="flex items-center justify-between text-[0.75rem] font-semibold uppercase tracking-wider text-ink-muted">
               <span>Pending</span>
               <Clock className="w-3.5 h-3.5" />
             </div>
-            <p className="font-serif text-2xl sm:text-3xl font-bold text-ink">
+            <p className="font-display text-2xl sm:text-3xl font-bold text-ink">
               {isLoadingSummary ? '—' : summary?.pending_count.toLocaleString() ?? '0'}
             </p>
-            <p className="text-[10px] text-sunken0">Awaiting checkout</p>
+            <p className="text-[0.75rem] text-sunken0">Awaiting checkout</p>
           </div>
         </div>
 
@@ -345,21 +345,21 @@ export const AdminPaymentsPage: React.FC = () => {
               <table className="w-full text-left text-xs">
                 <thead className="bg-sunken text-ink-muted font-semibold border-b border-hairline">
                   <tr>
-                    <th className="px-4 py-2.5">Plan Name</th>
-                    <th className="px-4 py-2.5 text-right">Paid Count</th>
-                    <th className="px-4 py-2.5 text-right">Revenue (₦)</th>
+                    <th className="px-4 py-3">Plan Name</th>
+                    <th className="px-4 py-3 text-right">Paid Count</th>
+                    <th className="px-4 py-3 text-right">Revenue (₦)</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-sunken bg-raised">
                   {summary.by_plan.map((item, idx) => (
                     <tr key={idx} className="hover:bg-sunken/50">
-                      <td className="px-4 py-2.5 font-medium text-ink">
+                      <td className="px-4 py-3 font-medium text-ink">
                         {item.plan_name}
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono text-ink-soft">
+                      <td className="px-4 py-3 text-right font-mono text-ink-soft">
                         {item.paid_count.toLocaleString()}
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono font-bold text-ink">
+                      <td className="px-4 py-3 text-right font-mono font-bold text-ink">
                         {formatNaira(item.revenue_ngn)}
                       </td>
                     </tr>
@@ -368,7 +368,7 @@ export const AdminPaymentsPage: React.FC = () => {
               </table>
             </div>
             {summary.truncated && (
-              <p className="text-[10px] text-ink-faint mt-1 italic">
+              <p className="text-[0.75rem] text-ink-faint mt-1 italic">
                 * Sample capped at 5,000 recent transactions for performance.
               </p>
             )}
@@ -394,7 +394,7 @@ export const AdminPaymentsPage: React.FC = () => {
               key={tab.key}
               type="button"
               onClick={() => handleStatusChange(tab.key as PaymentFilterStatus)}
-              className={`px-3.5 py-2 rounded-md transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+              className={`px-4 py-2 rounded-md transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
                 status === tab.key
                   ? 'bg-brand text-white shadow-xs'
                   : 'text-ink-muted hover:text-ink hover:bg-hairline/60'
@@ -402,7 +402,7 @@ export const AdminPaymentsPage: React.FC = () => {
             >
               <span>{tab.label}</span>
               <span
-                className={`px-1.5 py-0.2 rounded-full font-mono text-[10px] ${
+                className={`px-2 py-0.2 rounded-full font-mono text-[0.75rem] ${
                   status === tab.key
                     ? 'bg-raised/20 text-white'
                     : 'bg-hairline text-ink-soft'
@@ -450,7 +450,7 @@ export const AdminPaymentsPage: React.FC = () => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value.replace(/[^a-zA-Z0-9\s'-]/g, '').slice(0, 50))}
               placeholder="Search member name…"
-              className="w-full pl-9 pr-8 py-2 rounded-md border border-hairline bg-raised text-xs text-ink focus:outline-none focus:ring-2 focus:ring-brand shadow-xs"
+              className="w-full pl-8 pr-8 py-2 rounded-md border border-hairline bg-raised text-xs text-ink focus:outline-none focus:ring-2 focus:ring-brand shadow-xs"
             />
             {searchQuery && (
               <button
@@ -479,7 +479,7 @@ export const AdminPaymentsPage: React.FC = () => {
       ) : payments.length === 0 ? (
         <div className="bg-raised rounded-lg p-12 text-center border border-hairline space-y-3">
           <CreditCard className="w-8 h-8 text-ink-faint mx-auto" />
-          <h3 className="font-serif text-lg font-bold text-ink">No payments found</h3>
+          <h3 className="font-display text-lg font-bold text-ink">No payments found</h3>
           <p className="text-xs text-sunken0 max-w-sm mx-auto">
             {searchQuery
               ? `No transactions match member "${searchQuery}".`
@@ -491,14 +491,14 @@ export const AdminPaymentsPage: React.FC = () => {
           {/* Desktop Table View */}
           <div className="hidden md:block bg-raised rounded-lg border border-hairline shadow-raise overflow-hidden">
             <table className="w-full text-left text-xs">
-              <thead className="bg-sunken text-ink-muted font-semibold border-b border-hairline uppercase tracking-wider text-[10px]">
+              <thead className="bg-sunken text-ink-muted font-semibold border-b border-hairline uppercase tracking-wider text-[0.75rem]">
                 <tr>
-                  <th className="px-5 py-3.5">Date & Time</th>
-                  <th className="px-5 py-3.5">Member</th>
-                  <th className="px-5 py-3.5">Plan</th>
-                  <th className="px-5 py-3.5">Amount</th>
-                  <th className="px-5 py-3.5">Status</th>
-                  <th className="px-5 py-3.5">Note</th>
+                  <th className="px-5 py-4">Date & Time</th>
+                  <th className="px-5 py-4">Member</th>
+                  <th className="px-5 py-4">Plan</th>
+                  <th className="px-5 py-4">Amount</th>
+                  <th className="px-5 py-4">Status</th>
+                  <th className="px-5 py-4">Note</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-sunken bg-raised">
@@ -508,10 +508,10 @@ export const AdminPaymentsPage: React.FC = () => {
                     onClick={() => setSelectedPayment(p)}
                     className="hover:bg-brand-soft/20 cursor-pointer transition-colors"
                   >
-                    <td className="px-5 py-3.5 text-ink-muted whitespace-nowrap">
+                    <td className="px-5 py-4 text-ink-muted whitespace-nowrap">
                       {formatLagosDateTime(p.created_at)}
                     </td>
-                    <td className="px-5 py-3.5">
+                    <td className="px-5 py-4">
                       {p.lead ? (
                         <div className="font-semibold text-ink hover:text-brand">
                           {p.lead.full_name}
@@ -520,16 +520,16 @@ export const AdminPaymentsPage: React.FC = () => {
                         <span className="text-ink-faint italic">Anonymous lead</span>
                       )}
                     </td>
-                    <td className="px-5 py-3.5 text-ink-soft font-medium">
+                    <td className="px-5 py-4 text-ink-soft font-medium">
                       {p.plan_name}
                     </td>
-                    <td className="px-5 py-3.5 font-bold font-mono text-ink">
+                    <td className="px-5 py-4 font-bold font-mono text-ink">
                       {formatNaira(p.amount_ngn)}
                     </td>
-                    <td className="px-5 py-3.5 whitespace-nowrap">
+                    <td className="px-5 py-4 whitespace-nowrap">
                       {renderStatusChip(p.status)}
                     </td>
-                    <td className="px-5 py-3.5 text-sunken0 max-w-[200px] truncate">
+                    <td className="px-5 py-4 text-sunken0 max-w-[200px] truncate">
                       {p.note || '—'}
                     </td>
                   </tr>
@@ -544,10 +544,10 @@ export const AdminPaymentsPage: React.FC = () => {
               <div
                 key={p.id}
                 onClick={() => setSelectedPayment(p)}
-                className="bg-raised rounded-md p-4 border border-hairline shadow-xs space-y-2.5 active:bg-sunken cursor-pointer"
+                className="bg-raised rounded-md p-4 border border-hairline shadow-xs space-y-3 active:bg-sunken cursor-pointer"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-sunken0">
+                  <span className="text-[0.75rem] text-sunken0">
                     {formatLagosDateTime(p.created_at)}
                   </span>
                   {renderStatusChip(p.status)}
@@ -607,18 +607,18 @@ export const AdminPaymentsPage: React.FC = () => {
       {/* ========================================================================= */}
       {selectedPayment && (
         <div className="fixed inset-0 z-50 bg-ink/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="max-w-md w-full bg-raised rounded-lg p-6 sm:p-7 border border-hairline shadow-lift space-y-5">
+          <div className="max-w-md w-full bg-raised rounded-lg p-6 sm:p-6 border border-hairline shadow-lift space-y-6">
             {/* Header */}
             <div className="flex items-center justify-between pb-3 border-b border-sunken">
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-md bg-brand text-gold-soft flex items-center justify-center">
                   <CreditCard className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="font-serif text-lg font-bold text-ink">
+                  <h3 className="font-display text-lg font-bold text-ink">
                     Payment Details
                   </h3>
-                  <p className="text-[11px] text-sunken0">
+                  <p className="text-[0.75rem] text-sunken0">
                     {formatLagosDateTime(selectedPayment.created_at)}
                   </p>
                 </div>
@@ -635,14 +635,14 @@ export const AdminPaymentsPage: React.FC = () => {
             {/* Status and Price Banner */}
             <div className="p-4 rounded-md bg-sunken border border-hairline flex items-center justify-between">
               <div>
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-sunken0 block">
+                <span className="text-[0.75rem] font-semibold uppercase tracking-wider text-sunken0 block">
                   {selectedPayment.plan_name}
                 </span>
-                <span className="font-serif text-2xl font-bold text-ink">
+                <span className="font-display text-2xl font-bold text-ink">
                   {formatNaira(selectedPayment.amount_ngn)}
                 </span>
                 {selectedPayment.paid_amount !== null && selectedPayment.paid_amount !== undefined && (
-                  <span className="text-[11px] text-sunken0 block">
+                  <span className="text-[0.75rem] text-sunken0 block">
                     Paid amount: {formatNaira(selectedPayment.paid_amount)}
                   </span>
                 )}
@@ -652,8 +652,8 @@ export const AdminPaymentsPage: React.FC = () => {
 
             {/* Contextual Warning Notes */}
             {selectedPayment.status === 'needs_review' && (
-              <div className="p-3.5 rounded-md bg-brand-soft border border-brand-line text-brand-deep text-xs flex items-start gap-2.5">
-                <AlertTriangle className="w-4 h-4 text-brand shrink-0 mt-0.5" />
+              <div className="p-4 rounded-md bg-brand-soft border border-brand-line text-brand-deep text-xs flex items-start gap-3">
+                <AlertTriangle className="w-4 h-4 text-brand shrink-0 mt-1" />
                 <p className="leading-relaxed">
                   The amount received did not match the plan price. Check this payment in your Bachs dashboard and contact the customer. Refunds are done in Bachs.
                 </p>
@@ -661,8 +661,8 @@ export const AdminPaymentsPage: React.FC = () => {
             )}
 
             {selectedPayment.status === 'pending' && isPendingOld(selectedPayment.created_at) && (
-              <div className="p-3.5 rounded-md bg-gold-soft border border-gold-line text-gold text-xs flex items-start gap-2.5">
-                <Clock className="w-4 h-4 text-gold shrink-0 mt-0.5" />
+              <div className="p-4 rounded-md bg-gold-soft border border-gold-line text-gold text-xs flex items-start gap-3">
+                <Clock className="w-4 h-4 text-gold shrink-0 mt-1" />
                 <p className="leading-relaxed">
                   The customer started checkout but never paid.
                 </p>
@@ -671,12 +671,12 @@ export const AdminPaymentsPage: React.FC = () => {
 
             {/* Identifiers with Copy button */}
             <div className="space-y-2 text-xs">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-sunken0 font-mono block">
+              <span className="text-[0.75rem] font-semibold uppercase tracking-wider text-sunken0 font-mono block">
                 Gateway & Record Identifiers
               </span>
 
               {/* Payment ID */}
-              <div className="p-2.5 rounded-md bg-sunken border border-hairline flex items-center justify-between font-mono">
+              <div className="p-3 rounded-md bg-sunken border border-hairline flex items-center justify-between font-mono">
                 <div>
                   <span className="text-ink-faint mr-2">Payment ID:</span>
                   <span className="font-bold text-ink-soft">
@@ -686,7 +686,7 @@ export const AdminPaymentsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleCopy(selectedPayment.id, 'pid')}
-                  className="inline-flex items-center gap-1 text-[11px] text-brand font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1 text-[0.75rem] text-brand font-semibold cursor-pointer"
                 >
                   {copiedKey === 'pid' ? <Check className="w-3 h-3 text-trust" /> : <Copy className="w-3 h-3" />}
                   <span>{copiedKey === 'pid' ? 'Copied' : 'Copy'}</span>
@@ -695,7 +695,7 @@ export const AdminPaymentsPage: React.FC = () => {
 
               {/* Bachs Checkout ID */}
               {selectedPayment.bachs_checkout_id && (
-                <div className="p-2.5 rounded-md bg-sunken border border-hairline flex items-center justify-between font-mono">
+                <div className="p-3 rounded-md bg-sunken border border-hairline flex items-center justify-between font-mono">
                   <div>
                     <span className="text-ink-faint mr-2">Checkout:</span>
                     <span className="font-bold text-ink-soft">
@@ -705,7 +705,7 @@ export const AdminPaymentsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleCopy(selectedPayment.bachs_checkout_id!, 'cid')}
-                    className="inline-flex items-center gap-1 text-[11px] text-brand font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[0.75rem] text-brand font-semibold cursor-pointer"
                   >
                     {copiedKey === 'cid' ? <Check className="w-3 h-3 text-trust" /> : <Copy className="w-3 h-3" />}
                     <span>{copiedKey === 'cid' ? 'Copied' : 'Copy'}</span>
@@ -715,7 +715,7 @@ export const AdminPaymentsPage: React.FC = () => {
 
               {/* Bachs Charge ID */}
               {selectedPayment.bachs_charge_id && (
-                <div className="p-2.5 rounded-md bg-sunken border border-hairline flex items-center justify-between font-mono">
+                <div className="p-3 rounded-md bg-sunken border border-hairline flex items-center justify-between font-mono">
                   <div>
                     <span className="text-ink-faint mr-2">Charge:</span>
                     <span className="font-bold text-ink-soft">
@@ -725,7 +725,7 @@ export const AdminPaymentsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleCopy(selectedPayment.bachs_charge_id!, 'chid')}
-                    className="inline-flex items-center gap-1 text-[11px] text-brand font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[0.75rem] text-brand font-semibold cursor-pointer"
                   >
                     {copiedKey === 'chid' ? <Check className="w-3 h-3 text-trust" /> : <Copy className="w-3 h-3" />}
                     <span>{copiedKey === 'chid' ? 'Copied' : 'Copy'}</span>
@@ -737,7 +737,7 @@ export const AdminPaymentsPage: React.FC = () => {
             {/* Note in full */}
             {selectedPayment.note && (
               <div className="space-y-1">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-sunken0 font-mono block">
+                <span className="text-[0.75rem] font-semibold uppercase tracking-wider text-sunken0 font-mono block">
                   Transaction Note
                 </span>
                 <p className="p-3 bg-sunken rounded-md border border-hairline text-xs text-ink-soft whitespace-pre-wrap leading-relaxed">
@@ -751,7 +751,7 @@ export const AdminPaymentsPage: React.FC = () => {
               <div className="pt-2 border-t border-sunken flex items-center gap-2">
                 <Link
                   to={`/admin/leads/${selectedPayment.lead.id}`}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-md border border-hairline-strong text-ink-soft font-semibold text-xs hover:bg-sunken transition-colors"
+                  className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-3 rounded-md border border-hairline-strong text-ink-soft font-semibold text-xs hover:bg-sunken transition-colors"
                 >
                   <User className="w-3.5 h-3.5" />
                   <span>Open member</span>
@@ -761,7 +761,7 @@ export const AdminPaymentsPage: React.FC = () => {
                   href={getWhatsAppLink(selectedPayment.lead.whatsapp, selectedPayment.lead.full_name)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-md bg-trust hover:bg-trust text-white font-semibold text-xs transition-colors shadow-raise"
+                  className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-3 rounded-md bg-trust hover:bg-trust text-white font-semibold text-xs transition-colors shadow-raise"
                 >
                   <MessageCircle className="w-3.5 h-3.5" />
                   <span>WhatsApp</span>

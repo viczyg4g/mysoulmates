@@ -242,7 +242,7 @@ export const AdminMutualMatchesPage: React.FC = () => {
     <div className="space-y-6 pb-20">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed top-6 right-6 z-50 bg-ink text-white text-xs sm:text-sm px-5 py-3.5 rounded-md shadow-2xl border border-ink-soft flex items-center gap-3 animate-fade-in max-w-md">
+        <div className="fixed top-6 right-6 z-50 bg-ink text-white text-xs sm:text-sm px-5 py-4 rounded-md shadow-2xl border border-ink-soft flex items-center gap-3 animate-fade-in max-w-md">
           <CheckCircle2 className="w-5 h-5 text-trust shrink-0" />
           <span>{toastMessage}</span>
         </div>
@@ -254,10 +254,10 @@ export const AdminMutualMatchesPage: React.FC = () => {
           <span className="text-xs font-semibold text-brand uppercase tracking-widest font-mono">
             Matchmaking Operations
           </span>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink mt-1">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink mt-1">
             Mutual Matches & Contact Release
           </h1>
-          <p className="text-xs sm:text-sm text-sunken0 mt-0.5">
+          <p className="text-xs sm:text-sm text-sunken0 mt-1">
             Coordinate safe WhatsApp introductions between members who both answered interested, and record relationship milestones.
           </p>
         </div>
@@ -266,7 +266,7 @@ export const AdminMutualMatchesPage: React.FC = () => {
           type="button"
           onClick={fetchMatches}
           disabled={isLoading}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-md border border-hairline text-ink-soft hover:bg-sunken text-xs font-semibold transition-colors cursor-pointer self-start sm:self-center disabled:opacity-50"
+          className="inline-flex items-center gap-2 px-4 py-3 rounded-md border border-hairline text-ink-soft hover:bg-sunken text-xs font-semibold transition-colors cursor-pointer self-start sm:self-center disabled:opacity-50"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
           <span>Refresh</span>
@@ -278,7 +278,7 @@ export const AdminMutualMatchesPage: React.FC = () => {
         <button
           type="button"
           onClick={() => handleTabChange('ready')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-md text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+          className={`flex items-center gap-2 px-4 py-3 rounded-md text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
             currentTab === 'ready'
               ? 'bg-brand text-white shadow-raise'
               : 'bg-raised text-ink-muted hover:bg-sunken border border-hairline'
@@ -288,7 +288,7 @@ export const AdminMutualMatchesPage: React.FC = () => {
           <span>Ready for Contact</span>
           {counts.ready > 0 && (
             <span
-              className={`text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-full ${
+              className={`text-[0.75rem] font-mono font-bold px-2 py-0.2 rounded-full ${
                 currentTab === 'ready'
                   ? 'bg-gold text-ink'
                   : 'bg-brand-soft text-brand'
@@ -302,7 +302,7 @@ export const AdminMutualMatchesPage: React.FC = () => {
         <button
           type="button"
           onClick={() => handleTabChange('active')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-md text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+          className={`flex items-center gap-2 px-4 py-3 rounded-md text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
             currentTab === 'active'
               ? 'bg-brand text-white shadow-raise'
               : 'bg-raised text-ink-muted hover:bg-sunken border border-hairline'
@@ -315,7 +315,7 @@ export const AdminMutualMatchesPage: React.FC = () => {
         <button
           type="button"
           onClick={() => handleTabChange('closed')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-md text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+          className={`flex items-center gap-2 px-4 py-3 rounded-md text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
             currentTab === 'closed'
               ? 'bg-brand text-white shadow-raise'
               : 'bg-raised text-ink-muted hover:bg-sunken border border-hairline'
@@ -362,7 +362,7 @@ export const AdminMutualMatchesPage: React.FC = () => {
       ) : pairs.length === 0 ? (
         <div className="bg-raised rounded-lg p-12 border border-hairline text-center space-y-3">
           <CheckCircle2 className="w-10 h-10 text-trust mx-auto" />
-          <h3 className="font-serif text-xl font-bold text-ink">
+          <h3 className="font-display text-xl font-bold text-ink">
             No Pairs in this Queue
           </h3>
           <p className="text-xs sm:text-sm text-sunken0 max-w-md mx-auto">
@@ -399,16 +399,16 @@ export const AdminMutualMatchesPage: React.FC = () => {
             return (
               <div
                 key={p.id}
-                className="bg-raised rounded-lg p-6 sm:p-7 border border-hairline shadow-raise space-y-6"
+                className="bg-raised rounded-lg p-6 sm:p-6 border border-hairline shadow-raise space-y-6"
               >
                 {/* 1. Header: {A first name} and {B first name} + Status chip */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-sunken pb-4">
                   <div className="flex flex-wrap items-center gap-3">
-                    <h2 className="font-serif text-2xl font-bold text-ink">
+                    <h2 className="font-display text-2xl font-bold text-ink">
                       {personA.first_name} and {personB.first_name}
                     </h2>
                     <span
-                      className={`text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
+                      className={`text-[0.75rem] font-bold uppercase tracking-wider px-3 py-1 rounded-full border ${
                         STATUS_CHIP_STYLES[p.status] || 'bg-sunken text-ink-soft border-hairline-strong'
                       }`}
                     >
@@ -425,7 +425,7 @@ export const AdminMutualMatchesPage: React.FC = () => {
 
                 {/* Test Account Warning */}
                 {hasTestAccount && (
-                  <div className="p-3.5 rounded-md bg-gold-soft border border-gold text-gold text-xs flex items-center gap-2.5">
+                  <div className="p-4 rounded-md bg-gold-soft border border-gold text-gold text-xs flex items-center gap-3">
                     <AlertTriangle className="w-4 h-4 text-gold shrink-0" />
                     <span className="font-semibold">
                       Do not send real messages to the TEST accounts.
@@ -436,7 +436,7 @@ export const AdminMutualMatchesPage: React.FC = () => {
                 {/* Open Safety Reports Banner */}
                 {hasOpenReports && (
                   <div className="p-4 rounded-md bg-brand-soft border border-brand-line text-brand-deep text-xs sm:text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5 font-bold">
+                    <div className="flex items-center gap-3 font-bold">
                       <ShieldAlert className="w-5 h-5 text-brand shrink-0" />
                       <span>
                         Open safety report on this pair. Resolve it before contacting anyone.
@@ -444,7 +444,7 @@ export const AdminMutualMatchesPage: React.FC = () => {
                     </div>
                     <Link
                       to="/admin/responses?tab=reports"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-brand text-white text-xs font-semibold hover:bg-brand-deep shrink-0 self-start sm:self-auto"
+                      className="inline-flex items-center gap-2 px-3 py-2 rounded-md bg-brand text-white text-xs font-semibold hover:bg-brand-deep shrink-0 self-start sm:self-auto"
                     >
                       <span>Go to Reports</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -463,17 +463,17 @@ export const AdminMutualMatchesPage: React.FC = () => {
                             to={`/admin/profiles/${personA.profile_id}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="font-serif text-lg font-bold text-ink hover:text-brand hover:underline flex items-center gap-1.5"
+                            className="font-display text-lg font-bold text-ink hover:text-brand hover:underline flex items-center gap-2"
                           >
                             <span>{personA.full_name}</span>
                             <ExternalLink className="w-3.5 h-3.5 text-ink-faint" />
                           </Link>
                         </div>
-                        <p className="text-xs text-ink-muted mt-0.5">
+                        <p className="text-xs text-ink-muted mt-1">
                           {personA.age} yrs · {personA.gender} · {personA.state_of_residence}
                         </p>
                       </div>
-                      <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-hairline/80 text-ink-soft">
+                      <span className="text-[0.75rem] uppercase font-bold tracking-wider px-2 py-1 rounded bg-hairline/80 text-ink-soft">
                         {personA.plan_name}
                       </span>
                     </div>
@@ -486,7 +486,7 @@ export const AdminMutualMatchesPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleCopy(`+${personA.whatsapp}`, `wa_a_${p.id}`)}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-ink-muted hover:text-ink cursor-pointer"
+                        className="inline-flex items-center gap-1 text-[0.75rem] font-semibold text-ink-muted hover:text-ink cursor-pointer"
                         title="Copy phone number"
                       >
                         {copiedKey === `wa_a_${p.id}` ? (
@@ -506,10 +506,10 @@ export const AdminMutualMatchesPage: React.FC = () => {
                     {/* Message Composer for Person A (Informing A about B) */}
                     <div className="space-y-2 pt-1">
                       <div className="flex items-center justify-between">
-                        <label className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                        <label className="text-[0.75rem] font-bold uppercase tracking-wider text-ink-muted">
                           Message to {personA.first_name}
                         </label>
-                        <span className="text-[10px] text-ink-faint font-mono">
+                        <span className="text-[0.75rem] text-ink-faint font-mono">
                           Template: Mutual interest
                         </span>
                       </div>
@@ -521,7 +521,7 @@ export const AdminMutualMatchesPage: React.FC = () => {
                         onChange={(e) =>
                           setComposerState((prev) => ({ ...prev, [keyA]: e.target.value }))
                         }
-                        className="w-full px-3 py-2.5 rounded-md border border-hairline text-xs text-ink bg-raised leading-relaxed focus:outline-none focus:ring-2 focus:ring-brand disabled:opacity-50"
+                        className="w-full px-3 py-3 rounded-md border border-hairline text-xs text-ink bg-raised leading-relaxed focus:outline-none focus:ring-2 focus:ring-brand disabled:opacity-50"
                       />
 
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -532,7 +532,7 @@ export const AdminMutualMatchesPage: React.FC = () => {
                             onClick={() =>
                               handleOpenWhatsApp(p.id, 'a', personA, messageA)
                             }
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-trust hover:bg-trust text-white text-xs font-semibold cursor-pointer shadow-xs transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="inline-flex items-center gap-2 px-3 py-2 rounded-md bg-trust hover:bg-trust text-white text-xs font-semibold cursor-pointer shadow-xs transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                           >
                             <MessageCircle className="w-3.5 h-3.5" />
                             <span>Open WhatsApp</span>
@@ -541,7 +541,7 @@ export const AdminMutualMatchesPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleCopy(messageA, `msg_a_${p.id}`)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-hairline bg-raised hover:bg-sunken text-ink-soft text-xs font-semibold cursor-pointer transition-colors"
+                            className="inline-flex items-center gap-1 px-3 py-2 rounded-md border border-hairline bg-raised hover:bg-sunken text-ink-soft text-xs font-semibold cursor-pointer transition-colors"
                           >
                             {copiedKey === `msg_a_${p.id}` ? (
                               <>
@@ -559,7 +559,7 @@ export const AdminMutualMatchesPage: React.FC = () => {
 
                         {/* Status / Mark as sent */}
                         {isSentA ? (
-                          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-trust bg-trust-soft px-2.5 py-1 rounded-md border border-trust-soft">
+                          <div className="inline-flex items-center gap-2 text-xs font-semibold text-trust bg-trust-soft px-3 py-1 rounded-md border border-trust-soft">
                             <CheckCircle2 className="w-3.5 h-3.5 text-trust" />
                             <span>Sent {formatLagosDateTime(p.a_message_sent_at)}</span>
                           </div>
@@ -568,7 +568,7 @@ export const AdminMutualMatchesPage: React.FC = () => {
                             type="button"
                             disabled={hasOpenReports || markingSentMap[keyA]}
                             onClick={() => handleMarkContactSent(p.id, 'a')}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-brand hover:bg-brand-deep text-white text-xs font-semibold cursor-pointer shadow-xs transition-colors disabled:opacity-40"
+                            className="inline-flex items-center gap-2 px-3 py-2 rounded-md bg-brand hover:bg-brand-deep text-white text-xs font-semibold cursor-pointer shadow-xs transition-colors disabled:opacity-40"
                           >
                             {markingSentMap[keyA] && (
                               <RefreshCw className="w-3 h-3 animate-spin" />
@@ -589,17 +589,17 @@ export const AdminMutualMatchesPage: React.FC = () => {
                             to={`/admin/profiles/${personB.profile_id}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="font-serif text-lg font-bold text-ink hover:text-brand hover:underline flex items-center gap-1.5"
+                            className="font-display text-lg font-bold text-ink hover:text-brand hover:underline flex items-center gap-2"
                           >
                             <span>{personB.full_name}</span>
                             <ExternalLink className="w-3.5 h-3.5 text-ink-faint" />
                           </Link>
                         </div>
-                        <p className="text-xs text-ink-muted mt-0.5">
+                        <p className="text-xs text-ink-muted mt-1">
                           {personB.age} yrs · {personB.gender} · {personB.state_of_residence}
                         </p>
                       </div>
-                      <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-hairline/80 text-ink-soft">
+                      <span className="text-[0.75rem] uppercase font-bold tracking-wider px-2 py-1 rounded bg-hairline/80 text-ink-soft">
                         {personB.plan_name}
                       </span>
                     </div>
@@ -612,7 +612,7 @@ export const AdminMutualMatchesPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleCopy(`+${personB.whatsapp}`, `wa_b_${p.id}`)}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-ink-muted hover:text-ink cursor-pointer"
+                        className="inline-flex items-center gap-1 text-[0.75rem] font-semibold text-ink-muted hover:text-ink cursor-pointer"
                         title="Copy phone number"
                       >
                         {copiedKey === `wa_b_${p.id}` ? (
@@ -632,10 +632,10 @@ export const AdminMutualMatchesPage: React.FC = () => {
                     {/* Message Composer for Person B (Informing B about A) */}
                     <div className="space-y-2 pt-1">
                       <div className="flex items-center justify-between">
-                        <label className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                        <label className="text-[0.75rem] font-bold uppercase tracking-wider text-ink-muted">
                           Message to {personB.first_name}
                         </label>
-                        <span className="text-[10px] text-ink-faint font-mono">
+                        <span className="text-[0.75rem] text-ink-faint font-mono">
                           Template: Mutual interest
                         </span>
                       </div>
@@ -647,7 +647,7 @@ export const AdminMutualMatchesPage: React.FC = () => {
                         onChange={(e) =>
                           setComposerState((prev) => ({ ...prev, [keyB]: e.target.value }))
                         }
-                        className="w-full px-3 py-2.5 rounded-md border border-hairline text-xs text-ink bg-raised leading-relaxed focus:outline-none focus:ring-2 focus:ring-brand disabled:opacity-50"
+                        className="w-full px-3 py-3 rounded-md border border-hairline text-xs text-ink bg-raised leading-relaxed focus:outline-none focus:ring-2 focus:ring-brand disabled:opacity-50"
                       />
 
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -658,7 +658,7 @@ export const AdminMutualMatchesPage: React.FC = () => {
                             onClick={() =>
                               handleOpenWhatsApp(p.id, 'b', personB, messageB)
                             }
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-trust hover:bg-trust text-white text-xs font-semibold cursor-pointer shadow-xs transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="inline-flex items-center gap-2 px-3 py-2 rounded-md bg-trust hover:bg-trust text-white text-xs font-semibold cursor-pointer shadow-xs transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                           >
                             <MessageCircle className="w-3.5 h-3.5" />
                             <span>Open WhatsApp</span>
@@ -667,7 +667,7 @@ export const AdminMutualMatchesPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleCopy(messageB, `msg_b_${p.id}`)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-hairline bg-raised hover:bg-sunken text-ink-soft text-xs font-semibold cursor-pointer transition-colors"
+                            className="inline-flex items-center gap-1 px-3 py-2 rounded-md border border-hairline bg-raised hover:bg-sunken text-ink-soft text-xs font-semibold cursor-pointer transition-colors"
                           >
                             {copiedKey === `msg_b_${p.id}` ? (
                               <>
@@ -685,7 +685,7 @@ export const AdminMutualMatchesPage: React.FC = () => {
 
                         {/* Status / Mark as sent */}
                         {isSentB ? (
-                          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-trust bg-trust-soft px-2.5 py-1 rounded-md border border-trust-soft">
+                          <div className="inline-flex items-center gap-2 text-xs font-semibold text-trust bg-trust-soft px-3 py-1 rounded-md border border-trust-soft">
                             <CheckCircle2 className="w-3.5 h-3.5 text-trust" />
                             <span>Sent {formatLagosDateTime(p.b_message_sent_at)}</span>
                           </div>
@@ -694,7 +694,7 @@ export const AdminMutualMatchesPage: React.FC = () => {
                             type="button"
                             disabled={hasOpenReports || markingSentMap[keyB]}
                             onClick={() => handleMarkContactSent(p.id, 'b')}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-brand hover:bg-brand-deep text-white text-xs font-semibold cursor-pointer shadow-xs transition-colors disabled:opacity-40"
+                            className="inline-flex items-center gap-2 px-3 py-2 rounded-md bg-brand hover:bg-brand-deep text-white text-xs font-semibold cursor-pointer shadow-xs transition-colors disabled:opacity-40"
                           >
                             {markingSentMap[keyB] && (
                               <RefreshCw className="w-3 h-3 animate-spin" />
@@ -708,13 +708,13 @@ export const AdminMutualMatchesPage: React.FC = () => {
                 </div>
 
                 {/* 3. Outcome & Notes Section */}
-                <div className="border-t border-sunken pt-5 space-y-4">
+                <div className="border-t border-sunken pt-6 space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <span className="text-xs font-bold uppercase tracking-wider text-ink-soft">
                       Match Status & Relationship Notes
                     </span>
                     {p.released_by && (
-                      <span className="text-[11px] text-ink-faint">
+                      <span className="text-[0.75rem] text-ink-faint">
                         Released by: {p.released_by}
                       </span>
                     )}
@@ -725,7 +725,7 @@ export const AdminMutualMatchesPage: React.FC = () => {
                     <div className="space-y-4 bg-sunken/50 p-4 rounded-md border border-hairline">
                       <div className="flex flex-col sm:flex-row sm:items-center gap-4">
                         <div className="w-full sm:w-64">
-                          <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted mb-1">
+                          <label className="block text-[0.75rem] font-semibold uppercase tracking-wider text-ink-muted mb-1">
                             Current Stage
                           </label>
                           <select
@@ -748,10 +748,10 @@ export const AdminMutualMatchesPage: React.FC = () => {
 
                         <div className="flex-1">
                           <div className="flex items-center justify-between mb-1">
-                            <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                            <label className="text-[0.75rem] font-semibold uppercase tracking-wider text-ink-muted">
                               Desk Notes
                             </label>
-                            <span className="text-[10px] font-mono text-ink-faint">
+                            <span className="text-[0.75rem] font-mono text-ink-faint">
                               {currentNotes.length} / 1000
                             </span>
                           </div>
@@ -773,7 +773,7 @@ export const AdminMutualMatchesPage: React.FC = () => {
                           type="button"
                           disabled={savingOutcomeMap[p.id]}
                           onClick={() => handleSaveOutcome(p.id)}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-ink hover:bg-ink text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                          className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-ink hover:bg-ink text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
                         >
                           {savingOutcomeMap[p.id] && (
                             <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -794,7 +794,7 @@ export const AdminMutualMatchesPage: React.FC = () => {
                         onClick={() =>
                           setConfirmCloseTarget({ pairId: p.id, isFromReady: true })
                         }
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-hairline-strong bg-raised hover:bg-sunken text-ink-soft text-xs font-semibold transition-colors cursor-pointer shrink-0"
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-md border border-hairline-strong bg-raised hover:bg-sunken text-ink-soft text-xs font-semibold transition-colors cursor-pointer shrink-0"
                       >
                         <XCircle className="w-3.5 h-3.5 text-sunken0" />
                         <span>Close as not continuing</span>
@@ -812,9 +812,9 @@ export const AdminMutualMatchesPage: React.FC = () => {
       {confirmCloseTarget && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-raised rounded-lg max-w-md w-full p-6 space-y-4 shadow-2xl border border-hairline text-left animate-scale-in">
-            <div className="flex items-center gap-2.5 text-ink">
+            <div className="flex items-center gap-3 text-ink">
               <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
-              <h3 className="font-serif text-lg font-bold">
+              <h3 className="font-display text-lg font-bold">
                 Confirm Close as Not Continuing
               </h3>
             </div>
@@ -827,7 +827,7 @@ export const AdminMutualMatchesPage: React.FC = () => {
             </p>
 
             <div className="space-y-1">
-              <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted block">
+              <label className="text-[0.75rem] font-semibold uppercase tracking-wider text-ink-muted block">
                 Reason / Note (Optional)
               </label>
               <textarea
@@ -845,7 +845,7 @@ export const AdminMutualMatchesPage: React.FC = () => {
               />
             </div>
 
-            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-sunken">
+            <div className="flex items-center justify-end gap-3 pt-2 border-t border-sunken">
               <button
                 type="button"
                 onClick={() => setConfirmCloseTarget(null)}

@@ -219,6 +219,29 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    // 3b. Eternal Bond is capped per calendar month: the slot is taken when
+    //     the checkout starts, idempotently per payment, so a sold-out month
+    //     cannot be oversold. Any other plan is unaffected.
+    try {
+      const { data: reservation } = await supabase.rpc("reserve_eternal_bond_slot", {
+        p_payment_id: paymentId,
+      });
+      if (reservation && (reservation as any).ok === false) {
+        await supabase
+          .from("payments")
+          .update({ status: "failed", note: "Eternal Bond is fully booked this month." })
+          .eq("id", paymentId);
+        return new Response(
+          JSON.stringify({
+            error: "Eternal Bond is fully booked this month. Please join the list next month.",
+          }),
+          { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+    } catch (reservationErr) {
+      console.error("Eternal Bond reservation check failed:", reservationErr);
+    }
+
     // 4. Call Bachs create checkout session
     const cleanBaseUrl = bachsApiBase.replace(/\/+$/, "");
     const cleanSiteUrl = siteUrl.replace(/\/+$/, "");

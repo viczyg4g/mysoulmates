@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { MotionButton } from '../../components/ui/motion-controls';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, ArrowLeft, Loader2, Zap } from 'lucide-react';
@@ -180,16 +181,16 @@ export const BoostPage: React.FC = () => {
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <Zap className="h-5 w-5" style={{ color: GOLD }} fill={GOLD} />
-          <span className="mt-1 font-mono text-[0.95rem] font-semibold tabular-nums text-ink">
+          <span className="mt-1 font-mono text-[0.875rem] font-semibold tabular-nums text-ink">
             {formatBoostClock(remaining)}
           </span>
-          <span className="text-[0.66rem] text-ink-faint">{percentLeft}% left</span>
+          <span className="text-[0.75rem] text-ink-faint">{percentLeft}% left</span>
         </div>
       </div>
 
       <div>
-        <h1 className="font-serif text-2xl font-semibold text-ink">You're boosted!</h1>
-        <p className="mt-1.5 text-[0.86rem] leading-relaxed text-ink-muted">
+        <h1 className="font-display text-2xl font-semibold text-ink">You're boosted!</h1>
+        <p className="mt-2 text-[0.875rem] leading-relaxed text-ink-muted">
           Your profile is shown first in Discover and Find my match until{' '}
           {new Date(status.ends_at).toLocaleTimeString('en-NG', {
             hour: 'numeric',
@@ -212,65 +213,65 @@ export const BoostPage: React.FC = () => {
         >
           <Zap className="h-7 w-7" style={{ color: GOLD }} fill={GOLD} />
         </span>
-        <h1 className="mt-3 font-serif text-[1.6rem] font-semibold leading-tight text-ink">
+        <h1 className="mt-3 font-display text-[1.6rem] font-semibold leading-tight text-ink">
           Boost your profile
         </h1>
-        <p className="mt-1.5 text-[0.86rem] leading-relaxed text-ink-muted">
+        <p className="mt-2 text-[0.875rem] leading-relaxed text-ink-muted">
           Be shown first in Discover and Find my match. Choose how long.
         </p>
       </div>
 
       {status?.active && remaining > 0 && (
-        <div className="mt-4 rounded-lg border border-gold-line bg-gold-soft px-4 py-3 text-[0.8rem] text-ink-soft">
-          <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
+        <div className="mt-4 rounded-lg border border-gold-line bg-gold-soft px-4 py-3 text-[0.75rem] text-ink-soft">
+          <span className="inline-flex items-center gap-2 font-semibold text-ink">
             <Zap className="h-3.5 w-3.5" style={{ color: GOLD }} fill={GOLD} />
             Boost active
           </span>
-          <span className="ml-1.5">{formatBoostClock(remaining)} left</span>
+          <span className="ml-2">{formatBoostClock(remaining)} left</span>
         </div>
       )}
 
       {purchaseId && !showSuccess && (
-        <div className="mt-4 flex items-center gap-2 rounded-lg border border-hairline bg-raised px-4 py-3 text-[0.8rem] text-ink-muted">
+        <div className="mt-4 flex items-center gap-2 rounded-lg border border-hairline bg-raised px-4 py-3 text-[0.75rem] text-ink-muted">
           <Loader2 className="h-4 w-4 animate-spin text-brand" />
           Confirming your payment…
         </div>
       )}
 
       {cancelled && !showSuccess && (
-        <div className="mt-4 rounded-lg border border-hairline bg-raised px-4 py-3 text-[0.8rem] text-ink-muted">
+        <div className="mt-4 rounded-lg border border-hairline bg-raised px-4 py-3 text-[0.75rem] text-ink-muted">
           Payment cancelled. Nothing was charged.
         </div>
       )}
 
       {packagesQuery.isPending || statusQuery.isPending ? (
-        <div className="mt-5 space-y-2.5" aria-hidden>
+        <div className="mt-6 space-y-3" aria-hidden>
           {[0, 1, 2].map((index) => (
             <div key={index} className="skeleton h-[68px] w-full rounded-lg" />
           ))}
         </div>
       ) : (
-        <div className="mt-5 space-y-2.5">
+        <div className="mt-6 space-y-3">
           {hasFree && (
             <button
               type="button"
               onClick={() => setSelection({ kind: 'free' })}
               aria-pressed={selection?.kind === 'free'}
-              className="flex w-full items-center justify-between gap-3 rounded-lg border-2 bg-raised px-4 py-3.5 text-left transition-colors"
+              className="flex w-full items-center justify-between gap-3 rounded-lg border-2 bg-raised px-4 py-4 text-left transition-colors"
               style={{
                 borderColor: selection?.kind === 'free' ? GOLD : 'var(--color-hairline)',
               }}
             >
               <span className="min-w-0">
-                <span className="flex items-center gap-1.5 text-[0.9rem] font-semibold text-ink">
+                <span className="flex items-center gap-2 text-[0.875rem] font-semibold text-ink">
                   <Zap className="h-3.5 w-3.5" style={{ color: GOLD }} fill={GOLD} />
                   Free Boost · {formatBoostLength(freeMinutes)}
                 </span>
-                <span className="mt-0.5 block text-[0.74rem] text-ink-muted">
+                <span className="mt-1 block text-[0.75rem] text-ink-muted">
                   Included in your plan
                 </span>
               </span>
-              <span className="shrink-0 text-[0.8rem] font-semibold" style={{ color: GOLD }}>
+              <span className="shrink-0 text-[0.75rem] font-semibold" style={{ color: GOLD }}>
                 Free
               </span>
             </button>
@@ -284,26 +285,26 @@ export const BoostPage: React.FC = () => {
                 type="button"
                 onClick={() => setSelection({ kind: 'package', id: pkg.id })}
                 aria-pressed={selected}
-                className="flex w-full items-center justify-between gap-3 rounded-lg border-2 bg-raised px-4 py-3.5 text-left transition-colors"
+                className="flex w-full items-center justify-between gap-3 rounded-lg border-2 bg-raised px-4 py-4 text-left transition-colors"
                 style={{ borderColor: selected ? GOLD : 'var(--color-hairline)' }}
               >
                 <span className="min-w-0">
-                  <span className="flex items-center gap-2 text-[0.9rem] font-semibold text-ink">
+                  <span className="flex items-center gap-2 text-[0.875rem] font-semibold text-ink">
                     {pkg.label}
                     {pkg.badge_text && (
                       <span
-                        className="rounded-full px-1.5 py-0.5 text-[0.58rem] font-bold uppercase tracking-[0.06em]"
+                        className="rounded-full px-2 py-1 text-[0.75rem] font-bold uppercase tracking-[0.06em]"
                         style={{ backgroundColor: 'rgba(245,181,68,0.2)', color: '#8a6114' }}
                       >
                         {pkg.badge_text}
                       </span>
                     )}
                   </span>
-                  <span className="mt-0.5 block text-[0.74rem] text-ink-muted">
+                  <span className="mt-1 block text-[0.75rem] text-ink-muted">
                     Shown first for {formatBoostLength(pkg.duration_minutes)}
                   </span>
                 </span>
-                <span className="shrink-0 text-[0.86rem] font-semibold text-ink">
+                <span className="shrink-0 text-[0.875rem] font-semibold text-ink">
                   {naira(pkg.price_ngn)}
                 </span>
               </button>
@@ -313,17 +314,18 @@ export const BoostPage: React.FC = () => {
       )}
 
       {error && (
-        <p className="mt-4 flex items-start gap-1.5 rounded-md border border-brand-line bg-brand-soft px-3.5 py-2.5 text-[0.78rem] text-brand">
-          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+        <p className="mt-4 flex items-start gap-2 rounded-md border border-brand-line bg-brand-soft px-4 py-3 text-[0.75rem] text-brand">
+          <AlertCircle className="mt-1 h-3.5 w-3.5 shrink-0" />
           {error}
         </p>
       )}
 
-      <button
+      <MotionButton
         type="button"
         onClick={() => void handleContinue()}
         disabled={busy || !selection}
-        className="mt-5 w-full rounded-full px-5 py-3.5 text-[0.9rem] font-bold transition-opacity disabled:opacity-60"
+        glow
+        className="btn-glow mt-6 w-full rounded-full px-5 py-4 text-[0.875rem] font-bold disabled:opacity-60"
         style={{ backgroundColor: GOLD, color: '#241703' }}
       >
         {busy ? (
@@ -334,15 +336,15 @@ export const BoostPage: React.FC = () => {
         ) : (
           buttonLabel
         )}
-      </button>
+      </MotionButton>
 
-      <p className="mt-3 text-center text-[0.7rem] leading-relaxed text-ink-faint">
+      <p className="mt-3 text-center text-[0.75rem] leading-relaxed text-ink-faint">
         Boosting again while a Boost is running adds the extra time to it.
       </p>
 
       <Link
         to="/dashboard"
-        className="mt-5 inline-flex items-center gap-1.5 text-[0.78rem] font-medium text-ink-muted hover:text-ink"
+        className="mt-6 inline-flex items-center gap-2 text-[0.75rem] font-medium text-ink-muted hover:text-ink"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         Back to Discover

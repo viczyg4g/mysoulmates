@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Camera, Check, Loader2 } from 'lucide-react';
 import { useMemberSession } from '../../lib/memberSession';
+import { queryClient } from '../../lib/queryClient';
 import {
   createMemberProfile,
   fetchMyProfile,
@@ -15,7 +16,10 @@ import {
   RELIGION_OPTIONS,
 } from '../../constants/profileOptions';
 import { validateAndNormalizeNigerianPhone } from '../../utils/phone';
+import { compressPhotoForUpload, photoErrorMessage } from '../../utils/image';
 import { ContactPreferenceCards } from '../../components/member/ContactPreferenceCards';
+import { IntentionPicker } from '../../components/member/IntentionPicker';
+import { useIntentionOptions } from '../../services/intentions';
 import type { ContactPreference } from '../../services/interests';
 
 interface FormState {
@@ -57,8 +61,8 @@ const EMPTY: FormState = {
 };
 
 const inputClass =
-  'h-12 w-full rounded-md border border-hairline-strong bg-raised px-3.5 text-[0.92rem] text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none';
-const labelClass = 'mb-1.5 block text-[0.78rem] font-semibold text-ink';
+  'h-12 w-full rounded-md border border-hairline-strong bg-raised px-4 text-[0.875rem] text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none';
+const labelClass = 'mb-2 block text-[0.75rem] font-semibold text-ink';
 
 export const MemberProfileSetupPage: React.FC = () => {
   const navigate = useNavigate();
@@ -70,6 +74,12 @@ export const MemberProfileSetupPage: React.FC = () => {
   const [checkingProfile, setCheckingProfile] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [progress, setProgress] = useState('');
+  const [photoPending, setPhotoPending] = useState(false);
+  const [photoNotice, setPhotoNotice] = useState<string | null>(null);
+  const [preparingPhoto, setPreparingPhoto] = useState(false);
+  const intentions = useIntentionOptions();
+  const [intentionId, setIntentionId] = useState<string | null>(null);
 
   // Seeking a husband means the member is a woman, and vice versa. Members who
   // arrive without a quiz can still set their gender on the form.
@@ -132,7 +142,11 @@ export const MemberProfileSetupPage: React.FC = () => {
     if (!form.education) return 'Please choose your highest education.';
     if (!form.occupation.trim()) return 'Please enter your occupation.';
     if (form.bio.trim().length < 50) return 'Write at least a sentence or two about yourself (50+ characters).';
-    if (!photo) return 'Please upload a clear photo of yourself.';
+    if (intentions.enabled && intentions.options.length > 0 && !intentionId) {
+      return 'Please choose what you are looking for.';
+    }
+    // A photo is strongly encouraged, but it must never stop an account from
+    // being created: the member can add it from My Profile.
     if (!form.consent_truthful) return 'Please confirm your details are truthful.';
     if (!form.consent_sharing) return 'Please accept that your profile may be shown to matched members.';
     return null;
@@ -150,14 +164,25 @@ export const MemberProfileSetupPage: React.FC = () => {
     if (!session) return;
 
     setSubmitting(true);
+    setPhotoNotice(null);
+    let photoPath: string | null = null;
 
-    const upload = await uploadMemberPhoto(session.user.id, photo as File);
-    if (upload.error || !upload.path) {
-      setSubmitting(false);
-      setError(`Photo upload failed: ${upload.error || 'unknown error'}`);
-      return;
+    // UPLOAD IS BEST EFFORT. The account and profile are created whether or
+    // not the photo reaches storage; the member is then asked, in plain
+    // English, to add it from My Profile.
+    if (photo) {
+      setProgress('Preparing your photo…');
+      const upload = await uploadMemberPhoto(session.user.id, photo);
+      if (upload.path) {
+        photoPath = upload.path;
+      } else {
+        setPhotoNotice(
+          `${upload.error || 'Your photo could not be uploaded.'} Your account will still be created — you can add a photo from My Profile.`
+        );
+      }
     }
 
+    setProgress('Saving your profile…');
     const lead = storageService.getLead();
     const result = await createMemberProfile({
       full_name: form.full_name.trim(),
@@ -176,15 +201,35 @@ export const MemberProfileSetupPage: React.FC = () => {
       lead_id: lead?.id ?? null,
       consent_truthful: true,
       consent_sharing: true,
-      photo_paths: [upload.path],
+      photo_paths: photoPath ? [photoPath] : [],
       contact_preference: form.contact_preference,
       contact_preference_set: true,
+      intention_id: intentions.enabled ? intentionId : null,
     });
 
     setSubmitting(false);
+    setProgress('');
 
     if (!result.ok) {
       setError(result.error || 'Could not save your profile. Please try again.');
+      return;
+    }
+
+    // The access gate last asked before this row existed and cached
+    // "no_profile", which would bounce the member straight back here. Drop
+    // the member caches so /dashboard reads the profile that now exists.
+    await queryClient.invalidateQueries({ queryKey: ['member', 'access'] });
+    await queryClient.invalidateQueries({ queryKey: ['me', 'profile'] });
+
+    if (!photoPath) {
+      // Keep the member on a clear next step instead of dropping them into a
+      // dashboard that shows a photo-less profile without explanation.
+      try {
+        localStorage.setItem('msm_needs_photo', '1');
+      } catch {
+        /* private mode */
+      }
+      setPhotoPending(true);
       return;
     }
 
@@ -199,26 +244,63 @@ export const MemberProfileSetupPage: React.FC = () => {
     );
   }
 
+  if (photoPending) {
+    return (
+      <div className="app-shell items-center justify-center bg-ivory px-5 py-16 sm:px-6">
+        <div className="mx-auto w-full max-w-md rounded-xl border border-hairline bg-raised p-6 shadow-raise">
+          <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-md bg-trust-soft text-trust">
+            <Check className="h-5 w-5" />
+          </div>
+          <h1 className="font-display text-2xl font-semibold text-ink">Account created!</h1>
+          <p className="mt-2 text-[0.875rem] leading-relaxed text-ink-muted">
+            Add your photo from My Profile to start getting matches. Your profile is saved and
+            your account is ready — only the photo is still missing.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate('/me', { replace: true })}
+            className="btn-primary mt-6 w-full"
+          >
+            Add my photo
+            <ArrowRight className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/dashboard', { replace: true })}
+            className="mt-3 w-full text-center text-[0.75rem] font-semibold text-ink-muted"
+          >
+            Later — take me to Discover
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="app-shell bg-ivory">
-      <main className="flex-1 px-4 py-8 sm:py-12">
+      <main className="flex-1 px-5 py-8 sm:px-6 sm:py-12">
         <div className="mx-auto w-full max-w-2xl">
           <div className="flex items-center justify-between">
             <p className="eyebrow">Step 3 of 3 · Free</p>
-            <span className="flex items-center gap-1.5 rounded-full bg-trust-soft px-2.5 py-1 text-[0.68rem] font-semibold text-trust">
+            <span className="flex items-center gap-2 rounded-full bg-trust-soft px-3 py-1 text-[0.75rem] font-semibold text-trust">
               <Check className="h-3 w-3" /> No payment needed
             </span>
           </div>
 
-          <h1 className="mt-2 font-serif text-[clamp(1.7rem,5vw,2.15rem)] font-semibold leading-tight tracking-[-0.02em] text-ink">
+          <h1 className="mt-2 font-display text-[clamp(1.7rem,5vw,2.15rem)] font-semibold leading-tight tracking-[-0.02em] text-ink">
             Your profile
           </h1>
-          <p className="mt-2 max-w-lg text-[0.9rem] leading-relaxed text-ink-muted">
+          <p className="mt-2 max-w-lg text-[0.875rem] leading-relaxed text-ink-muted">
             This is what matched members see. It stays inside MySoulmates — never on a public
             directory, never searchable.
           </p>
 
-          <form onSubmit={handleSubmit} className="mt-7 space-y-6" noValidate>
+          <form onSubmit={handleSubmit} className="mt-6 space-y-6" noValidate>
+            {photoNotice && (
+              <p role="status" className="rounded-sm bg-gold-soft px-3 py-2 text-[0.75rem] text-gold">
+                {photoNotice}
+              </p>
+            )}
             {/* Photo */}
             <section className="rounded-lg border border-hairline bg-raised p-4">
               <p className="label-caps mb-3 text-ink-faint">Your photo</p>
@@ -240,11 +322,12 @@ export const MemberProfileSetupPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="btn-secondary !min-h-[38px] !px-3 !text-[0.8rem]"
+                    disabled={preparingPhoto}
+                    className="btn-secondary !min-h-[38px] !px-3 !text-[0.75rem] disabled:opacity-60"
                   >
-                    {photo ? 'Change photo' : 'Upload photo'}
+                    {preparingPhoto ? 'Preparing…' : photo ? 'Change photo' : 'Upload photo'}
                   </button>
-                  <p className="mt-1.5 text-[0.7rem] leading-snug text-ink-faint">
+                  <p className="mt-2 text-[0.75rem] leading-snug text-ink-faint">
                     A clear, recent photo of your face. Any size — we optimise it for you.
                   </p>
                 </div>
@@ -253,19 +336,54 @@ export const MemberProfileSetupPage: React.FC = () => {
                   type="file"
                   accept="image/*"
                   className="hidden"
-                  onChange={(event) => {
+                  onChange={async (event) => {
                     const file = event.target.files?.[0];
                     if (!file) return;
-                    if (file.size > 12 * 1024 * 1024) {
-                      setError('That photo is larger than 12MB. Please choose a smaller one.');
+                    if (file.size > 20 * 1024 * 1024) {
+                      setError('That photo is larger than 20MB. Please choose a smaller one.');
                       return;
                     }
                     setError(null);
-                    setPhoto(file);
+                    // Convert now, not at submit: the member sees exactly the
+                    // image that will be uploaded (HEIC included) and a format
+                    // we can never store fails immediately, not after filling
+                    // in the whole form.
+                    setPreparingPhoto(true);
+                    try {
+                      const prepared = await compressPhotoForUpload(file);
+                      setPhoto(prepared);
+                    } catch (prepareError) {
+                      setPhoto(null);
+                      setError(photoErrorMessage(prepareError));
+                    } finally {
+                      setPreparingPhoto(false);
+                      event.target.value = '';
+                    }
                   }}
                 />
               </div>
             </section>
+
+            {/* Intention: required while the feature is on. */}
+            {intentions.enabled && intentions.options.length > 0 && (
+              <section className="rounded-lg border border-hairline bg-raised p-4">
+                <h2 className="font-display text-[1.05rem] font-semibold leading-tight text-ink">
+                  What are you looking for?
+                </h2>
+                <p className="mt-1 text-[0.75rem] leading-relaxed text-ink-muted">
+                  Pick one. It shows as a small tag on your profile, and you can change it
+                  anytime in My Profile.
+                </p>
+                <div className="mt-3">
+                  <IntentionPicker
+                    options={intentions.options}
+                    value={intentionId}
+                    onChange={setIntentionId}
+                    name="intention-setup"
+                  />
+                </div>
+              </section>
+            )}
 
             {/* Basics */}
             <section className="space-y-4">
@@ -328,7 +446,7 @@ export const MemberProfileSetupPage: React.FC = () => {
                   placeholder="0803 123 4567"
                   className={inputClass}
                 />
-                <p className="mt-1 text-[0.7rem] text-ink-faint">
+                <p className="mt-1 text-[0.75rem] text-ink-faint">
                   Only members whose profile you unlock can connect with you here.
                 </p>
               </div>
@@ -455,9 +573,9 @@ export const MemberProfileSetupPage: React.FC = () => {
                   value={form.bio}
                   onChange={(event) => set('bio', event.target.value)}
                   placeholder="Your values, your family, what you are building, and what you are looking for."
-                  className="w-full rounded-md border border-hairline-strong bg-raised px-3.5 py-3 text-[0.92rem] leading-relaxed text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none"
+                  className="w-full rounded-md border border-hairline-strong bg-raised px-4 py-3 text-[0.875rem] leading-relaxed text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none"
                 />
-                <p className="mt-1 text-[0.7rem] text-ink-faint">
+                <p className="mt-1 text-[0.75rem] text-ink-faint">
                   {form.bio.trim().length} characters · 50 minimum
                 </p>
               </div>
@@ -465,10 +583,10 @@ export const MemberProfileSetupPage: React.FC = () => {
 
             <section className="space-y-3 rounded-lg border border-hairline bg-raised p-4">
               <div>
-                <h2 className="font-serif text-[1.05rem] font-semibold leading-tight text-ink">
+                <h2 className="font-display text-[1.05rem] font-semibold leading-tight text-ink">
                   How should people interested in you reach you?
                 </h2>
-                <p className="mt-1 text-[0.76rem] leading-relaxed text-ink-muted">
+                <p className="mt-1 text-[0.75rem] leading-relaxed text-ink-muted">
                   Your WhatsApp number is never shown on your profile. You choose who gets it.
                 </p>
               </div>
@@ -477,27 +595,27 @@ export const MemberProfileSetupPage: React.FC = () => {
                 onChange={(value) => set('contact_preference', value)}
                 name="contact-preference-setup"
               />
-              <p className="text-[0.72rem] text-ink-faint">
+              <p className="text-[0.75rem] text-ink-faint">
                 You can change this anytime in My Profile.
               </p>
             </section>
 
-            <section className="space-y-2.5 rounded-lg border border-hairline bg-raised p-4">
-              <label className="flex items-start gap-2.5 text-[0.78rem] leading-relaxed text-ink-muted">
+            <section className="space-y-3 rounded-lg border border-hairline bg-raised p-4">
+              <label className="flex items-start gap-3 text-[0.75rem] leading-relaxed text-ink-muted">
                 <input
                   type="checkbox"
                   checked={form.consent_truthful}
                   onChange={(event) => set('consent_truthful', event.target.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-[color:var(--color-brand)]"
+                  className="mt-1 h-4 w-4 shrink-0 accent-[color:var(--color-brand)]"
                 />
                 I confirm every detail above is true and mine.
               </label>
-              <label className="flex items-start gap-2.5 text-[0.78rem] leading-relaxed text-ink-muted">
+              <label className="flex items-start gap-3 text-[0.75rem] leading-relaxed text-ink-muted">
                 <input
                   type="checkbox"
                   checked={form.consent_sharing}
                   onChange={(event) => set('consent_sharing', event.target.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-[color:var(--color-brand)]"
+                  className="mt-1 h-4 w-4 shrink-0 accent-[color:var(--color-brand)]"
                 />
                 I understand my profile and photo may be shown to matched members inside
                 MySoulmates.
@@ -505,15 +623,19 @@ export const MemberProfileSetupPage: React.FC = () => {
             </section>
 
             {error && (
-              <p role="alert" className="rounded-sm bg-brand-soft px-3 py-2 text-[0.8rem] text-brand">
+              <p role="alert" className="rounded-sm bg-brand-soft px-3 py-2 text-[0.75rem] text-brand">
                 {error}
               </p>
             )}
 
-            <button type="submit" disabled={submitting} className="btn-primary w-full disabled:opacity-60">
+            <button
+              type="submit"
+              disabled={submitting || preparingPhoto}
+              className="btn-primary w-full disabled:opacity-60"
+            >
               {submitting ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" /> Saving your profile…
+                  <Loader2 className="h-4 w-4 animate-spin" /> {progress || 'Saving your profile…'}
                 </>
               ) : (
                 <>

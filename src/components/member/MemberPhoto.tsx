@@ -70,13 +70,33 @@ export const MemberPhoto: React.FC<MemberPhotoProps> = ({
 }) => {
   const imageRef = useRef<HTMLImageElement | null>(null);
   const [loaded, setLoaded] = useState(false);
+  // One automatic retry, then a clean placeholder. An unavailable photo must
+  // never refetch the profile, clear the card or reload the page.
+  const [retryToken, setRetryToken] = useState(0);
+  const [failed, setFailed] = useState(false);
 
   // A cached photo may already be complete before React attaches onLoad.
   useEffect(() => {
     setLoaded(false);
+    setFailed(false);
+    setRetryToken(0);
     const image = imageRef.current;
     if (image && image.complete && image.naturalWidth > 0) setLoaded(true);
   }, [src]);
+
+  const resolvedSrc = (() => {
+    if (!src || failed) return null;
+    if (!retryToken) return src;
+    return `${src}${src.includes('?') ? '&' : '?'}retry=${retryToken}`;
+  })();
+
+  const handleError = () => {
+    if (!retryToken) {
+      setRetryToken(1);
+      return;
+    }
+    setFailed(true);
+  };
 
   const tint = tintFor(name || 'member');
 
@@ -88,26 +108,27 @@ export const MemberPhoto: React.FC<MemberPhotoProps> = ({
         style={{ backgroundImage: tint }}
       />
 
-      {src && !deferred ? (
+      {resolvedSrc && !deferred ? (
         <img
           ref={imageRef}
-          src={src}
+          src={resolvedSrc}
           alt={alt}
+          onError={handleError}
+          onLoad={() => setLoaded(true)}
           width={width}
           height={height}
           loading={eager ? 'eager' : 'lazy'}
           // @ts-expect-error -- supported in Chromium; React types lag behind.
           fetchpriority={eager ? 'high' : 'auto'}
           decoding="async"
-          onLoad={() => setLoaded(true)}
           className={`photo-image ${loaded ? 'is-loaded' : ''} ${className}`}
         />
-      ) : src ? null : (
+      ) : resolvedSrc ? null : (
         <span
           className="absolute inset-0 flex items-center justify-center text-white/85"
           aria-label={alt ? `${alt} has no photo` : undefined}
         >
-          <span className="font-serif text-[1.6rem] font-semibold tracking-[0.06em]">
+          <span className="font-display text-[1.6rem] font-semibold tracking-[0.06em]">
             {initials(name)}
           </span>
           <UserRound className="sr-only" aria-hidden />

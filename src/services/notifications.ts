@@ -21,7 +21,11 @@ export interface AppNotification {
     | 'intro_approved'
     | 'admin_new_intro_request'
     | 'boost_started'
-    | 'boost_ended';
+    | 'boost_ended'
+    | 'new_connection'
+    | 'badge_active'
+    | 'profile_view'
+    | 'chat_message';
   actor_profile_id: string | null;
   interest_id: string | null;
   title: string;

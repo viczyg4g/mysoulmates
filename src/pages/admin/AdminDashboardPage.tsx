@@ -24,7 +24,16 @@ import {
   Sparkles
 } from 'lucide-react';
 import { getAdminOverview } from '../../services/adminService';
+import {
+  fetchAdminAccessSettings,
+  setNewUserAccessMode,
+  unlockAllUnpaidUsers,
+  type AdminAccessSettings,
+} from '../../services/access';
+import { Lock, Unlock, ShieldCheck } from 'lucide-react';
 import { getMemberInterestCounts, type InterestCounts } from '../../services/adminInterests';
+import { ChatControls } from '../../components/admin/ChatControls';
+import { AdminExportPanel } from '../../components/admin/AdminExportPanel';
 import { formatNaira } from '../../utils/format';
 import { AdminOverview, AdminUser } from '../../types/admin';
 
@@ -37,6 +46,9 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
   const [interests, setInterests] = useState<InterestCounts | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [access, setAccess] = useState<AdminAccessSettings | null>(null);
+  const [accessBusy, setAccessBusy] = useState(false);
+  const [accessNote, setAccessNote] = useState<string | null>(null);
 
   const fetchOverview = async () => {
     setIsLoading(true);
@@ -56,17 +68,68 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
 
   useEffect(() => {
     fetchOverview();
+    fetchAdminAccessSettings().then((res) => {
+      if (res.data) setAccess(res.data);
+    });
   }, []);
+
+  /**
+   * The master knob. Off is "free access" and the site behaves exactly as it
+   * does today; on means new sign-ups must pay. It only affects registrations
+   * made after it changes.
+   */
+  const flipAccessMode = async (mode: 'free_access' | 'payment_required') => {
+    if (accessBusy || !access || access.mode === mode) return;
+    if (mode === 'payment_required') {
+      const confirmed = window.confirm(
+        'Require payment from NEW sign-ups? Everyone who already registered keeps free access.'
+      );
+      if (!confirmed) return;
+    }
+    setAccessBusy(true);
+    setAccessNote(null);
+    const res = await setNewUserAccessMode(mode);
+    if (res.ok) {
+      setAccess({ ...access, mode });
+      setAccessNote(
+        mode === 'payment_required'
+          ? 'Payment is now required for new sign-ups. Existing members are unchanged.'
+          : 'Free access restored for new sign-ups.'
+      );
+    } else {
+      setAccessNote(res.message || 'Could not save the access mode.');
+    }
+    setAccessBusy(false);
+  };
+
+  const unlockWaiting = async () => {
+    if (accessBusy || !access) return;
+    const confirmed = window.confirm(
+      'Make every waiting member free? Only accounts marked "awaiting payment" change.'
+    );
+    if (!confirmed) return;
+    setAccessBusy(true);
+    setAccessNote(null);
+    const res = await unlockAllUnpaidUsers();
+    setAccessNote(
+      res.ok
+        ? `${res.unlocked ?? 0} waiting member${(res.unlocked ?? 0) === 1 ? '' : 's'} now have free access.`
+        : res.message || 'Could not unlock the waiting members.'
+    );
+    const refreshed = await fetchAdminAccessSettings();
+    if (refreshed.data) setAccess(refreshed.data);
+    setAccessBusy(false);
+  };
 
   return (
     <div className="space-y-8">
       {/* Top Banner / Welcome */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-raised rounded-lg p-6 sm:p-7 border border-hairline shadow-raise">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-raised rounded-lg p-6 sm:p-6 border border-hairline shadow-raise">
         <div className="space-y-1">
           <span className="text-xs font-semibold text-brand uppercase tracking-widest font-mono">
             Admin Console
           </span>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink">
             Welcome back, {admin.display_name}
           </h1>
           <p className="text-xs sm:text-sm text-sunken0">
@@ -79,7 +142,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
             type="button"
             onClick={fetchOverview}
             disabled={isLoading}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-md border border-hairline text-ink-soft hover:bg-sunken text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-4 py-3 rounded-md border border-hairline text-ink-soft hover:bg-sunken text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
             title="Refresh statistics"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
@@ -88,7 +151,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
 
           <Link
             to="/admin/leads?tab=unpaid"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-brand hover:bg-brand-deep text-white text-xs font-semibold shadow-raise transition-all"
+            className="inline-flex items-center gap-2 px-4 py-3 rounded-md bg-brand hover:bg-brand-deep text-white text-xs font-semibold shadow-raise transition-all"
           >
             <span>Follow Up Leads</span>
             <ArrowRight className="w-3.5 h-3.5 text-gold-soft" />
@@ -96,13 +159,102 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
         </div>
       </div>
 
+      {/* THE MASTER KNOB: new-user access mode, always at the top. */}
+      {access && (
+        <div className="rounded-lg border border-hairline bg-raised p-5 shadow-raise sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-[0.75rem] font-semibold text-ink-faint uppercase tracking-wider font-mono">
+                New-user access mode
+              </p>
+              <h2 className="mt-1 font-display text-xl font-bold text-ink flex items-center gap-2">
+                {access.mode === 'payment_required' ? (
+                  <>
+                    <Lock className="w-4 h-4 text-gold" /> Payment required
+                  </>
+                ) : (
+                  <>
+                    <Unlock className="w-4 h-4 text-trust" /> Free access
+                  </>
+                )}
+                <span
+                  className={`rounded-full px-2 py-1 text-[0.75rem] font-bold uppercase tracking-wider ${
+                    access.mode === 'payment_required'
+                      ? 'bg-gold-soft text-gold'
+                      : 'bg-trust-soft text-trust'
+                  }`}
+                >
+                  {access.mode === 'payment_required' ? 'ON' : 'OFF'}
+                </span>
+              </h2>
+              <p className="mt-1 text-[0.75rem] text-ink-muted max-w-xl">
+                {access.mode === 'payment_required'
+                  ? 'New sign-ups must pay before browsing, connecting or messaging. Existing members are unchanged.'
+                  : 'New sign-ups get in free with their free connections. Nothing is walled.'}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => flipAccessMode('free_access')}
+                disabled={accessBusy || access.mode === 'free_access'}
+                className="inline-flex items-center gap-2 px-3 py-2 rounded-md border border-hairline text-xs font-semibold text-ink-soft hover:bg-sunken disabled:opacity-50"
+              >
+                <Unlock className="w-3.5 h-3.5" /> Free access
+              </button>
+              <button
+                type="button"
+                onClick={() => flipAccessMode('payment_required')}
+                disabled={accessBusy || access.mode === 'payment_required'}
+                className="inline-flex items-center gap-2 px-3 py-2 rounded-md bg-brand text-white text-xs font-semibold hover:bg-brand-deep disabled:opacity-50"
+              >
+                <Lock className="w-3.5 h-3.5" /> Payment required
+              </button>
+              <button
+                type="button"
+                onClick={unlockWaiting}
+                disabled={accessBusy || access.unpaid === 0}
+                className="inline-flex items-center gap-2 px-3 py-2 rounded-md border border-gold-line bg-gold-soft text-xs font-semibold text-gold disabled:opacity-50"
+                title="Make every waiting member free (manual escape hatch)"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" /> Unlock all unpaid ({access.unpaid})
+              </button>
+              <Link
+                to="/admin/registered-users"
+                className="inline-flex items-center gap-2 px-3 py-2 rounded-md border border-hairline text-xs font-semibold text-brand hover:bg-sunken"
+              >
+                Registered users ({access.membersTotal})
+              </Link>
+            </div>
+          </div>
+
+          <p className="mt-3 text-[0.75rem] text-ink-faint">
+            Paid {access.paid} · Waiting {access.unpaid} · Free / legacy {access.free} · Expired{' '}
+            {access.expired}. Changing the mode only affects people who register after the change.
+          </p>
+
+          {accessNote && (
+            <p className="mt-2 rounded-md border border-hairline bg-sunken px-3 py-2 text-[0.75rem] text-ink-soft">
+              {accessNote}
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* CHAT CONTROLS: every chat knob, no redeploy needed. */}
+      <ChatControls />
+
+      {/* EXPORT: flexible member export, admin only. */}
+      <AdminExportPanel />
+
       {/* ERROR STATE */}
       {!isLoading && error && (
         <div className="bg-raised rounded-lg p-6 border border-brand-line shadow-raise text-center space-y-3">
           <div className="w-10 h-10 rounded-full bg-brand-soft text-brand mx-auto flex items-center justify-center">
             <AlertCircle className="w-5 h-5" />
           </div>
-          <h3 className="font-serif text-lg font-bold text-ink">
+          <h3 className="font-display text-lg font-bold text-ink">
             Failed to Load Statistics
           </h3>
           <p className="text-xs sm:text-sm text-ink-muted max-w-md mx-auto">
@@ -163,7 +315,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
                     </div>
                   </div>
                   <div className="mt-3">
-                    <div className="font-serif text-3xl font-bold text-ink">
+                    <div className="font-display text-3xl font-bold text-ink">
                       {overview.unpaid_leads_7d.toLocaleString()}
                     </div>
                     <p className="text-xs text-sunken0 mt-1">
@@ -174,7 +326,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
                 <div className="mt-4 pt-3 border-t border-sunken">
                   <Link
                     to="/admin/leads?tab=unpaid"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand hover:text-brand-deep group"
+                    className="inline-flex items-center gap-2 text-xs font-semibold text-brand hover:text-brand-deep group"
                   >
                     <span>View unpaid leads</span>
                     <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
@@ -194,7 +346,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
                     </div>
                   </div>
                   <div className="mt-3">
-                    <div className="font-serif text-3xl font-bold text-gold">
+                    <div className="font-display text-3xl font-bold text-gold">
                       {overview.paid_pending_profile.toLocaleString()}
                     </div>
                     <p className="text-xs text-sunken0 mt-1">
@@ -205,7 +357,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
                 <div className="mt-4 pt-3 border-t border-sunken">
                   <Link
                     to="/admin/leads?tab=paid_pending_profile"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-gold hover:text-gold group"
+                    className="inline-flex items-center gap-2 text-xs font-semibold text-gold hover:text-gold group"
                   >
                     <span>Send profile reminder</span>
                     <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
@@ -225,7 +377,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
                     </div>
                   </div>
                   <div className="mt-3">
-                    <div className="font-serif text-3xl font-bold text-emerald-950">
+                    <div className="font-display text-3xl font-bold text-emerald-950">
                       {overview.conversion_30d}%
                     </div>
                     <p className="text-xs text-sunken0 mt-1">
@@ -236,7 +388,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
                 <div className="mt-4 pt-3 border-t border-sunken">
                   <Link
                     to="/admin/campaigns"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-trust hover:text-emerald-950 group"
+                    className="inline-flex items-center gap-2 text-xs font-semibold text-trust hover:text-emerald-950 group"
                   >
                     <span>View campaign analytics</span>
                     <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
@@ -264,7 +416,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
                     </div>
                   </div>
                   <div className="mt-3">
-                    <div className="font-serif text-3xl font-bold text-ink">
+                    <div className="font-display text-3xl font-bold text-ink">
                       {(overview.mutual_ready ?? 0).toLocaleString()}
                     </div>
                     <p className="text-xs text-sunken0 mt-1">
@@ -275,7 +427,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
                 <div className="mt-4 pt-3 border-t border-sunken">
                   <Link
                     to="/admin/matches"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand hover:text-brand-deep group"
+                    className="inline-flex items-center gap-2 text-xs font-semibold text-brand hover:text-brand-deep group"
                   >
                     <span>Open mutual matches</span>
                     <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
@@ -294,7 +446,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
                     </div>
                   </div>
                   <div className="mt-3">
-                    <div className="font-serif text-3xl font-bold text-ink">
+                    <div className="font-display text-3xl font-bold text-ink">
                       {(overview.responses_pending ?? 0).toLocaleString()}
                     </div>
                     <p className="text-xs text-sunken0 mt-1">
@@ -305,7 +457,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
                 <div className="mt-4 pt-3 border-t border-sunken">
                   <Link
                     to="/admin/responses"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand hover:text-brand-deep group"
+                    className="inline-flex items-center gap-2 text-xs font-semibold text-brand hover:text-brand-deep group"
                   >
                     <span>View interested responses</span>
                     <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
@@ -325,7 +477,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
                     </div>
                   </div>
                   <div className="mt-3">
-                    <div className="font-serif text-3xl font-bold text-gold">
+                    <div className="font-display text-3xl font-bold text-gold">
                       {(overview.reports_open ?? 0).toLocaleString()}
                     </div>
                     <p className="text-xs text-sunken0 mt-1">
@@ -336,7 +488,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
                 <div className="mt-4 pt-3 border-t border-sunken">
                   <Link
                     to="/admin/responses?tab=reports"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-gold hover:text-gold group"
+                    className="inline-flex items-center gap-2 text-xs font-semibold text-gold hover:text-gold group"
                   >
                     <span>Review open reports</span>
                     <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
@@ -363,7 +515,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
                     </div>
                   </div>
                   <div className="mt-3">
-                    <div className="font-serif text-3xl font-bold text-gold">
+                    <div className="font-display text-3xl font-bold text-gold">
                       {(interests?.awaiting ?? 0).toLocaleString()}
                     </div>
                     <p className="text-xs text-sunken0 mt-1">
@@ -374,7 +526,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
                 <div className="mt-4 pt-3 border-t border-sunken">
                   <Link
                     to="/admin/interests"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-gold hover:text-gold group"
+                    className="inline-flex items-center gap-2 text-xs font-semibold text-gold hover:text-gold group"
                   >
                     <span>See who is waiting</span>
                     <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
@@ -393,7 +545,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
                     </div>
                   </div>
                   <div className="mt-3">
-                    <div className="font-serif text-3xl font-bold text-emerald-950">
+                    <div className="font-display text-3xl font-bold text-emerald-950">
                       {(interests?.accepted ?? 0).toLocaleString()}
                     </div>
                     <p className="text-xs text-sunken0 mt-1">
@@ -404,7 +556,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
                 <div className="mt-4 pt-3 border-t border-sunken">
                   <Link
                     to="/admin/interests"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-trust hover:text-emerald-950 group"
+                    className="inline-flex items-center gap-2 text-xs font-semibold text-trust hover:text-emerald-950 group"
                   >
                     <span>Open interest log</span>
                     <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
@@ -423,7 +575,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
                     </div>
                   </div>
                   <div className="mt-3">
-                    <div className="font-serif text-3xl font-bold text-ink">
+                    <div className="font-display text-3xl font-bold text-ink">
                       {(interests?.declined ?? 0).toLocaleString()}
                     </div>
                     <p className="text-xs text-sunken0 mt-1">
@@ -434,9 +586,9 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
                 <div className="mt-4 pt-3 border-t border-sunken">
                   <Link
                     to="/admin/interests"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-soft hover:text-ink group"
+                    className="inline-flex items-center gap-2 text-xs font-semibold text-ink-soft hover:text-ink group"
                   >
-                    <span className="flex items-center gap-1.5">
+                    <span className="flex items-center gap-2">
                       <MessageCircle className="w-3.5 h-3.5" />
                       Follow up on WhatsApp
                     </span>
@@ -460,10 +612,10 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
                 </div>
               </div>
               <div className="mt-3">
-                <div className="font-serif text-2xl sm:text-3xl font-bold text-ink">
+                <div className="font-display text-2xl sm:text-3xl font-bold text-ink">
                   {overview.leads_total.toLocaleString()}
                 </div>
-                <p className="text-[11px] text-sunken0 mt-0.5">
+                <p className="text-[0.75rem] text-sunken0 mt-1">
                   All-time registered quiz leads
                 </p>
               </div>
@@ -480,10 +632,10 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
                 </div>
               </div>
               <div className="mt-3">
-                <div className="font-serif text-2xl sm:text-3xl font-bold text-trust">
+                <div className="font-display text-2xl sm:text-3xl font-bold text-trust">
                   {overview.leads_paid.toLocaleString()}
                 </div>
-                <p className="text-[11px] text-sunken0 mt-0.5">
+                <p className="text-[0.75rem] text-sunken0 mt-1">
                   Verified payment status
                 </p>
               </div>
@@ -500,10 +652,10 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
                 </div>
               </div>
               <div className="mt-3">
-                <div className="font-serif text-2xl sm:text-3xl font-bold text-ink truncate">
+                <div className="font-display text-2xl sm:text-3xl font-bold text-ink truncate">
                   {formatNaira(overview.revenue_ngn)}
                 </div>
-                <p className="text-[11px] text-sunken0 mt-0.5">
+                <p className="text-[0.75rem] text-sunken0 mt-1">
                   {overview.payments_paid} confirmed transactions
                 </p>
               </div>
@@ -520,10 +672,10 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
                 </div>
               </div>
               <div className="mt-3">
-                <div className="font-serif text-2xl sm:text-3xl font-bold text-brand-deep">
+                <div className="font-display text-2xl sm:text-3xl font-bold text-brand-deep">
                   {overview.profiles_by_status.submitted}
                 </div>
-                <p className="text-[11px] text-brand font-medium mt-0.5">
+                <p className="text-[0.75rem] text-brand font-medium mt-1">
                   Pending desk evaluation
                 </p>
               </div>
@@ -537,42 +689,42 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
               <div className="flex items-center justify-between border-b border-sunken pb-3">
                 <div className="flex items-center gap-2">
                   <Calendar className="w-4 h-4 text-sunken0" />
-                  <h2 className="font-serif text-lg font-bold text-ink">
+                  <h2 className="font-display text-lg font-bold text-ink">
                     Last 7 Days Velocity
                   </h2>
                 </div>
-                <span className="text-[11px] text-ink-faint font-mono">Rolling window</span>
+                <span className="text-[0.75rem] text-ink-faint font-mono">Rolling window</span>
               </div>
 
               <div className="grid grid-cols-3 gap-4 pt-1">
                 <div className="p-4 rounded-md bg-sunken border border-sunken space-y-1">
-                  <span className="text-[11px] font-semibold text-sunken0 uppercase tracking-wider">
+                  <span className="text-[0.75rem] font-semibold text-sunken0 uppercase tracking-wider">
                     New Leads
                   </span>
-                  <p className="font-serif text-2xl font-bold text-ink">
+                  <p className="font-display text-2xl font-bold text-ink">
                     {overview.last_7_days.new_leads}
                   </p>
-                  <p className="text-[10px] text-ink-faint">Captured quiz leads</p>
+                  <p className="text-[0.75rem] text-ink-faint">Captured quiz leads</p>
                 </div>
 
                 <div className="p-4 rounded-md bg-trust-soft/60 border border-trust-soft space-y-1">
-                  <span className="text-[11px] font-semibold text-trust uppercase tracking-wider">
+                  <span className="text-[0.75rem] font-semibold text-trust uppercase tracking-wider">
                     New Paid
                   </span>
-                  <p className="font-serif text-2xl font-bold text-emerald-950">
+                  <p className="font-display text-2xl font-bold text-emerald-950">
                     {overview.last_7_days.new_paid}
                   </p>
-                  <p className="text-[10px] text-trust">Confirmed transactions</p>
+                  <p className="text-[0.75rem] text-trust">Confirmed transactions</p>
                 </div>
 
                 <div className="p-4 rounded-md bg-gold-soft/60 border border-gold-soft space-y-1">
-                  <span className="text-[11px] font-semibold text-gold uppercase tracking-wider">
+                  <span className="text-[0.75rem] font-semibold text-gold uppercase tracking-wider">
                     New Profiles
                   </span>
-                  <p className="font-serif text-2xl font-bold text-gold">
+                  <p className="font-display text-2xl font-bold text-gold">
                     {overview.last_7_days.new_profiles}
                   </p>
-                  <p className="text-[10px] text-gold">Forms submitted</p>
+                  <p className="text-[0.75rem] text-gold">Forms submitted</p>
                 </div>
               </div>
             </div>
@@ -582,7 +734,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
               <div className="flex items-center justify-between border-b border-sunken pb-3">
                 <div className="flex items-center gap-2">
                   <FileCheck2 className="w-4 h-4 text-sunken0" />
-                  <h2 className="font-serif text-lg font-bold text-ink">
+                  <h2 className="font-display text-lg font-bold text-ink">
                     Profile Review Pipeline
                   </h2>
                 </div>
@@ -599,18 +751,18 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
                 {/* Submitted */}
                 <Link
                   to="/admin/profiles?status=submitted"
-                  className="p-3.5 rounded-md bg-gold-soft/70 border border-gold-line/80 hover:border-gold transition-all text-left group"
+                  className="p-4 rounded-md bg-gold-soft/70 border border-gold-line/80 hover:border-gold transition-all text-left group"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-gold">
+                    <span className="text-[0.75rem] font-semibold uppercase tracking-wider text-gold">
                       Submitted
                     </span>
                     <Clock className="w-3.5 h-3.5 text-gold" />
                   </div>
-                  <p className="font-serif text-2xl font-bold text-gold mt-1">
+                  <p className="font-display text-2xl font-bold text-gold mt-1">
                     {overview.profiles_by_status.submitted}
                   </p>
-                  <span className="text-[10px] text-gold font-medium group-hover:underline">
+                  <span className="text-[0.75rem] text-gold font-medium group-hover:underline">
                     Needs review →
                   </span>
                 </Link>
@@ -618,18 +770,18 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
                 {/* Approved */}
                 <Link
                   to="/admin/profiles?status=approved"
-                  className="p-3.5 rounded-md bg-trust-soft/70 border border-trust-soft/80 hover:border-emerald-300 transition-all text-left group"
+                  className="p-4 rounded-md bg-trust-soft/70 border border-trust-soft/80 hover:border-emerald-300 transition-all text-left group"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-trust">
+                    <span className="text-[0.75rem] font-semibold uppercase tracking-wider text-trust">
                       Approved
                     </span>
                     <CheckCircle2 className="w-3.5 h-3.5 text-trust" />
                   </div>
-                  <p className="font-serif text-2xl font-bold text-emerald-950 mt-1">
+                  <p className="font-display text-2xl font-bold text-emerald-950 mt-1">
                     {overview.profiles_by_status.approved}
                   </p>
-                  <span className="text-[10px] text-trust font-medium group-hover:underline">
+                  <span className="text-[0.75rem] text-trust font-medium group-hover:underline">
                     In pool →
                   </span>
                 </Link>
@@ -637,18 +789,18 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
                 {/* Needs Changes */}
                 <Link
                   to="/admin/profiles?status=needs_changes"
-                  className="p-3.5 rounded-md bg-blue-50/70 border border-blue-200/80 hover:border-blue-300 transition-all text-left group"
+                  className="p-4 rounded-md bg-blue-50/70 border border-blue-200/80 hover:border-blue-300 transition-all text-left group"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-900">
+                    <span className="text-[0.75rem] font-semibold uppercase tracking-wider text-blue-900">
                       Changes
                     </span>
                     <HelpCircle className="w-3.5 h-3.5 text-blue-700" />
                   </div>
-                  <p className="font-serif text-2xl font-bold text-blue-950 mt-1">
+                  <p className="font-display text-2xl font-bold text-blue-950 mt-1">
                     {overview.profiles_by_status.needs_changes}
                   </p>
-                  <span className="text-[10px] text-blue-800 font-medium group-hover:underline">
+                  <span className="text-[0.75rem] text-blue-800 font-medium group-hover:underline">
                     Follow up →
                   </span>
                 </Link>
@@ -656,18 +808,18 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ admin })
                 {/* Rejected */}
                 <Link
                   to="/admin/profiles?status=rejected"
-                  className="p-3.5 rounded-md bg-sunken border border-hairline hover:border-hairline-strong transition-all text-left group"
+                  className="p-4 rounded-md bg-sunken border border-hairline hover:border-hairline-strong transition-all text-left group"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-soft">
+                    <span className="text-[0.75rem] font-semibold uppercase tracking-wider text-ink-soft">
                       Rejected
                     </span>
                     <XCircle className="w-3.5 h-3.5 text-sunken0" />
                   </div>
-                  <p className="font-serif text-2xl font-bold text-ink mt-1">
+                  <p className="font-display text-2xl font-bold text-ink mt-1">
                     {overview.profiles_by_status.rejected}
                   </p>
-                  <span className="text-[10px] text-ink-muted font-medium group-hover:underline">
+                  <span className="text-[0.75rem] text-ink-muted font-medium group-hover:underline">
                     Archived →
                   </span>
                 </Link>

@@ -33,7 +33,7 @@ export const memberKeys = {
   /** Connections used/left, kept in step with the plan row. */
   connections: (userId: string) => ['me', 'connections', userId] as const,
   photo: (userId: string, path: string) => ['me', 'photo', userId, path] as const,
-  discover: (state: string) => ['discover', state] as const,
+  discover: (state: string, verifiedOnly?: boolean) => ['discover', state, verifiedOnly ? 'verified' : 'all'] as const,
   search: (signature: string) => ['discover', 'search', signature] as const,
   match: (signature: string) => ['discover', 'match', signature] as const,
   mate: (profileId: string) => ['mate', profileId] as const,
@@ -41,6 +41,8 @@ export const memberKeys = {
    *  full profile loads. Never triggers a connection. */
   mateCard: (profileId: string) => ['mateCard', profileId] as const,
   interests: ['interests'] as const,
+  /** Who viewed your profile — the list the bell's grouped row opens. */
+  profileViews: ['me', 'profileViews'] as const,
   notifications: (userId: string) => ['notifications', userId] as const,
   plans: ['plans'] as const,
 };

@@ -5,28 +5,28 @@ import { SUPPORT_EMAIL, getWhatsAppSupportUrl, TELEGRAM_COMMUNITY_URL } from '..
 
 export const ThankYouPlaceholderPage: React.FC = () => {
   return (
-    <div className="min-h-screen bg-ivory flex flex-col justify-between selection:bg-rose-900 selection:text-white">
+    <div className="min-h-svh bg-ivory flex flex-col justify-between selection:bg-rose-900 selection:text-white">
       <header className="sticky top-0 z-30 bg-ivory/95 backdrop-blur-md border-b border-stone-200">
-        <div className="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
+        <div className="max-w-4xl mx-auto px-5 sm:px-6 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-rose-900 flex items-center justify-center text-amber-200">
               <Heart className="w-4 h-4 fill-amber-300 stroke-amber-300" />
             </div>
-            <span className="font-serif text-xl font-bold text-rose-950">
-              MySoulmates<span className="text-amber-700 text-xs font-sans ml-0.5">.com.ng</span>
+            <span className="font-display text-xl font-bold text-rose-950">
+              MySoulmates<span className="text-amber-700 text-xs font-sans ml-1">.com.ng</span>
             </span>
           </Link>
         </div>
       </header>
 
-      <main className="max-w-lg mx-auto w-full px-4 py-12 flex-1 flex flex-col justify-center">
+      <main className="max-w-lg mx-auto w-full px-5 py-12 sm:px-6 flex-1 flex flex-col justify-center">
         <div className="bg-white rounded-2xl p-6 sm:p-8 border border-stone-200 shadow-md space-y-6 text-center">
           <div className="w-14 h-14 rounded-full bg-emerald-50 text-emerald-700 mx-auto flex items-center justify-center">
             <CheckCircle2 className="w-7 h-7 text-emerald-600" />
           </div>
 
           <div className="space-y-2">
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold text-stone-950">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-stone-950">
               Thank You for Joining
             </h1>
             <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
@@ -53,7 +53,7 @@ export const ThankYouPlaceholderPage: React.FC = () => {
             </a>
 
             {/* Telegram Community Secondary Button */}
-            <div className="space-y-1.5 pt-1">
+            <div className="space-y-2 pt-1">
               <a
                 href={TELEGRAM_COMMUNITY_URL}
                 target="_blank"
@@ -63,14 +63,14 @@ export const ThankYouPlaceholderPage: React.FC = () => {
                 <Send className="w-4 h-4 text-[#229ED9]" />
                 <span>Join our community on Telegram</span>
               </a>
-              <p className="text-[11px] text-stone-500 leading-relaxed text-center px-1">
+              <p className="text-[0.75rem] text-stone-500 leading-relaxed text-center px-1">
                 Optional. Please never share your phone number, photos or personal details in the group.
               </p>
             </div>
 
             <Link
               to="/"
-              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold text-xs transition-colors"
+              className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold text-xs transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Return to Homepage</span>
@@ -81,7 +81,7 @@ export const ThankYouPlaceholderPage: React.FC = () => {
 
       {/* Public Footer */}
       <footer className="py-6 text-center text-xs text-stone-400 border-t border-stone-200 bg-white">
-        <div className="max-w-4xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="max-w-4xl mx-auto px-5 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
           <p>© {new Date().getFullYear()} MySoulmates. All rights reserved.</p>
           <div className="flex items-center gap-3">
             <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-stone-600">

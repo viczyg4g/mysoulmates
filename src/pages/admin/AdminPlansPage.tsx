@@ -26,12 +26,114 @@ import {
   setAdminPlanFreeBoosts,
 } from '../../services/adminService';
 import { AdminBoostsSection } from '../../components/admin/AdminBoostsSection';
+import { AdminLikesSettings } from '../../components/admin/AdminLikesSettings';
 import { AdminPlan, UpdatePlanInput, CreatePlanInput } from '../../types/admin';
 import { formatNaira } from '../../utils/format';
+import { supabaseAdmin } from '../../lib/supabaseAdmin';
+import { BadgeCheck } from '../../components/member/BadgeCheck';
+
+const BADGE_PRESETS: { label: string; color: string }[] = [
+  { label: 'Blue', color: '#3B82F6' },
+  { label: 'Emerald', color: '#0E9F6E' },
+  { label: 'Purple', color: '#8B5CF6' },
+  { label: 'Rose', color: '#D6336C' },
+  { label: 'Gold', color: 'linear-gradient(145deg, #FFE08A 0%, #F5B544 55%, #C98A1B 100%)' },
+];
+
+const checkFor = (color: string) =>
+  color.startsWith('linear-gradient') ? '#2A1A06' : '#FFFFFF';
+
+interface BadgePlanRowProps {
+  plan: AdminPlan;
+  initial: { badge_name: string; badge_color: string; badge_check_color: string };
+  onSaved: () => void;
+}
+
+const BadgePlanRow: React.FC<BadgePlanRowProps> = ({ plan, initial, onSaved }) => {
+  const [name, setName] = useState(initial.badge_name);
+  const [color, setColor] = useState(initial.badge_color);
+  const [custom, setCustom] = useState(initial.badge_color.startsWith('#') ? initial.badge_color : '');
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  const save = async () => {
+    if (!supabaseAdmin) return;
+    setBusy(true);
+    const { data } = await supabaseAdmin.rpc('admin_set_plan_badge', {
+      p_plan_id: plan.id,
+      p_badge_name: name.trim(),
+      p_badge_color: color,
+      p_badge_check_color: checkFor(color),
+    });
+    setBusy(false);
+    if (data?.ok) {
+      setSaved(true);
+      onSaved();
+      window.setTimeout(() => setSaved(false), 2000);
+    }
+  };
+
+  return (
+    <div className="rounded-md border border-hairline p-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: color.startsWith('#') ? `${color}18` : '#F5B5441a' }}>
+          <BadgeCheck size={32} color={color} checkColor={checkFor(color)} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-ink">{plan.name}</p>
+          <p className="text-[0.75rem] text-sunken0">{formatNaira(plan.price_ngn)}</p>
+        </div>
+        <input
+          type="text"
+          value={name}
+          maxLength={40}
+          onChange={(e) => setName(e.target.value)}
+          aria-label={`Badge name for ${plan.name}`}
+          className="w-full sm:w-44 px-3 py-2 rounded-md border border-hairline-strong text-xs"
+        />
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        {BADGE_PRESETS.map((preset) => (
+          <button
+            key={preset.label}
+            type="button"
+            title={preset.label}
+            onClick={() => { setColor(preset.color); if (preset.color.startsWith('#')) setCustom(preset.color); }}
+            className={`h-7 w-7 rounded-full ring-2 ${color === preset.color ? 'ring-ink' : 'ring-transparent'}`}
+            style={{ background: preset.color }}
+            aria-label={`Use ${preset.label}`}
+          />
+        ))}
+        <input
+          type="text"
+          value={custom}
+          placeholder="#RRGGBB"
+          onChange={(e) => {
+            setCustom(e.target.value);
+            if (/^#[0-9a-fA-F]{6}$/.test(e.target.value)) setColor(e.target.value);
+          }}
+          aria-label={`Custom colour for ${plan.name}`}
+          className="w-24 px-3 py-2 rounded-md border border-hairline-strong text-xs font-mono"
+        />
+        <button
+          type="button"
+          onClick={save}
+          disabled={busy || !name.trim()}
+          className="ml-auto px-3 py-2 rounded-md bg-brand text-white text-xs font-semibold disabled:opacity-50"
+        >
+          {busy ? 'Saving…' : saved ? 'Saved' : 'Save badge colours'}
+        </button>
+      </div>
+    </div>
+  );
+};
 
 export const AdminPlansPage: React.FC = () => {
   const [plans, setPlans] = useState<AdminPlan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [badgeLabelInput, setBadgeLabelInput] = useState('Verified');
+  const [badgeLabelSaving, setBadgeLabelSaving] = useState(false);
+  const [badgeRows, setBadgeRows] = useState<Record<string, { badge_name: string; badge_color: string; badge_check_color: string }>>({});
   const [error, setError] = useState<string | null>(null);
 
   // Editor drawer state
@@ -98,6 +200,7 @@ export const AdminPlansPage: React.FC = () => {
 
   useEffect(() => {
     loadPlans();
+    void loadBadgeSettings();
     return () => {
       if (toastTimerRef.current) {
         window.clearTimeout(toastTimerRef.current);
@@ -107,6 +210,26 @@ export const AdminPlansPage: React.FC = () => {
       }
     };
   }, []);
+
+  const loadBadgeSettings = async () => {
+    if (!supabaseAdmin) return;
+    const [{ data: label }, { data: rows }] = await Promise.all([
+      supabaseAdmin.rpc('badge_label'),
+      supabaseAdmin.from('plans').select('id,badge_name,badge_color,badge_check_color'),
+    ]);
+    if (label) setBadgeLabelInput(String(label));
+    if (Array.isArray(rows)) {
+      const map: Record<string, { badge_name: string; badge_color: string; badge_check_color: string }> = {};
+      rows.forEach((row: any) => {
+        map[row.id] = {
+          badge_name: row.badge_name || 'Blue badge',
+          badge_color: row.badge_color || '#3B82F6',
+          badge_check_color: row.badge_check_color || '#FFFFFF',
+        };
+      });
+      setBadgeRows(map);
+    }
+  };
 
   const showSuccessToast = (message: string) => {
     setReorderToast(message);
@@ -542,12 +665,12 @@ export const AdminPlansPage: React.FC = () => {
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-raised rounded-lg p-6 sm:p-7 border border-hairline shadow-raise">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-raised rounded-lg p-6 sm:p-6 border border-hairline shadow-raise">
         <div className="space-y-1">
           <span className="text-xs font-semibold text-brand uppercase tracking-widest font-mono">
             Pricing & Catalog
           </span>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink">
             Membership Plans
           </h1>
           <p className="text-xs sm:text-sm text-sunken0">
@@ -560,7 +683,7 @@ export const AdminPlansPage: React.FC = () => {
             type="button"
             onClick={loadPlans}
             disabled={isLoading}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-semibold text-ink-soft bg-sunken hover:bg-hairline transition-colors cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-3 py-2 rounded-md text-xs font-semibold text-ink-soft bg-sunken hover:bg-hairline transition-colors cursor-pointer disabled:opacity-50"
             title="Refresh plans list"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
@@ -570,7 +693,7 @@ export const AdminPlansPage: React.FC = () => {
           <button
             type="button"
             onClick={openCreate}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-brand hover:bg-brand-deep text-white text-xs sm:text-sm font-semibold transition-all shadow-raise cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-3 rounded-md bg-brand hover:bg-brand-deep text-white text-xs sm:text-sm font-semibold transition-all shadow-raise cursor-pointer"
           >
             <Plus className="w-4 h-4 text-gold-soft" />
             <span>New plan</span>
@@ -610,7 +733,7 @@ export const AdminPlansPage: React.FC = () => {
             <Layers className="w-6 h-6" />
           </div>
           <div className="space-y-1">
-            <h3 className="font-serif text-lg font-bold text-ink">No plans found</h3>
+            <h3 className="font-display text-lg font-bold text-ink">No plans found</h3>
             <p className="text-xs text-sunken0 max-w-sm mx-auto">
               Create your first membership plan to start accepting marriage-ready singles.
             </p>
@@ -625,6 +748,62 @@ export const AdminPlansPage: React.FC = () => {
           </button>
         </div>
       )}
+
+      {/* Badge label (nav and screen titles) */}
+      <div className="bg-raised rounded-lg p-5 border border-hairline shadow-raise space-y-3">
+        <h3 className="text-xs font-semibold text-ink-muted uppercase tracking-wider font-mono">Badge label</h3>
+        <div className="flex flex-col sm:flex-row gap-2">
+          <input
+            type="text"
+            value={badgeLabelInput}
+            onChange={(e) => setBadgeLabelInput(e.target.value)}
+            maxLength={30}
+            className="flex-1 px-4 py-3 rounded-md border border-hairline-strong text-sm focus:ring-2 focus:ring-brand focus:outline-none"
+          />
+          <button
+            type="button"
+            disabled={badgeLabelSaving || !badgeLabelInput.trim()}
+            onClick={async () => {
+              if (!supabaseAdmin) return;
+              setBadgeLabelSaving(true);
+              await supabaseAdmin.rpc('admin_set_badge_label', { p_label: badgeLabelInput.trim() });
+              setBadgeLabelSaving(false);
+            }}
+            className="px-4 py-3 rounded-md bg-brand text-white text-xs font-semibold disabled:opacity-50"
+          >
+            {badgeLabelSaving ? 'Saving…' : 'Save label'}
+          </button>
+        </div>
+        <p className="text-[0.75rem] text-sunken0">Used for the nav item and screen titles. Default: Verified.</p>
+      </div>
+
+      {/* Badge colours: one row per paid plan, any number of plans */}
+      <div className="bg-raised rounded-lg p-5 border border-hairline shadow-raise space-y-3">
+        <h3 className="text-xs font-semibold text-ink-muted uppercase tracking-wider font-mono">Badge colours</h3>
+        {plans
+          .filter((plan) => plan.price_ngn > 0)
+          .sort((a, b) => a.price_ngn - b.price_ngn)
+          .map((plan) => (
+            <BadgePlanRow
+              key={`${plan.id}-${badgeRows[plan.id]?.badge_color ?? 'blue'}`}
+              plan={plan}
+              initial={
+                badgeRows[plan.id] || {
+                  badge_name: 'Blue badge',
+                  badge_color: '#3B82F6',
+                  badge_check_color: '#FFFFFF',
+                }
+              }
+              onSaved={loadBadgeSettings}
+            />
+          ))}
+        <p className="text-[0.75rem] text-sunken0">
+          New paid plans start with the Blue badge until you choose a colour.
+        </p>
+      </div>
+
+      {/* Likes tab: women see likes free / show newest like free */}
+      <AdminLikesSettings />
 
       {!isLoading && plans.length > 0 && (
         <div className="space-y-4">
@@ -646,7 +825,7 @@ export const AdminPlansPage: React.FC = () => {
           )}
 
           {isReordering && (
-            <div className="px-4 py-2.5 rounded-md bg-gold-soft border border-gold-line text-gold text-xs font-medium flex items-center gap-2">
+            <div className="px-4 py-3 rounded-md bg-gold-soft border border-gold-line text-gold text-xs font-medium flex items-center gap-2">
               <RefreshCw className="w-3.5 h-3.5 animate-spin text-gold" />
               <span>Saving new plan order…</span>
             </div>
@@ -761,7 +940,7 @@ export const AdminPlansPage: React.FC = () => {
                           dropBefore ? '-top-1.5' : dropAfter ? '-bottom-1.5' : '-top-1.5'
                         }`}
                       />
-                      <div className="pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2 z-10 px-2.5 py-0.5 rounded-sm bg-brand text-white text-[11px] font-semibold shadow-raise whitespace-nowrap">
+                      <div className="pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2 z-10 px-3 py-1 rounded-sm bg-brand text-white text-[0.75rem] font-semibold shadow-raise whitespace-nowrap">
                         Drop here (#{idx + 1})
                       </div>
                     </>
@@ -799,7 +978,7 @@ export const AdminPlansPage: React.FC = () => {
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-2">
                         <button
                           type="button"
                           onClick={(e) => {
@@ -833,25 +1012,25 @@ export const AdminPlansPage: React.FC = () => {
                     <div className="flex items-center justify-between gap-2 mb-3">
                   <div className="flex items-center gap-2">
                     {plan.is_active ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-trust-soft text-trust border border-trust-soft">
+                      <span className="inline-flex items-center gap-1 text-[0.75rem] font-bold px-3 py-1 rounded-full bg-trust-soft text-trust border border-trust-soft">
                         <span className="w-1.5 h-1.5 rounded-full bg-trust" />
                         Active
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-sunken text-ink-muted border border-hairline">
+                      <span className="inline-flex items-center gap-1 text-[0.75rem] font-medium px-2 py-1 rounded-full bg-sunken text-ink-muted border border-hairline">
                         Inactive
                       </span>
                     )}
 
                     {plan.badge && (
-                      <span className="text-[11px] font-semibold uppercase tracking-wider text-gold bg-gold-soft/80 px-2.5 py-0.5 rounded-sm">
+                      <span className="text-[0.75rem] font-semibold uppercase tracking-wider text-gold bg-gold-soft/80 px-3 py-1 rounded-sm">
                         {plan.badge}
                       </span>
                     )}
                   </div>
 
                   {plan.is_featured && (
-                    <div className="flex items-center gap-1 text-xs font-semibold text-gold bg-gold-soft px-2 py-0.5 rounded-sm border border-gold-line">
+                    <div className="flex items-center gap-1 text-xs font-semibold text-gold bg-gold-soft px-2 py-1 rounded-sm border border-gold-line">
                       <Star className="w-3.5 h-3.5 fill-gold stroke-gold-soft0" />
                       <span>Featured</span>
                     </div>
@@ -860,7 +1039,7 @@ export const AdminPlansPage: React.FC = () => {
 
                 {/* Name & Headline */}
                 <div className="space-y-1 mb-4">
-                  <h3 className="font-serif text-xl font-bold text-ink">
+                  <h3 className="font-display text-xl font-bold text-ink">
                     {plan.name}
                   </h3>
                   {plan.tagline && (
@@ -875,10 +1054,10 @@ export const AdminPlansPage: React.FC = () => {
 
                 {/* Price Display */}
                 <div className="py-3 border-y border-sunken mb-4">
-                  <div className="font-serif text-2xl sm:text-3xl font-bold text-ink">
+                  <div className="font-display text-2xl sm:text-3xl font-bold text-ink">
                     {formatNaira(plan.price_ngn)}
                   </div>
-                  <p className="text-[11px] text-sunken0 font-medium mt-0.5">
+                  <p className="text-[0.75rem] text-sunken0 font-medium mt-1">
                     {plan.duration_days !== null
                       ? `${plan.duration_days} days validity`
                       : 'Lifetime (no fixed end date)'}
@@ -887,18 +1066,26 @@ export const AdminPlansPage: React.FC = () => {
                       ? `${plan.match_limit} matches`
                       : 'Unlimited matches'}
                   </p>
+                  <p className="mt-1 flex items-center gap-2 text-[0.75rem] font-medium text-brand">
+                    <BadgeCheck
+                      size={12}
+                      color={badgeRows[plan.id]?.badge_color || '#3B82F6'}
+                      checkColor={badgeRows[plan.id]?.badge_check_color || '#FFFFFF'}
+                    />
+                    Includes badge: Yes (automatic, {plan.duration_days ? `${plan.duration_days} days` : 'whole plan'})
+                  </p>
                 </div>
 
                 {/* Features Snippet */}
-                <ul className="space-y-1.5 text-xs text-ink-muted mb-4">
+                <ul className="space-y-2 text-xs text-ink-muted mb-4">
                   {plan.features.slice(0, 3).map((feat, i) => (
                     <li key={i} className="flex items-start gap-2 truncate">
-                      <Check className="w-3.5 h-3.5 text-brand shrink-0 mt-0.5" />
+                      <Check className="w-3.5 h-3.5 text-brand shrink-0 mt-1" />
                       <span className="truncate">{feat}</span>
                     </li>
                   ))}
                   {plan.features.length > 3 && (
-                    <li className="text-[11px] text-ink-faint font-medium pl-5">
+                    <li className="text-[0.75rem] text-ink-faint font-medium pl-6">
                       +{plan.features.length - 3} more included
                     </li>
                   )}
@@ -907,13 +1094,13 @@ export const AdminPlansPage: React.FC = () => {
 
               {/* Bottom Member Metrics */}
               <div className="pt-3 border-t border-sunken flex items-center justify-between text-xs text-sunken0">
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   <Users className="w-3.5 h-3.5 text-ink-faint" />
                   <span>
                     <strong className="text-ink">{plan.active_members}</strong> active
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   <CreditCard className="w-3.5 h-3.5 text-ink-faint" />
                   <span>
                     <strong className="text-ink">{plan.paid_count}</strong> paid
@@ -940,15 +1127,15 @@ export const AdminPlansPage: React.FC = () => {
           <div className="w-full max-w-3xl bg-raised h-full shadow-2xl flex flex-col overflow-hidden">
             {/* Drawer Header */}
             <div className="px-6 py-4 border-b border-hairline flex items-center justify-between bg-sunken/50">
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-md bg-brand text-gold-soft flex items-center justify-center">
                   <Layers className="w-4 h-4" />
                 </div>
                 <div>
-                  <h2 className="font-serif text-lg font-bold text-ink">
+                  <h2 className="font-display text-lg font-bold text-ink">
                     {isCreating ? 'Create Membership Plan' : `Edit: ${editingPlan?.name}`}
                   </h2>
-                  <p className="text-[11px] text-sunken0">
+                  <p className="text-[0.75rem] text-sunken0">
                     {isCreating
                       ? 'New plans are created inactive until you turn them on'
                       : `Slug: ${editingPlan?.slug} · Sort Order: ${editingPlan?.sort_order}`}
@@ -969,9 +1156,9 @@ export const AdminPlansPage: React.FC = () => {
             <div className="flex-1 overflow-y-auto p-6 space-y-8">
               {saveError && (
                 <div className="p-4 rounded-md bg-brand-soft border border-brand-line text-brand text-xs sm:text-sm flex items-start gap-3">
-                  <AlertCircle className="w-5 h-5 text-brand shrink-0 mt-0.5" />
+                  <AlertCircle className="w-5 h-5 text-brand shrink-0 mt-1" />
                   <div>
-                    <strong className="font-semibold block mb-0.5">Could not save plan</strong>
+                    <strong className="font-semibold block mb-1">Could not save plan</strong>
                     <span>{saveError}</span>
                   </div>
                 </div>
@@ -994,7 +1181,7 @@ export const AdminPlansPage: React.FC = () => {
                         onChange={(e) => setName(e.target.value)}
                         placeholder="e.g. Starter Flame"
                         maxLength={40}
-                        className="w-full px-3.5 py-2.5 rounded-md border border-hairline-strong text-sm focus:ring-2 focus:ring-brand focus:outline-none"
+                        className="w-full px-4 py-3 rounded-md border border-hairline-strong text-sm focus:ring-2 focus:ring-brand focus:outline-none"
                       />
                     </div>
 
@@ -1006,7 +1193,7 @@ export const AdminPlansPage: React.FC = () => {
                         onChange={(e) => setBadge(e.target.value)}
                         placeholder="e.g. Most Popular, 30-Day"
                         maxLength={24}
-                        className="w-full px-3.5 py-2.5 rounded-md border border-hairline-strong text-sm focus:ring-2 focus:ring-brand focus:outline-none"
+                        className="w-full px-4 py-3 rounded-md border border-hairline-strong text-sm focus:ring-2 focus:ring-brand focus:outline-none"
                       />
                     </div>
                   </div>
@@ -1020,7 +1207,7 @@ export const AdminPlansPage: React.FC = () => {
                         onChange={(e) => setTagline(e.target.value)}
                         placeholder="e.g. Intentional matching introduction"
                         maxLength={80}
-                        className="w-full px-3.5 py-2.5 rounded-md border border-hairline-strong text-sm focus:ring-2 focus:ring-brand focus:outline-none"
+                        className="w-full px-4 py-3 rounded-md border border-hairline-strong text-sm focus:ring-2 focus:ring-brand focus:outline-none"
                       />
                     </div>
 
@@ -1033,7 +1220,7 @@ export const AdminPlansPage: React.FC = () => {
                         onChange={(e) => setHeadline(e.target.value)}
                         placeholder="e.g. For serious singles starting their matrimonial journey"
                         maxLength={80}
-                        className="w-full px-3.5 py-2.5 rounded-md border border-hairline-strong text-sm focus:ring-2 focus:ring-brand focus:outline-none"
+                        className="w-full px-4 py-3 rounded-md border border-hairline-strong text-sm focus:ring-2 focus:ring-brand focus:outline-none"
                       />
                     </div>
                   </div>
@@ -1058,9 +1245,9 @@ export const AdminPlansPage: React.FC = () => {
                         step={100}
                         value={priceNgn}
                         onChange={(e) => setPriceNgn(Number(e.target.value))}
-                        className="w-full px-3.5 py-2.5 rounded-md border border-hairline-strong text-sm focus:ring-2 focus:ring-brand focus:outline-none font-mono"
+                        className="w-full px-4 py-3 rounded-md border border-hairline-strong text-sm focus:ring-2 focus:ring-brand focus:outline-none font-mono"
                       />
-                      <span className="text-[11px] text-sunken0">
+                      <span className="text-[0.75rem] text-sunken0">
                         Between ₦1,000 and ₦1,000,000
                       </span>
                     </div>
@@ -1075,9 +1262,9 @@ export const AdminPlansPage: React.FC = () => {
                         max={99}
                         value={sortOrder}
                         onChange={(e) => setSortOrder(Number(e.target.value))}
-                        className="w-full px-3.5 py-2.5 rounded-md border border-hairline-strong text-sm focus:ring-2 focus:ring-brand focus:outline-none font-mono"
+                        className="w-full px-4 py-3 rounded-md border border-hairline-strong text-sm focus:ring-2 focus:ring-brand focus:outline-none font-mono"
                       />
-                      <span className="text-[11px] text-sunken0">
+                      <span className="text-[0.75rem] text-sunken0">
                         Lower number displays first
                       </span>
                     </div>
@@ -1113,7 +1300,7 @@ export const AdminPlansPage: React.FC = () => {
                             max={3650}
                             value={durationDays}
                             onChange={(e) => setDurationDays(Number(e.target.value))}
-                            className="w-full px-2.5 py-1.5 rounded-md border border-hairline-strong text-xs font-mono"
+                            className="w-full px-3 py-2 rounded-md border border-hairline-strong text-xs font-mono"
                           />
                           <span className="text-xs text-sunken0">days</span>
                         </div>
@@ -1142,7 +1329,7 @@ export const AdminPlansPage: React.FC = () => {
                             max={1000}
                             value={matchLimit}
                             onChange={(e) => setMatchLimit(Number(e.target.value))}
-                            className="w-full px-2.5 py-1.5 rounded-md border border-hairline-strong text-xs font-mono"
+                            className="w-full px-3 py-2 rounded-md border border-hairline-strong text-xs font-mono"
                           />
                           <span className="text-xs text-sunken0">intros</span>
                         </div>
@@ -1154,7 +1341,7 @@ export const AdminPlansPage: React.FC = () => {
                       <label className="text-xs font-semibold text-ink-soft block">
                         Free boosts included
                       </label>
-                      <p className="text-[11px] text-sunken0">1-hour Boosts granted with this plan.</p>
+                      <p className="text-[0.75rem] text-sunken0">1-hour Boosts granted with this plan.</p>
                       <div className="flex items-center gap-2 pt-1">
                         <input
                           type="number"
@@ -1162,7 +1349,7 @@ export const AdminPlansPage: React.FC = () => {
                           max={20}
                           value={freeBoosts}
                           onChange={(e) => setFreeBoosts(Number(e.target.value))}
-                          className="w-full px-2.5 py-1.5 rounded-md border border-hairline-strong text-xs font-mono"
+                          className="w-full px-3 py-2 rounded-md border border-hairline-strong text-xs font-mono"
                         />
                         <span className="text-xs text-sunken0">boost{freeBoosts === 1 ? '' : 's'}</span>
                       </div>
@@ -1190,7 +1377,7 @@ export const AdminPlansPage: React.FC = () => {
                             max={50}
                             value={weeklyIntroCap}
                             onChange={(e) => setWeeklyIntroCap(Number(e.target.value))}
-                            className="w-full px-2.5 py-1.5 rounded-md border border-hairline-strong text-xs font-mono"
+                            className="w-full px-3 py-2 rounded-md border border-hairline-strong text-xs font-mono"
                           />
                           <span className="text-xs text-sunken0">/week</span>
                         </div>
@@ -1224,7 +1411,7 @@ export const AdminPlansPage: React.FC = () => {
                             type="button"
                             onClick={() => moveFeature(idx, 'up')}
                             disabled={idx === 0}
-                            className="p-0.5 text-ink-faint hover:text-ink-soft disabled:opacity-20 cursor-pointer"
+                            className="p-1 text-ink-faint hover:text-ink-soft disabled:opacity-20 cursor-pointer"
                           >
                             <ChevronUp className="w-3.5 h-3.5" />
                           </button>
@@ -1232,7 +1419,7 @@ export const AdminPlansPage: React.FC = () => {
                             type="button"
                             onClick={() => moveFeature(idx, 'down')}
                             disabled={idx === features.length - 1}
-                            className="p-0.5 text-ink-faint hover:text-ink-soft disabled:opacity-20 cursor-pointer"
+                            className="p-1 text-ink-faint hover:text-ink-soft disabled:opacity-20 cursor-pointer"
                           >
                             <ChevronDown className="w-3.5 h-3.5" />
                           </button>
@@ -1252,7 +1439,7 @@ export const AdminPlansPage: React.FC = () => {
                           type="button"
                           onClick={() => removeFeature(idx)}
                           disabled={features.length <= 1}
-                          className="p-1.5 text-brand hover:text-brand hover:bg-brand-soft rounded-md disabled:opacity-30 cursor-pointer"
+                          className="p-2 text-brand hover:text-brand hover:bg-brand-soft rounded-md disabled:opacity-30 cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -1273,18 +1460,18 @@ export const AdminPlansPage: React.FC = () => {
                       onChange={(e) => setFinePrint(e.target.value)}
                       placeholder="e.g. Profile evaluations conducted by senior matchmakers within 48 hours."
                       maxLength={300}
-                      className="w-full px-3.5 py-2.5 rounded-md border border-hairline-strong text-xs focus:ring-2 focus:ring-brand focus:outline-none"
+                      className="w-full px-4 py-3 rounded-md border border-hairline-strong text-xs focus:ring-2 focus:ring-brand focus:outline-none"
                     />
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                     {/* Active Switch */}
-                    <div className="flex items-center justify-between p-3.5 rounded-md border border-hairline bg-sunken">
+                    <div className="flex items-center justify-between p-4 rounded-md border border-hairline bg-sunken">
                       <div>
                         <span className="text-xs font-bold text-ink block">
                           Active Status
                         </span>
-                        <span className="text-[11px] text-sunken0">
+                        <span className="text-[0.75rem] text-sunken0">
                           {isCreating
                             ? 'New plans start inactive by default'
                             : isActive
@@ -1302,12 +1489,12 @@ export const AdminPlansPage: React.FC = () => {
                     </div>
 
                     {/* Featured Switch */}
-                    <div className="flex items-center justify-between p-3.5 rounded-md border border-hairline bg-sunken">
+                    <div className="flex items-center justify-between p-4 rounded-md border border-hairline bg-sunken">
                       <div>
                         <span className="text-xs font-bold text-ink block">
                           Featured Plan
                         </span>
-                        <span className="text-[11px] text-sunken0">
+                        <span className="text-[0.75rem] text-sunken0">
                           Highlight with golden border
                         </span>
                       </div>
@@ -1341,7 +1528,7 @@ export const AdminPlansPage: React.FC = () => {
                     >
                       <div className="flex items-center justify-between gap-2 mb-3 min-h-[24px]">
                         {badge ? (
-                          <span className="text-[11px] font-semibold uppercase tracking-wider text-gold bg-gold-soft/80 px-2.5 py-0.5 rounded-sm">
+                          <span className="text-[0.75rem] font-semibold uppercase tracking-wider text-gold bg-gold-soft/80 px-3 py-1 rounded-sm">
                             {badge}
                           </span>
                         ) : (
@@ -1352,8 +1539,8 @@ export const AdminPlansPage: React.FC = () => {
                         </div>
                       </div>
 
-                      <div className="space-y-1.5 mb-4">
-                        <h4 className="font-serif text-xl font-bold text-ink">
+                      <div className="space-y-2 mb-4">
+                        <h4 className="font-display text-xl font-bold text-ink">
                           {name || 'Plan Title'}
                         </h4>
                         {tagline && (
@@ -1366,8 +1553,8 @@ export const AdminPlansPage: React.FC = () => {
                         </p>
                       </div>
 
-                      <div className="py-3 border-y border-sunken space-y-0.5 mb-4">
-                        <div className="font-serif text-3xl font-bold text-ink">
+                      <div className="py-3 border-y border-sunken space-y-1 mb-4">
+                        <div className="font-display text-3xl font-bold text-ink">
                           {formatNaira(priceNgn || 0)}
                         </div>
                         <p className="text-xs font-medium text-sunken0">
@@ -1378,13 +1565,13 @@ export const AdminPlansPage: React.FC = () => {
                       </div>
 
                       <div className="space-y-2 mb-4">
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-faint">
+                        <p className="text-[0.75rem] font-semibold uppercase tracking-wider text-ink-faint">
                           What&apos;s Included:
                         </p>
                         <ul className="space-y-2 text-xs text-ink-soft">
                           {features.filter(Boolean).map((f, i) => (
                             <li key={i} className="flex items-start gap-2">
-                              <div className="w-4 h-4 rounded-full bg-brand-soft text-brand flex items-center justify-center shrink-0 mt-0.5">
+                              <div className="w-4 h-4 rounded-full bg-brand-soft text-brand flex items-center justify-center shrink-0 mt-1">
                                 <Check className="w-2.5 h-2.5 stroke-[2.5]" />
                               </div>
                               <span className="leading-snug">{f}</span>
@@ -1394,7 +1581,7 @@ export const AdminPlansPage: React.FC = () => {
                       </div>
 
                       {finePrint && (
-                        <p className="text-[11px] text-ink-faint leading-tight pt-2 border-t border-sunken">
+                        <p className="text-[0.75rem] text-ink-faint leading-tight pt-2 border-t border-sunken">
                           {finePrint}
                         </p>
                       )}
@@ -1409,7 +1596,7 @@ export const AdminPlansPage: React.FC = () => {
               <button
                 type="button"
                 onClick={closeDrawer}
-                className="px-4 py-2.5 rounded-md border border-hairline-strong text-xs font-semibold text-ink-soft hover:bg-sunken transition-colors cursor-pointer"
+                className="px-4 py-3 rounded-md border border-hairline-strong text-xs font-semibold text-ink-soft hover:bg-sunken transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -1417,7 +1604,7 @@ export const AdminPlansPage: React.FC = () => {
               <button
                 type="submit"
                 form="plan-form"
-                className="px-5 py-2.5 rounded-md bg-brand hover:bg-brand-deep text-white text-xs sm:text-sm font-semibold transition-all shadow-raise cursor-pointer"
+                className="px-5 py-3 rounded-md bg-brand hover:bg-brand-deep text-white text-xs sm:text-sm font-semibold transition-all shadow-raise cursor-pointer"
               >
                 Continue to Review
               </button>
@@ -1431,12 +1618,12 @@ export const AdminPlansPage: React.FC = () => {
       {/* ========================================================================= */}
       {showConfirmModal && (
         <div className="fixed inset-0 z-50 bg-ink/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="max-w-md w-full bg-raised rounded-lg p-6 sm:p-7 border border-hairline shadow-lift space-y-5">
-            <div className="flex items-center gap-2.5 pb-2 border-b border-sunken">
+          <div className="max-w-md w-full bg-raised rounded-lg p-6 sm:p-6 border border-hairline shadow-lift space-y-6">
+            <div className="flex items-center gap-3 pb-2 border-b border-sunken">
               <div className="w-8 h-8 rounded-md bg-brand text-gold-soft flex items-center justify-center">
                 <CheckCircle2 className="w-4 h-4" />
               </div>
-              <h3 className="font-serif text-lg font-bold text-ink">
+              <h3 className="font-display text-lg font-bold text-ink">
                 Confirm Plan Updates
               </h3>
             </div>
@@ -1444,7 +1631,7 @@ export const AdminPlansPage: React.FC = () => {
             {/* Changes details */}
             <div className="space-y-3 text-xs text-ink-soft">
               {isCreating ? (
-                <div className="p-3.5 rounded-md bg-sunken border border-hairline space-y-1.5">
+                <div className="p-4 rounded-md bg-sunken border border-hairline space-y-2">
                   <p className="font-semibold text-ink">
                     Creating new plan: {name}
                   </p>
@@ -1459,7 +1646,7 @@ export const AdminPlansPage: React.FC = () => {
                 <>
                   {/* Price change notice */}
                   {changeSummary?.priceChanged && (
-                    <div className="p-3.5 rounded-md bg-sunken border border-hairline space-y-1">
+                    <div className="p-4 rounded-md bg-sunken border border-hairline space-y-1">
                       <p className="font-bold text-ink">
                         {editingPlan?.name}: {formatNaira(changeSummary.oldPrice)} → {formatNaira(changeSummary.newPrice)}
                       </p>
@@ -1471,9 +1658,9 @@ export const AdminPlansPage: React.FC = () => {
 
                   {/* Limits change amber warning */}
                   {changeSummary?.limitsChanged && (
-                    <div className="p-3.5 rounded-md bg-gold-soft border border-gold-line text-gold space-y-2">
+                    <div className="p-4 rounded-md bg-gold-soft border border-gold-line text-gold space-y-2">
                       <div className="flex items-start gap-2">
-                        <AlertTriangle className="w-4 h-4 text-gold shrink-0 mt-0.5" />
+                        <AlertTriangle className="w-4 h-4 text-gold shrink-0 mt-1" />
                         <p className="font-semibold leading-snug">
                           This changes the allowance of ALL members on this plan, including {editingPlan?.active_members || 0} current members.
                         </p>
@@ -1522,7 +1709,7 @@ export const AdminPlansPage: React.FC = () => {
                 type="button"
                 onClick={() => setShowConfirmModal(false)}
                 disabled={isSaving}
-                className="flex-1 py-2.5 px-4 rounded-md border border-hairline-strong text-xs font-semibold text-ink-soft hover:bg-sunken cursor-pointer"
+                className="flex-1 py-3 px-4 rounded-md border border-hairline-strong text-xs font-semibold text-ink-soft hover:bg-sunken cursor-pointer"
               >
                 Back to Edit
               </button>
@@ -1530,7 +1717,7 @@ export const AdminPlansPage: React.FC = () => {
                 type="button"
                 onClick={handleConfirmSave}
                 disabled={isSaving || (requiresAllowanceCheck && !allowanceConfirmed)}
-                className={`flex-1 py-2.5 px-4 rounded-md text-white text-xs font-semibold transition-all shadow-raise flex items-center justify-center gap-2 ${
+                className={`flex-1 py-3 px-4 rounded-md text-white text-xs font-semibold transition-all shadow-raise flex items-center justify-center gap-2 ${
                   isSaving || (requiresAllowanceCheck && !allowanceConfirmed)
                     ? 'bg-hairline-strong text-sunken0 cursor-not-allowed'
                     : 'bg-brand hover:bg-brand-deep cursor-pointer active:scale-98'

@@ -17,8 +17,28 @@ import {
   Trash2
 } from 'lucide-react';
 import { listAdminProfiles, bulkDeletePeople } from '../../services/adminService';
+import { supabaseAdmin } from '../../lib/supabaseAdmin';
+import { BadgeCheck } from '../../components/member/BadgeCheck';
 import { formatLagosDateTime } from '../../utils/format';
 import { ProfileListItem, ProfileStatus, BulkDeletePeopleResult } from '../../types/admin';
+
+/**
+ * The list a desk member was just looking at, kept for the session.
+ *
+ * Opening a profile and pressing back used to unmount this page, so the
+ * counts rendered as "All 0" while the list reloaded and the scroll position
+ * was lost. The last view is now painted from memory first and refreshed
+ * quietly in the background.
+ */
+interface ProfilesViewCache {
+  rows: ProfileListItem[];
+  total: number;
+  statusCounts: { all: number; submitted: number; needs_changes: number; approved: number; rejected: number };
+  badgeMap: Record<string, any>;
+}
+
+const viewCache = new Map<string, ProfilesViewCache>();
+const scrollCache = new Map<string, number>();
 
 export const AdminProfilesPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -27,19 +47,24 @@ export const AdminProfilesPage: React.FC = () => {
   const currentStatusParam = searchParams.get('status') || 'all';
   const currentPageParam = parseInt(searchParams.get('page') || '1', 10);
   const currentSearchParam = searchParams.get('search') || '';
+  const cacheKey = `${currentStatusParam}|${currentPageParam}|${currentSearchParam}`;
+  const cachedView = viewCache.get(cacheKey);
 
-  const [profiles, setProfiles] = useState<ProfileListItem[]>([]);
-  const [totalCount, setTotalCount] = useState(0);
-  const [statusCounts, setStatusCounts] = useState({
-    all: 0,
-    submitted: 0,
-    needs_changes: 0,
-    approved: 0,
-    rejected: 0,
-  });
+  const [profiles, setProfiles] = useState<ProfileListItem[]>(() => cachedView?.rows || []);
+  const [badgeMap, setBadgeMap] = useState<Record<string, any>>(() => cachedView?.badgeMap || {});
+  const [totalCount, setTotalCount] = useState(() => cachedView?.total || 0);
+  const [statusCounts, setStatusCounts] = useState(() =>
+    cachedView?.statusCounts || {
+      all: 0,
+      submitted: 0,
+      needs_changes: 0,
+      approved: 0,
+      rejected: 0,
+    }
+  );
 
   const [searchInput, setSearchInput] = useState(currentSearchParam);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(() => !cachedView);
   const [error, setError] = useState<string | null>(null);
 
   // Stage 6D: Selection & Bulk Delete state
@@ -52,8 +77,8 @@ export const AdminProfilesPage: React.FC = () => {
 
   const pageSize = 20;
 
-  const fetchProfiles = async () => {
-    setIsLoading(true);
+  const fetchProfiles = async (quiet = false) => {
+    if (!quiet) setIsLoading(true);
     setError(null);
 
     const res = await listAdminProfiles({
@@ -65,18 +90,54 @@ export const AdminProfilesPage: React.FC = () => {
 
     if (res.error) {
       setError(res.error);
-      setProfiles([]);
+      // A quiet refresh must never wipe a list that is already on screen.
+      if (!quiet) {
+        setProfiles([]);
+        setTotalCount(0);
+      }
     } else if (res.data) {
       setProfiles(res.data.rows);
       setTotalCount(res.data.total);
       setStatusCounts(res.data.status_counts);
+      let map: Record<string, any> = {};
+      // Badge overview for this page.
+      if (supabaseAdmin) {
+        const ids = res.data.rows.map((p: any) => p.id);
+        const { data: badges } = await supabaseAdmin.rpc('admin_badge_overview', { p_profile_ids: ids });
+        (badges || []).forEach((b: any) => { map[b.profile_id] = b; });
+        setBadgeMap(map);
+      }
+      viewCache.set(cacheKey, {
+        rows: res.data.rows,
+        total: res.data.total,
+        statusCounts: res.data.status_counts,
+        badgeMap: map,
+      });
     }
 
     setIsLoading(false);
   };
 
   useEffect(() => {
-    fetchProfiles();
+    const key = cacheKey;
+    const cached = viewCache.get(key);
+    if (cached) {
+      setProfiles(cached.rows);
+      setTotalCount(cached.total);
+      setStatusCounts(cached.statusCounts);
+      setBadgeMap(cached.badgeMap);
+      setIsLoading(false);
+      const y = scrollCache.get(key);
+      if (typeof y === 'number') {
+        requestAnimationFrame(() => window.scrollTo({ top: y }));
+      }
+    }
+
+    fetchProfiles(Boolean(cached));
+
+    return () => {
+      scrollCache.set(key, window.scrollY);
+    };
   }, [currentStatusParam, currentPageParam, currentSearchParam]);
 
   const handleTabChange = (status: string) => {
@@ -198,28 +259,28 @@ export const AdminProfilesPage: React.FC = () => {
     switch (status) {
       case 'submitted':
         return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-gold-soft text-gold border border-gold/80 px-2 py-0.5 rounded-full">
+          <span className="inline-flex items-center gap-1 text-[0.75rem] font-semibold bg-gold-soft text-gold border border-gold/80 px-2 py-1 rounded-full">
             <span className="w-1.5 h-1.5 rounded-full bg-amber-600 animate-pulse" />
             <span>New</span>
           </span>
         );
       case 'approved':
         return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-trust-soft text-trust border border-emerald-300/80 px-2 py-0.5 rounded-full">
+          <span className="inline-flex items-center gap-1 text-[0.75rem] font-semibold bg-trust-soft text-trust border border-emerald-300/80 px-2 py-1 rounded-full">
             <CheckCircle2 className="w-3 h-3 text-trust" />
             <span>Approved</span>
           </span>
         );
       case 'needs_changes':
         return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-blue-100 text-blue-900 border border-blue-300/80 px-2 py-0.5 rounded-full">
+          <span className="inline-flex items-center gap-1 text-[0.75rem] font-semibold bg-blue-100 text-blue-900 border border-blue-300/80 px-2 py-1 rounded-full">
             <HelpCircle className="w-3 h-3 text-blue-700" />
             <span>Needs Changes</span>
           </span>
         );
       case 'rejected':
         return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-sunken text-ink-soft border border-hairline-strong px-2 py-0.5 rounded-full">
+          <span className="inline-flex items-center gap-1 text-[0.75rem] font-semibold bg-sunken text-ink-soft border border-hairline-strong px-2 py-1 rounded-full">
             <XCircle className="w-3 h-3 text-sunken0" />
             <span>Rejected</span>
           </span>
@@ -240,19 +301,19 @@ export const AdminProfilesPage: React.FC = () => {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink">
             Confidential Member Profiles
           </h1>
-          <p className="text-xs sm:text-sm text-sunken0 mt-0.5">
+          <p className="text-xs sm:text-sm text-sunken0 mt-1">
             Evaluate, verify, and manage intentional matchmaking applications.
           </p>
         </div>
 
         <button
           type="button"
-          onClick={fetchProfiles}
+          onClick={() => fetchProfiles()}
           disabled={isLoading}
-          className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-hairline bg-raised text-ink-soft hover:bg-sunken text-xs font-semibold shadow-raise transition-colors cursor-pointer disabled:opacity-50"
+          className="self-start sm:self-auto inline-flex items-center gap-2 px-3 py-2 rounded-md border border-hairline bg-raised text-ink-soft hover:bg-sunken text-xs font-semibold shadow-raise transition-colors cursor-pointer disabled:opacity-50"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
           <span>Refresh</span>
@@ -269,7 +330,7 @@ export const AdminProfilesPage: React.FC = () => {
                 key={tab.key}
                 type="button"
                 onClick={() => handleTabChange(tab.key)}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-md text-xs font-semibold transition-all cursor-pointer ${
+                className={`flex items-center gap-2 px-4 py-2 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                   isSelected
                     ? 'bg-brand text-white shadow-raise'
                     : 'text-ink-muted hover:text-ink hover:bg-sunken bg-raised border border-hairline'
@@ -277,7 +338,7 @@ export const AdminProfilesPage: React.FC = () => {
               >
                 <span>{tab.label}</span>
                 <span
-                  className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${
+                  className={`text-[0.75rem] font-mono px-2 py-0.2 rounded-full ${
                     isSelected
                       ? 'bg-raised/20 text-white'
                       : tab.isNew && tab.count > 0
@@ -302,7 +363,7 @@ export const AdminProfilesPage: React.FC = () => {
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search profiles by full name…"
-            className="w-full pl-10 pr-10 py-2.5 rounded-md border border-hairline bg-raised text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand"
+            className="w-full pl-8 pr-8 py-3 rounded-md border border-hairline bg-raised text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand"
           />
           {searchInput && (
             <button
@@ -316,7 +377,7 @@ export const AdminProfilesPage: React.FC = () => {
         </div>
         <button
           type="submit"
-          className="px-4 py-2.5 rounded-md bg-ink hover:bg-ink text-white font-semibold text-xs transition-colors cursor-pointer"
+          className="px-4 py-3 rounded-md bg-ink hover:bg-ink text-white font-semibold text-xs transition-colors cursor-pointer"
         >
           Search
         </button>
@@ -326,13 +387,13 @@ export const AdminProfilesPage: React.FC = () => {
       {!isLoading && error && (
         <div className="bg-raised rounded-lg p-6 border border-brand-line shadow-raise text-center space-y-3">
           <AlertCircle className="w-8 h-8 text-brand mx-auto" />
-          <h3 className="font-serif text-lg font-bold text-ink">
+          <h3 className="font-display text-lg font-bold text-ink">
             Error Loading Profiles
           </h3>
           <p className="text-xs sm:text-sm text-ink-muted max-w-md mx-auto">{error}</p>
           <button
             type="button"
-            onClick={fetchProfiles}
+            onClick={() => fetchProfiles()}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-ink text-white font-semibold text-xs"
           >
             <RefreshCw className="w-3.5 h-3.5" />
@@ -355,11 +416,11 @@ export const AdminProfilesPage: React.FC = () => {
 
       {/* EMPTY STATE */}
       {!isLoading && !error && profiles.length === 0 && (
-        <div className="bg-raised rounded-lg p-10 border border-hairline shadow-raise text-center space-y-3">
+        <div className="bg-raised rounded-lg p-8 border border-hairline shadow-raise text-center space-y-3">
           <div className="w-12 h-12 rounded-full bg-sunken text-ink-faint mx-auto flex items-center justify-center">
             <Users className="w-6 h-6" />
           </div>
-          <h3 className="font-serif text-lg font-bold text-ink">
+          <h3 className="font-display text-lg font-bold text-ink">
             No Profiles Found
           </h3>
           <p className="text-xs sm:text-sm text-sunken0 max-w-sm mx-auto">
@@ -388,8 +449,8 @@ export const AdminProfilesPage: React.FC = () => {
           <div className="hidden md:block bg-raised rounded-lg border border-hairline shadow-raise overflow-hidden">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-sunken border-b border-hairline text-[11px] font-semibold text-sunken0 uppercase tracking-wider">
-                  <th className="py-3.5 px-3 w-10 text-center">
+                <tr className="bg-sunken border-b border-hairline text-[0.75rem] font-semibold text-sunken0 uppercase tracking-wider">
+                  <th className="py-4 px-3 w-10 text-center">
                     <input
                       type="checkbox"
                       checked={isAllSelected}
@@ -401,14 +462,15 @@ export const AdminProfilesPage: React.FC = () => {
                       title="Select all on this page"
                     />
                   </th>
-                  <th className="py-3.5 px-5">Member</th>
-                  <th className="py-3.5 px-4">Gender & Age</th>
-                  <th className="py-3.5 px-4">Residence</th>
-                  <th className="py-3.5 px-4">Genotype</th>
-                  <th className="py-3.5 px-4">Plan</th>
-                  <th className="py-3.5 px-4">Status</th>
-                  <th className="py-3.5 px-4">Submitted</th>
-                  <th className="py-3.5 px-4 text-right">Action</th>
+                  <th className="py-4 px-5">Member</th>
+                  <th className="py-4 px-4">Gender & Age</th>
+                  <th className="py-4 px-4">Residence</th>
+                  <th className="py-4 px-4">Genotype</th>
+                  <th className="py-4 px-4">Plan</th>
+                  <th className="py-4 px-4">Badge</th>
+                  <th className="py-4 px-4">Status</th>
+                  <th className="py-4 px-4">Submitted</th>
+                  <th className="py-4 px-4 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-sunken text-xs text-ink-soft">
@@ -435,7 +497,7 @@ export const AdminProfilesPage: React.FC = () => {
                         <span>{profile.full_name}</span>
                         {profile.photo_count > 0 && (
                           <span
-                            className="inline-flex items-center gap-0.5 text-[10px] text-sunken0 bg-sunken px-1.5 py-0.5 rounded font-mono"
+                            className="inline-flex items-center gap-1 text-[0.75rem] text-sunken0 bg-sunken px-2 py-1 rounded font-mono"
                             title={`${profile.photo_count} photo(s)`}
                           >
                             <ImageIcon className="w-2.5 h-2.5 text-ink-faint" />
@@ -452,8 +514,80 @@ export const AdminProfilesPage: React.FC = () => {
                     <td className="py-4 px-4 font-medium text-ink">
                       {profile.plan_name}
                     </td>
+                    <td className="py-4 px-4">
+                      {(() => {
+                        const b = badgeMap[profile.id];
+                        if (!b) return <span className="text-sunken0">—</span>;
+                        if (b.hidden_by_admin) {
+                          return (
+                            <div className="flex items-center gap-2">
+                              <span className="text-[0.75rem] text-sunken0">Removed by admin</span>
+                              <button
+                                type="button"
+                                onClick={async (e) => {
+                                  e.stopPropagation();
+                                  if (!supabaseAdmin || !b.user_id) return;
+                                  await supabaseAdmin.rpc('admin_set_member_badge', { p_user_id: b.user_id, p_hidden: false });
+                                  fetchProfiles();
+                                }}
+                                className="text-[0.75rem] text-brand font-semibold"
+                              >
+                                Restore
+                              </button>
+                            </div>
+                          );
+                        }
+                        if (b.has_badge) {
+                          const ends = b.ends_at ? new Date(b.ends_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' }) : 'no end';
+                          return (
+                            <div className="flex items-center gap-2">
+                              <BadgeCheck
+                                size={13}
+                                color={b.badge_color || '#3B82F6'}
+                                checkColor={b.badge_check_color || '#FFFFFF'}
+                              />
+                              <span className="text-[0.75rem] text-trust font-semibold">
+                                {b.badge_name || 'Badge'} · Active until {ends}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={async (e) => {
+                                  e.stopPropagation();
+                                  if (!supabaseAdmin || !b.user_id) return;
+                                  await supabaseAdmin.rpc('admin_set_member_badge', { p_user_id: b.user_id, p_hidden: true });
+                                  fetchProfiles();
+                                }}
+                                className="text-[0.75rem] text-brand font-semibold"
+                              >
+                                Remove
+                              </button>
+                              <button
+                                type="button"
+                                onClick={async (e) => {
+                                  e.stopPropagation();
+                                  if (!supabaseAdmin || !b.user_id) return;
+                                  const current = b.ends_at ? new Date(b.ends_at).toISOString().slice(0, 10) : '';
+                                  const val = window.prompt('New plan end date (YYYY-MM-DD). Leave blank to clear override.', current);
+                                  if (val === null) return;
+                                  if (val.trim() === '') {
+                                    await supabaseAdmin.rpc('admin_set_member_plan_end', { p_user_id: b.user_id, p_clear: true });
+                                  } else {
+                                    await supabaseAdmin.rpc('admin_set_member_plan_end', { p_user_id: b.user_id, p_ends_at: new Date(val).toISOString(), p_clear: false });
+                                  }
+                                  fetchProfiles();
+                                }}
+                                className="text-[0.75rem] text-ink-muted font-semibold"
+                              >
+                                Edit end
+                              </button>
+                            </div>
+                          );
+                        }
+                        return <span className="text-[0.75rem] text-sunken0">None</span>;
+                      })()}
+                    </td>
                     <td className="py-4 px-4">{getStatusBadge(profile.status)}</td>
-                    <td className="py-4 px-4 text-sunken0 font-mono text-[11px]">
+                    <td className="py-4 px-4 text-sunken0 font-mono text-[0.75rem]">
                       {formatLagosDateTime(profile.submitted_at)}
                     </td>
                     <td className="py-4 px-4 text-right">
@@ -487,8 +621,8 @@ export const AdminProfilesPage: React.FC = () => {
                 }`}
               >
                 <div className="flex items-start justify-between gap-2 mb-2">
-                  <div className="flex items-start gap-2.5 min-w-0">
-                    <div onClick={(e) => e.stopPropagation()} className="pt-0.5">
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div onClick={(e) => e.stopPropagation()} className="pt-1">
                       <input
                         type="checkbox"
                         checked={selectedIds.includes(profile.id)}
@@ -497,7 +631,7 @@ export const AdminProfilesPage: React.FC = () => {
                       />
                     </div>
                     <div className="min-w-0">
-                      <h3 className="font-serif font-bold text-base text-ink truncate">
+                      <h3 className="font-display font-bold text-base text-ink truncate">
                         {profile.full_name}
                       </h3>
                       <p className="text-xs text-sunken0 capitalize">
@@ -510,7 +644,7 @@ export const AdminProfilesPage: React.FC = () => {
 
                 <div className="grid grid-cols-2 gap-2 py-2 border-y border-sunken text-xs">
                   <div>
-                    <span className="text-[10px] uppercase font-semibold text-ink-faint block">
+                    <span className="text-[0.75rem] uppercase font-semibold text-ink-faint block">
                       Genotype
                     </span>
                     <span className="font-mono font-medium text-ink-soft">
@@ -518,16 +652,28 @@ export const AdminProfilesPage: React.FC = () => {
                     </span>
                   </div>
                   <div>
-                    <span className="text-[10px] uppercase font-semibold text-ink-faint block">
+                    <span className="text-[0.75rem] uppercase font-semibold text-ink-faint block">
                       Membership Plan
                     </span>
                     <span className="font-medium text-ink-soft">
                       {profile.plan_name}
                     </span>
                   </div>
+                  <div>
+                    <span className="text-[0.75rem] uppercase font-semibold text-ink-faint block">
+                      Badge
+                    </span>
+                    <span className="font-medium text-ink-soft">
+                      {badgeMap[profile.id]?.has_badge
+                        ? `${badgeMap[profile.id].badge_name || 'Badge'} · Active until ${badgeMap[profile.id].ends_at ? new Date(badgeMap[profile.id].ends_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' }) : 'no end'}`
+                        : badgeMap[profile.id]?.hidden_by_admin
+                        ? 'Removed by admin'
+                        : 'None'}
+                    </span>
+                  </div>
                 </div>
 
-                <div className="mt-2.5 flex items-center justify-between text-[11px] text-sunken0">
+                <div className="mt-3 flex items-center justify-between text-[0.75rem] text-sunken0">
                   <div className="flex items-center gap-1">
                     <ImageIcon className="w-3 h-3 text-ink-faint" />
                     <span>{profile.photo_count} photo(s)</span>
@@ -588,7 +734,7 @@ export const AdminProfilesPage: React.FC = () => {
           <button
             type="button"
             onClick={handleOpenBulkDelete}
-            className="py-1.5 px-3.5 rounded-md bg-brand hover:bg-brand text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-raise"
+            className="py-2 px-4 rounded-md bg-brand hover:bg-brand text-white text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-raise"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>Delete Selected</span>
@@ -599,13 +745,13 @@ export const AdminProfilesPage: React.FC = () => {
       {/* Bulk Delete Modal */}
       {showBulkDeleteModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-raised rounded-lg p-6 sm:p-7 max-w-md w-full border border-hairline shadow-2xl space-y-4">
+          <div className="bg-raised rounded-lg p-6 sm:p-6 max-w-md w-full border border-hairline shadow-2xl space-y-4">
             <div className="w-12 h-12 rounded-full bg-brand-soft text-brand mx-auto flex items-center justify-center">
               <Trash2 className="w-6 h-6" />
             </div>
 
             <div className="text-center space-y-1">
-              <h3 className="font-serif text-xl font-bold text-ink">
+              <h3 className="font-display text-xl font-bold text-ink">
                 Delete {selectedIds.length} Person{selectedIds.length > 1 ? 's' : ''} Completely?
               </h3>
               <p className="text-xs text-ink-muted leading-relaxed">
@@ -615,7 +761,7 @@ export const AdminProfilesPage: React.FC = () => {
 
             {/* Selected names preview */}
             <div className="p-3 rounded-md bg-sunken border border-hairline text-xs space-y-1">
-              <span className="text-[11px] font-semibold text-sunken0 uppercase tracking-wider block">
+              <span className="text-[0.75rem] font-semibold text-sunken0 uppercase tracking-wider block">
                 Selected candidates:
               </span>
               <p className="text-ink-soft font-medium leading-relaxed">
@@ -632,12 +778,12 @@ export const AdminProfilesPage: React.FC = () => {
             </div>
 
             {/* Checkbox: Also delete people with paid payments */}
-            <label className="flex items-start gap-2.5 p-3 rounded-md bg-gold-soft/70 border border-gold-line text-xs text-gold cursor-pointer">
+            <label className="flex items-start gap-3 p-3 rounded-md bg-gold-soft/70 border border-gold-line text-xs text-gold cursor-pointer">
               <input
                 type="checkbox"
                 checked={bulkIncludePaid}
                 onChange={(e) => setBulkIncludePaid(e.target.checked)}
-                className="mt-0.5 rounded border-gold text-brand focus:ring-brand"
+                className="mt-1 rounded border-gold text-brand focus:ring-brand"
               />
               <span className="leading-relaxed">
                 <strong>Also delete people with paid payments.</strong> If left unchecked, members with paid payments will be skipped safely.
@@ -658,7 +804,7 @@ export const AdminProfilesPage: React.FC = () => {
                   setBulkDeleteError(null);
                 }}
                 disabled={isBulkDeleting}
-                className="flex-1 py-2.5 rounded-md border border-hairline text-ink-soft hover:bg-sunken text-xs font-semibold"
+                className="flex-1 py-3 rounded-md border border-hairline text-ink-soft hover:bg-sunken text-xs font-semibold"
               >
                 Cancel
               </button>
@@ -666,7 +812,7 @@ export const AdminProfilesPage: React.FC = () => {
                 type="button"
                 onClick={handleConfirmBulkDelete}
                 disabled={isBulkDeleting}
-                className="flex-1 py-2.5 rounded-md bg-brand hover:bg-brand-deep disabled:bg-hairline disabled:text-ink-faint text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
+                className="flex-1 py-3 rounded-md bg-brand hover:bg-brand-deep disabled:bg-hairline disabled:text-ink-faint text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
               >
                 {isBulkDeleting && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                 <span>{isBulkDeleting ? 'Deleting...' : 'Delete Selected'}</span>

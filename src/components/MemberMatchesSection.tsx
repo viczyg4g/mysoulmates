@@ -165,11 +165,11 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
   // Non-OK states
   if (state === 'pending_review') {
     return (
-      <div className="bg-white rounded-2xl p-6 sm:p-7 border border-stone-200 shadow-sm text-center space-y-3">
+      <div className="bg-white rounded-2xl p-6 sm:p-6 border border-stone-200 shadow-sm text-center space-y-3">
         <div className="w-12 h-12 rounded-full bg-amber-50 text-amber-800 flex items-center justify-center mx-auto">
           <Sparkles className="w-6 h-6" />
         </div>
-        <h3 className="font-serif text-lg font-bold text-stone-900">
+        <h3 className="font-display text-lg font-bold text-stone-900">
           Your introductions
         </h3>
         <p className="text-xs sm:text-sm text-stone-600 max-w-md mx-auto">
@@ -181,11 +181,11 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
 
   if (state === 'needs_changes') {
     return (
-      <div className="bg-white rounded-2xl p-6 sm:p-7 border border-blue-200 bg-blue-50/20 shadow-sm text-center space-y-4">
+      <div className="bg-white rounded-2xl p-6 sm:p-6 border border-blue-200 bg-blue-50/20 shadow-sm text-center space-y-4">
         <div className="w-12 h-12 rounded-full bg-blue-100 text-blue-800 flex items-center justify-center mx-auto">
           <Info className="w-6 h-6" />
         </div>
-        <h3 className="font-serif text-lg font-bold text-stone-900">
+        <h3 className="font-display text-lg font-bold text-stone-900">
           Your introductions
         </h3>
         <p className="text-xs sm:text-sm text-stone-600 max-w-md mx-auto">
@@ -195,7 +195,7 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
           href={getWhatsAppSupportUrl('Hello MySoulmates team, I am contacting you regarding profile changes needed.')}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-900 hover:bg-rose-950 text-white text-xs font-semibold shadow-sm transition-colors"
+          className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-rose-900 hover:bg-rose-950 text-white text-xs font-semibold shadow-sm transition-colors"
         >
           <MessageCircle className="w-4 h-4 text-emerald-300" />
           <span>Contact desk on WhatsApp</span>
@@ -206,11 +206,11 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
 
   if (state === 'rejected') {
     return (
-      <div className="bg-white rounded-2xl p-6 sm:p-7 border border-stone-200 shadow-sm text-center space-y-4">
+      <div className="bg-white rounded-2xl p-6 sm:p-6 border border-stone-200 shadow-sm text-center space-y-4">
         <div className="w-12 h-12 rounded-full bg-stone-100 text-stone-600 flex items-center justify-center mx-auto">
           <XCircle className="w-6 h-6" />
         </div>
-        <h3 className="font-serif text-lg font-bold text-stone-900">
+        <h3 className="font-display text-lg font-bold text-stone-900">
           Your introductions
         </h3>
         <p className="text-xs sm:text-sm text-stone-600 max-w-md mx-auto">
@@ -220,7 +220,7 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
           href={getWhatsAppSupportUrl('Hello MySoulmates team, I am contacting you regarding my profile review status.')}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-stone-300 text-stone-700 hover:bg-stone-50 text-xs font-semibold transition-colors"
+          className="inline-flex items-center gap-2 px-4 py-3 rounded-xl border border-stone-300 text-stone-700 hover:bg-stone-50 text-xs font-semibold transition-colors"
         >
           <MessageCircle className="w-4 h-4 text-emerald-600" />
           <span>Speak with Concierge</span>
@@ -231,11 +231,11 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
 
   if (state === 'expired') {
     return (
-      <div className="bg-white rounded-2xl p-6 sm:p-7 border border-amber-200 bg-amber-50/20 shadow-sm text-center space-y-4">
+      <div className="bg-white rounded-2xl p-6 sm:p-6 border border-amber-200 bg-amber-50/20 shadow-sm text-center space-y-4">
         <div className="w-12 h-12 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center mx-auto">
           <AlertTriangle className="w-6 h-6" />
         </div>
-        <h3 className="font-serif text-lg font-bold text-stone-900">
+        <h3 className="font-display text-lg font-bold text-stone-900">
           Your introductions
         </h3>
         <p className="text-xs sm:text-sm text-stone-600 max-w-md mx-auto">
@@ -245,7 +245,7 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
           href={getWhatsAppSupportUrl('Hello MySoulmates team, I would like to renew my matchmaking membership.')}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-900 hover:bg-rose-950 text-white text-xs font-semibold shadow-sm transition-colors"
+          className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-rose-900 hover:bg-rose-950 text-white text-xs font-semibold shadow-sm transition-colors"
         >
           <MessageCircle className="w-4 h-4 text-emerald-300" />
           <span>Renew on WhatsApp</span>
@@ -261,7 +261,7 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
         <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-800 flex items-center justify-center mx-auto">
           <Heart className="w-6 h-6 text-rose-900" />
         </div>
-        <h3 className="font-serif text-xl font-bold text-stone-950">
+        <h3 className="font-display text-xl font-bold text-stone-950">
           Your introductions
         </h3>
         <p className="text-xs sm:text-sm text-stone-600 max-w-md mx-auto leading-relaxed">
@@ -281,12 +281,12 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
     return (
       <div
         key={item.id}
-        className="bg-white rounded-2xl p-5 sm:p-6 border border-stone-200 shadow-sm space-y-5"
+        className="bg-white rounded-2xl p-5 sm:p-6 border border-stone-200 shadow-sm space-y-6"
       >
         {/* Top: Header with Name, Age & Report Link */}
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h4 className="font-serif text-xl sm:text-2xl font-bold text-stone-950">
+            <h4 className="font-display text-xl sm:text-2xl font-bold text-stone-950">
               {c.full_name}, {c.age}
             </h4>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-600 mt-1">
@@ -310,14 +310,14 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
           {/* Report Link */}
           <div className="shrink-0">
             {reportFeedback ? (
-              <span className="text-[11px] font-medium text-stone-500 italic">
+              <span className="text-[0.75rem] font-medium text-stone-500 italic">
                 {reportFeedback}
               </span>
             ) : (
               <button
                 type="button"
                 onClick={() => setReportingIntroId(item.id)}
-                className="text-[11px] text-stone-400 hover:text-rose-900 flex items-center gap-1 cursor-pointer transition-colors"
+                className="text-[0.75rem] text-stone-400 hover:text-rose-900 flex items-center gap-1 cursor-pointer transition-colors"
                 title="Report this profile confidentially"
               >
                 <Flag className="w-3 h-3" />
@@ -335,9 +335,9 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
         />
 
         {/* Key Attributes Pills */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
-          <div className="p-2.5 rounded-xl bg-stone-50 border border-stone-100 space-y-0.5">
-            <span className="text-[10px] font-semibold text-stone-400 uppercase tracking-wider block">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+          <div className="p-3 rounded-xl bg-stone-50 border border-stone-100 space-y-1">
+            <span className="text-[0.75rem] font-semibold text-stone-400 uppercase tracking-wider block">
               Genotype
             </span>
             <span className="font-mono font-bold text-stone-900">
@@ -345,8 +345,8 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
             </span>
           </div>
 
-          <div className="p-2.5 rounded-xl bg-stone-50 border border-stone-100 space-y-0.5">
-            <span className="text-[10px] font-semibold text-stone-400 uppercase tracking-wider block">
+          <div className="p-3 rounded-xl bg-stone-50 border border-stone-100 space-y-1">
+            <span className="text-[0.75rem] font-semibold text-stone-400 uppercase tracking-wider block">
               Education
             </span>
             <span className="font-semibold text-stone-900 truncate block" title={c.education}>
@@ -354,8 +354,8 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
             </span>
           </div>
 
-          <div className="col-span-2 sm:col-span-1 p-2.5 rounded-xl bg-stone-50 border border-stone-100 space-y-0.5">
-            <span className="text-[10px] font-semibold text-stone-400 uppercase tracking-wider block">
+          <div className="col-span-2 sm:col-span-1 p-3 rounded-xl bg-stone-50 border border-stone-100 space-y-1">
+            <span className="text-[0.75rem] font-semibold text-stone-400 uppercase tracking-wider block">
               Occupation
             </span>
             <span className="font-semibold text-stone-900 truncate block" title={c.occupation}>
@@ -365,8 +365,8 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
         </div>
 
         {/* Bio (Plain Text only) */}
-        <div className="space-y-1.5">
-          <span className="text-[11px] font-semibold text-stone-500 uppercase tracking-wider">
+        <div className="space-y-2">
+          <span className="text-[0.75rem] font-semibold text-stone-500 uppercase tracking-wider">
             About {c.full_name}
           </span>
           <p className="text-xs sm:text-sm text-stone-800 leading-relaxed bg-ivory p-4 rounded-xl border border-stone-200/80 whitespace-pre-wrap">
@@ -384,7 +384,7 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
         {/* Action Controls & Status */}
         <div className="pt-2 border-t border-stone-100 space-y-3">
           {item.desk_locked ? (
-            <div className="p-3.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-600 flex items-center gap-2">
+            <div className="p-4 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-600 flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
               <span>The matchmaking desk has reviewed your response.</span>
             </div>
@@ -395,7 +395,7 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
                   type="button"
                   disabled={isSubmitting}
                   onClick={() => handleRespond(item.id, 'interested')}
-                  className="w-full py-3.5 px-4 rounded-xl bg-rose-900 hover:bg-rose-950 text-white font-semibold text-xs sm:text-sm shadow-sm transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="w-full py-4 px-4 rounded-xl bg-rose-900 hover:bg-rose-950 text-white font-semibold text-xs sm:text-sm shadow-sm transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   {isSubmitting ? (
                     <RefreshCw className="w-4 h-4 animate-spin" />
@@ -409,7 +409,7 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
                   type="button"
                   disabled={isSubmitting}
                   onClick={() => handleRespond(item.id, 'declined')}
-                  className="w-full py-3.5 px-4 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 font-semibold text-xs sm:text-sm transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="w-full py-4 px-4 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 font-semibold text-xs sm:text-sm transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   {isSubmitting ? (
                     <RefreshCw className="w-4 h-4 animate-spin text-stone-400" />
@@ -420,7 +420,7 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
                 </button>
               </div>
 
-              <p className="text-[11px] text-stone-500 text-center leading-normal">
+              <p className="text-[0.75rem] text-stone-500 text-center leading-normal">
                 If you both are interested, the matchmaking desk will share your WhatsApp numbers with each other.
               </p>
 
@@ -438,7 +438,7 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
             </div>
           ) : item.status === 'interested' ? (
             <div className="space-y-2">
-              <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center justify-between gap-3">
+              <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2 font-medium">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>Thank you. The matchmaking desk will follow up.</span>
@@ -447,7 +447,7 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
                   <button
                     type="button"
                     onClick={() => setEditingMap(prev => ({ ...prev, [item.id]: true }))}
-                    className="text-[11px] font-semibold text-emerald-800 underline hover:text-emerald-950 cursor-pointer shrink-0"
+                    className="text-[0.75rem] font-semibold text-emerald-800 underline hover:text-emerald-950 cursor-pointer shrink-0"
                   >
                     Change my answer
                   </button>
@@ -456,7 +456,7 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
             </div>
           ) : (
             <div className="space-y-2">
-              <div className="p-3.5 rounded-xl bg-stone-100 border border-stone-200 text-xs text-stone-700 flex items-center justify-between gap-3">
+              <div className="p-4 rounded-xl bg-stone-100 border border-stone-200 text-xs text-stone-700 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2 font-medium">
                   <XCircle className="w-4 h-4 text-stone-500 shrink-0" />
                   <span>You replied Not Interested</span>
@@ -465,7 +465,7 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
                   <button
                     type="button"
                     onClick={() => setEditingMap(prev => ({ ...prev, [item.id]: true }))}
-                    className="text-[11px] font-semibold text-stone-600 underline hover:text-stone-900 cursor-pointer shrink-0"
+                    className="text-[0.75rem] font-semibold text-stone-600 underline hover:text-stone-900 cursor-pointer shrink-0"
                   >
                     Change my answer
                   </button>
@@ -495,7 +495,7 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
         <span className="text-xs font-semibold text-rose-900 uppercase tracking-widest font-mono">
           Curated For You
         </span>
-        <h2 className="font-serif text-2xl sm:text-3xl font-bold text-stone-950">
+        <h2 className="font-display text-2xl sm:text-3xl font-bold text-stone-950">
           Your introductions
         </h2>
       </div>
@@ -505,7 +505,7 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
         <div className="space-y-4">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-rose-900" />
-            <h3 className="font-serif text-lg font-bold text-stone-900">
+            <h3 className="font-display text-lg font-bold text-stone-900">
               New ({newItems.length})
             </h3>
           </div>
@@ -520,7 +520,7 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
         <div className="space-y-4">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-600" />
-            <h3 className="font-serif text-lg font-bold text-stone-900">
+            <h3 className="font-display text-lg font-bold text-stone-900">
               You said interested ({interestedItems.length})
             </h3>
           </div>
@@ -573,7 +573,7 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
             <div className="flex items-center justify-between border-b border-stone-100 pb-3">
               <div className="flex items-center gap-2">
                 <Flag className="w-4 h-4 text-rose-900" />
-                <h4 className="font-serif text-lg font-bold text-stone-950">
+                <h4 className="font-display text-lg font-bold text-stone-950">
                   Report this profile
                 </h4>
               </div>
@@ -591,14 +591,14 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
             </p>
 
             <form onSubmit={handleSendReport} className="space-y-4">
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <label className="block text-xs font-semibold uppercase tracking-wider text-stone-700">
                   Reason for report <span className="text-rose-600">*</span>
                 </label>
                 <select
                   value={reportReason}
                   onChange={e => setReportReason(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-xs text-stone-900 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-900"
+                  className="w-full px-4 py-3 rounded-xl border border-stone-200 text-xs text-stone-900 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-900"
                 >
                   {REPORT_REASONS.map(r => (
                     <option key={r.value} value={r.value}>
@@ -608,13 +608,13 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
                 </select>
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="block text-xs font-semibold uppercase tracking-wider text-stone-700">
                     Additional details{' '}
                     <span className="text-stone-400 font-normal lowercase">(optional)</span>
                   </label>
-                  <span className="text-[11px] font-mono text-stone-400">
+                  <span className="text-[0.75rem] font-mono text-stone-400">
                     {reportDetails.length}/500
                   </span>
                 </div>
@@ -624,7 +624,7 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
                   value={reportDetails}
                   onChange={e => setReportDetails(e.target.value)}
                   placeholder="Provide context to help our matchmaking desk evaluate this report."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-xs text-stone-900 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-900 leading-relaxed"
+                  className="w-full px-4 py-3 rounded-xl border border-stone-200 text-xs text-stone-900 bg-stone-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-900 leading-relaxed"
                 />
               </div>
 
@@ -640,7 +640,7 @@ export const MemberMatchesSection: React.FC<MemberMatchesSectionProps> = ({
                 <button
                   type="submit"
                   disabled={isSubmittingReport}
-                  className="px-4 py-2 rounded-xl bg-rose-900 hover:bg-rose-950 text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-xl bg-rose-900 hover:bg-rose-950 text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-2"
                 >
                   {isSubmittingReport && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                   <span>Submit Report</span>

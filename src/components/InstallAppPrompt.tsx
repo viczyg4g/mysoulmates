@@ -132,8 +132,8 @@ export const InstallAppPrompt: React.FC<{ className?: string }> = ({ className }
       />
 
       <div className="min-w-0 flex-1">
-        <p className="text-[0.88rem] font-semibold leading-tight">Install the MySoulmates app</p>
-        <p className="mt-0.5 text-[0.75rem] leading-snug text-white/80">
+        <p className="text-[0.875rem] font-semibold leading-tight">Install the MySoulmates app</p>
+        <p className="mt-1 text-[0.75rem] leading-snug text-white/80">
           {showHelp && manual
             ? helpText
             : 'Add it to your home screen — opens full screen, no browser bar.'}
@@ -144,7 +144,7 @@ export const InstallAppPrompt: React.FC<{ className?: string }> = ({ className }
         type="button"
         onClick={handleInstall}
         disabled={busy}
-        className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-white px-3 py-2 text-[0.78rem] font-semibold text-brand transition-colors hover:bg-ivory disabled:opacity-70"
+        className="inline-flex shrink-0 items-center gap-2 rounded-md bg-white px-3 py-2 text-[0.75rem] font-semibold text-brand transition-colors hover:bg-ivory disabled:opacity-70"
       >
         <Download className="h-3.5 w-3.5" />
         {busy ? 'Opening…' : manual ? 'How' : 'Install'}

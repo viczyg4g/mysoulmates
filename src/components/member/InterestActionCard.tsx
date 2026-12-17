@@ -4,7 +4,6 @@ import {
   Check,
   Flag,
   Heart,
-  HeartHandshake,
   Loader2,
   Lock,
   MessageCircle,
@@ -12,12 +11,19 @@ import {
   Sparkles,
   Zap,
 } from 'lucide-react';
+import { ChatActions } from './ChatActions';
+import { MotionButton } from '../ui/motion-controls';
+import {
+  triggerContactAlert,
+} from '../../services/contactAlerts';
 import {
   blockProfile,
   fetchContact,
   fetchInterestState,
+  MIGRATED_WHATSAPP_MESSAGE,
   reportProfile,
   respondToInterest,
+  sendMigratedInterest,
   unblockProfile,
   useConnection,
   whatsappUrl,
@@ -36,7 +42,7 @@ interface Props {
 const SAFETY =
   'Take your time, meet in a public place first, and never send money to anyone you meet here.';
 
-type ConfirmKind = 'whatsapp' | 'interest' | 'intro';
+type ConfirmKind = 'whatsapp' | 'interest';
 
 export const InterestActionCard: React.FC<Props> = ({
   profileId,
@@ -56,6 +62,10 @@ export const InterestActionCard: React.FC<Props> = ({
   const [waBusy, setWaBusy] = useState(false);
   /** Set after a direct-WhatsApp connection succeeded. */
   const [whatsappUnlocked, setWhatsappUnlocked] = useState(false);
+  /** A migrated member with no usable WhatsApp number. */
+  const [noWhatsApp, setNoWhatsApp] = useState(false);
+  /** The fallback interest was recorded for a migrated member. */
+  const [interestSentInstead, setInterestSentInstead] = useState(false);
   /** Which commit button is waiting for its confirmation. */
   const [confirm, setConfirm] = useState<ConfirmKind | null>(null);
   /** Mirror of the balance so the dialog is right after a spend. */
@@ -72,13 +82,12 @@ export const InterestActionCard: React.FC<Props> = ({
     void load();
   }, [load]);
 
-  // Legacy profiles have no login to notify, so the team carries the request.
-  const mode: ContactPreference | 'team_only' =
-    contactPreference === 'direct_whatsapp'
+  // A migrated member (no login here) has no inbox for a team request, so
+  // Connect always means WhatsApp. Members with an account keep their choice.
+  const mode: ContactPreference =
+    contactPreference === 'direct_whatsapp' || !hasAccount
       ? 'direct_whatsapp'
-      : hasAccount
-        ? contactPreference
-        : 'team_only';
+      : 'interest_first';
 
   const connected =
     Boolean(state?.connected) ||
@@ -92,6 +101,7 @@ export const InterestActionCard: React.FC<Props> = ({
 
   const left = connectionsLeft ?? state?.connections_left ?? 0;
   const total = state?.connections_total ?? 0;
+  const unlimited = total >= 2147483647;
   const outOfConnections = left <= 0 && !connected && !state?.already_connected;
 
   const openWhatsApp = async () => {
@@ -126,6 +136,8 @@ export const InterestActionCard: React.FC<Props> = ({
       if (result.error === 'limit_reached') {
         setState((current) => (current ? { ...current, limit_reached: true } : current));
         setConnectionsLeft(0);
+      } else if (result.error === 'no_whatsapp') {
+        setNoWhatsApp(true);
       } else if (result.error === 'cooldown') {
         setState((current) => (current ? { ...current, cooldown: true } : current));
       } else if (result.error === 'blocked' || result.error === 'profile_not_found') {
@@ -141,13 +153,41 @@ export const InterestActionCard: React.FC<Props> = ({
     if (result.action === 'whatsapp') {
       setWhatsappUnlocked(true);
       if (result.contact) {
-        window.open(whatsappUrl(result.contact, firstName), '_blank', 'noopener,noreferrer');
+        window.open(
+          whatsappUrl(
+            result.contact,
+            firstName,
+            result.migrated ? MIGRATED_WHATSAPP_MESSAGE : undefined
+          ),
+          '_blank',
+          'noopener,noreferrer'
+        );
       }
     } else if (result.status) {
       setSentStatus(result.status);
       setNote('');
+      void triggerContactAlert({ type: 'interest', receiverProfileId: profileId });
     }
 
+    await load();
+    onChanged?.();
+  };
+
+  /** The fallback for a migrated member with no WhatsApp number. */
+  const sendInterestInstead = async () => {
+    setBusy(true);
+    setError(null);
+    const result = await sendMigratedInterest(profileId, note);
+    setBusy(false);
+    if (!result.ok) {
+      setError('We could not send that just now. Please try again.');
+      return;
+    }
+    setNoWhatsApp(false);
+    setInterestSentInstead(true);
+    setSentStatus(result.status ?? 'pending');
+    setNote('');
+    void triggerContactAlert({ type: 'interest', receiverProfileId: profileId });
     await load();
     onChanged?.();
   };
@@ -185,14 +225,10 @@ export const InterestActionCard: React.FC<Props> = ({
   };
 
   const cardClass = 'mt-6 rounded-lg border border-hairline bg-ivory p-4';
-  const safety = <p className="mt-3 text-[0.72rem] leading-relaxed text-ink-faint">{SAFETY}</p>;
+  const safety = <p className="mt-3 text-[0.75rem] leading-relaxed text-ink-faint">{SAFETY}</p>;
 
   const confirmLabel =
-    confirm === 'whatsapp'
-      ? 'Connect on WhatsApp'
-      : confirm === 'intro'
-        ? 'Request an introduction'
-        : "I'm interested";
+    confirm === 'whatsapp' ? 'Connect on WhatsApp' : "I'm interested";
 
   const confirmation = confirm ? (
     <div
@@ -201,39 +237,44 @@ export const InterestActionCard: React.FC<Props> = ({
       aria-label="Confirm connection"
       className="mt-4 rounded-md border border-gold-line bg-gold-soft p-4"
     >
-      <p className="text-[0.85rem] font-semibold leading-relaxed text-ink">
-        Use 1 of your {Math.max(left, 1)} connections to connect with {firstName}?
+      <p className="text-[0.875rem] font-semibold leading-relaxed text-ink">
+        {unlimited
+          ? `Connect with ${firstName}?`
+          : `Use 1 of your ${Math.max(left, 1)} connections to connect with ${firstName}?`}
       </p>
-      <p className="mt-1 text-[0.74rem] leading-relaxed text-ink-muted">
-        You have {left} of {total} left. A connection is only used when you tap Connect.
+      <p className="mt-1 text-[0.75rem] leading-relaxed text-ink-muted">
+        {unlimited
+          ? 'You have unlimited connections. A connection is only used when you tap Connect.'
+          : `You have ${left} of ${total} left. A connection is only used when you tap Connect.`}
       </p>
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-        <button
+        <MotionButton
           type="button"
           onClick={() => void spend(confirm)}
           disabled={busy}
-          className="btn-primary flex-1 !min-h-[42px] !text-[0.82rem] disabled:opacity-60"
+          glow
+          className="btn-primary flex-1 !min-h-[42px] !text-[0.75rem] disabled:opacity-60"
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}
           Yes, connect
-        </button>
+        </MotionButton>
         <button
           type="button"
           onClick={() => setConfirm(null)}
-          className="btn-quiet flex-1 !min-h-[42px] !text-[0.82rem]"
+          className="btn-quiet flex-1 !min-h-[42px] !text-[0.75rem]"
         >
           Cancel
         </button>
       </div>
-      <p className="mt-2 text-[0.68rem] text-ink-faint">This will {confirmLabel.toLowerCase()}.</p>
+      <p className="mt-2 text-[0.75rem] text-ink-faint">This will {confirmLabel.toLowerCase()}.</p>
     </div>
   ) : null;
 
   if (blocked) {
     return (
       <div className={cardClass}>
-        <h2 className="text-[0.95rem] font-semibold text-ink">This profile is hidden</h2>
-        <p className="mt-1 text-[0.8rem] leading-relaxed text-ink-muted">
+        <h2 className="text-[0.875rem] font-semibold text-ink">This profile is hidden</h2>
+        <p className="mt-1 text-[0.75rem] leading-relaxed text-ink-muted">
           One of you blocked the other, so you can no longer see or contact each other.
         </p>
         {state?.i_blocked_them && (
@@ -247,19 +288,23 @@ export const InterestActionCard: React.FC<Props> = ({
 
   return (
     <div className={cardClass}>
+      {/* Chat first, WhatsApp second — only while the chat knob is on. */}
+      <ChatActions profileId={profileId} firstName={firstName} />
+
       {connected ? (
         <>
-          <h2 className="flex items-center gap-1.5 text-[0.95rem] font-semibold text-ink">
+          <h2 className="flex items-center gap-2 text-[0.875rem] font-semibold text-ink">
             You're connected! <span aria-hidden="true">🎉</span>
           </h2>
-          <p className="mt-1 text-[0.8rem] leading-relaxed text-ink-muted">
+          <p className="mt-1 text-[0.75rem] leading-relaxed text-ink-muted">
             {firstName} is one of your connections. Start with a polite hello — the number is
             fetched only when you tap the button.
           </p>
-          <button
+          <MotionButton
             type="button"
             onClick={openWhatsApp}
             disabled={waBusy}
+            glow
             className="btn-primary mt-3 w-full disabled:opacity-60"
           >
             {waBusy ? (
@@ -268,14 +313,14 @@ export const InterestActionCard: React.FC<Props> = ({
               <MessageCircle className="h-4 w-4" />
             )}
             Connect on WhatsApp
-          </button>
+          </MotionButton>
           {error && <p className="mt-2 text-[0.75rem] text-brand">{error}</p>}
           {safety}
         </>
       ) : state && !state.profile_complete ? (
         <>
-          <h2 className="text-[0.95rem] font-semibold text-ink">Complete your profile to send interests</h2>
-          <p className="mt-1 text-[0.8rem] leading-relaxed text-ink-muted">
+          <h2 className="text-[0.875rem] font-semibold text-ink">Complete your profile to send interests</h2>
+          <p className="mt-1 text-[0.75rem] leading-relaxed text-ink-muted">
             Add a photo and an About me so {firstName} knows who is reaching out.
           </p>
           <Link to="/me" className="btn-primary mt-3 w-full">
@@ -285,8 +330,8 @@ export const InterestActionCard: React.FC<Props> = ({
         </>
       ) : outOfConnections && !pending ? (
         <>
-          <h2 className="text-[0.95rem] font-semibold text-ink">No connections left</h2>
-          <p className="mt-1 text-[0.8rem] leading-relaxed text-ink-muted">
+          <h2 className="text-[0.875rem] font-semibold text-ink">No connections left</h2>
+          <p className="mt-1 text-[0.75rem] leading-relaxed text-ink-muted">
             Your connections are used up, so other profiles are locked. The people you have already
             connected with stay open forever. Renew or upgrade to connect with someone new.
           </p>
@@ -297,91 +342,68 @@ export const InterestActionCard: React.FC<Props> = ({
         </>
       ) : mode === 'direct_whatsapp' ? (
         <>
-          <h2 className="text-[0.95rem] font-semibold text-ink">Interested in {firstName}?</h2>
-          <p className="mt-1 text-[0.8rem] leading-relaxed text-ink-muted">
+          <h2 className="text-[0.875rem] font-semibold text-ink">Interested in {firstName}?</h2>
+          <p className="mt-1 text-[0.75rem] leading-relaxed text-ink-muted">
             Start a respectful conversation directly on WhatsApp.
           </p>
-          <button
-            type="button"
-            onClick={() => setConfirm('whatsapp')}
-            disabled={busy}
-            className="btn-primary mt-3 w-full disabled:opacity-60"
-          >
-            {busy ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+          {pending || noWhatsApp || interestSentInstead ? (
+            pending || interestSentInstead ? (
+              <button type="button" disabled className="btn-secondary mt-3 w-full opacity-80">
+                <Check className="h-4 w-4" /> Interest sent ✓
+              </button>
             ) : (
-              <MessageCircle className="h-4 w-4" />
-            )}
-            Connect on WhatsApp
-          </button>
+              <div className="mt-3 rounded-md border border-gold-line bg-gold-soft p-3">
+                <p className="text-[0.75rem] font-semibold leading-relaxed text-ink">
+                  This member can't be contacted on WhatsApp yet. Send interest instead.
+                </p>
+                <MotionButton
+                  type="button"
+                  onClick={() => void sendInterestInstead()}
+                  disabled={busy}
+                  glow
+                  className="btn-primary mt-2 w-full !min-h-[40px] !text-[0.75rem] disabled:opacity-60"
+                >
+                  {busy ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Heart className="h-4 w-4" />
+                  )}
+                  Send interest
+                </MotionButton>
+              </div>
+            )
+          ) : (
+            <MotionButton
+              type="button"
+              onClick={() => setConfirm('whatsapp')}
+              disabled={busy}
+              glow
+              className="btn-primary mt-3 w-full disabled:opacity-60"
+            >
+              {busy ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <MessageCircle className="h-4 w-4" />
+              )}
+              Connect on WhatsApp
+            </MotionButton>
+          )}
           {confirmation}
           {error && <p className="mt-2 text-[0.75rem] text-brand">{error}</p>}
           {safety}
         </>
-      ) : mode === 'team_only' || mode === 'admin_intro' ? (
-        <>
-          <h2 className="flex items-center gap-1.5 text-[0.95rem] font-semibold text-ink">
-            <HeartHandshake className="h-4 w-4 text-trust" /> Interested in {firstName}?
-          </h2>
-          <p className="mt-1 text-[0.8rem] leading-relaxed text-ink-muted">
-            {firstName} prefers introductions through the MySoulmates team. Request an introduction
-            and our team will reach out to {firstName} for you.
-          </p>
-
-          {pending ? (
-            <div className="mt-3">
-              <button type="button" disabled className="btn-secondary w-full opacity-80">
-                <Check className="h-4 w-4" />
-                Introduction requested ✓ — our team will be in touch
-              </button>
-            </div>
-          ) : (
-            <>
-              <label htmlFor="intro-note" className="mt-3 block text-[0.74rem] font-semibold text-ink">
-                Add a short, respectful note (optional)
-              </label>
-              <textarea
-                id="intro-note"
-                rows={3}
-                maxLength={300}
-                value={note}
-                onChange={(event) => setNote(event.target.value)}
-                placeholder="A sentence about you and what you are looking for."
-                className="mt-1 w-full rounded-md border border-hairline-strong bg-raised px-3 py-2 text-[0.84rem] leading-relaxed text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none"
-              />
-              <p className="mt-1 text-right text-[0.66rem] text-ink-faint">{note.length}/300</p>
-              <button
-                type="button"
-                onClick={() => setConfirm('intro')}
-                disabled={busy}
-                className="btn-primary mt-2 w-full disabled:opacity-60"
-              >
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <HeartHandshake className="h-4 w-4" />}
-                Request an introduction
-              </button>
-              {confirmation}
-              {state?.cooldown && (
-                <p className="mt-2 text-[0.72rem] leading-relaxed text-ink-muted">
-                  You already reached out recently. You can request again after 30 days.
-                </p>
-              )}
-              {error && <p className="mt-2 text-[0.75rem] text-brand">{error}</p>}
-            </>
-          )}
-          {safety}
-        </>
       ) : (
         <>
-          <h2 className="text-[0.95rem] font-semibold text-ink">Interested in {firstName}?</h2>
-          <p className="mt-1 text-[0.8rem] leading-relaxed text-ink-muted">
+          <h2 className="text-[0.875rem] font-semibold text-ink">Interested in {firstName}?</h2>
+          <p className="mt-1 text-[0.75rem] leading-relaxed text-ink-muted">
             {firstName} prefers to see who's interested first. Send your interest; if {firstName} is
             interested too, you'll both be able to connect on WhatsApp.
           </p>
 
           {sentStatus === 'accepted' ? (
-            <button type="button" onClick={openWhatsApp} className="btn-primary mt-3 w-full">
+            <MotionButton type="button" onClick={openWhatsApp} glow className="btn-primary mt-3 w-full">
               <MessageCircle className="h-4 w-4" /> Connect on WhatsApp
-            </button>
+            </MotionButton>
           ) : pending || declined ? (
             <div className="mt-3">
               <button type="button" disabled className="btn-secondary w-full opacity-80">
@@ -391,14 +413,14 @@ export const InterestActionCard: React.FC<Props> = ({
                   : 'Interest sent'}
               </button>
               {declined && (
-                <p className="mt-2 text-[0.72rem] leading-relaxed text-ink-muted">
+                <p className="mt-2 text-[0.75rem] leading-relaxed text-ink-muted">
                   You can send another interest after 30 days.
                 </p>
               )}
             </div>
           ) : (
             <>
-              <label htmlFor="interest-note" className="mt-3 block text-[0.74rem] font-semibold text-ink">
+              <label htmlFor="interest-note" className="mt-3 block text-[0.75rem] font-semibold text-ink">
                 Add a short, respectful note (optional)
               </label>
               <textarea
@@ -408,21 +430,22 @@ export const InterestActionCard: React.FC<Props> = ({
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
                 placeholder="A sentence about you and what you are looking for."
-                className="mt-1 w-full rounded-md border border-hairline-strong bg-raised px-3 py-2 text-[0.84rem] leading-relaxed text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none"
+                className="mt-1 w-full rounded-md border border-hairline-strong bg-raised px-3 py-2 text-[0.875rem] leading-relaxed text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none"
               />
-              <p className="mt-1 text-right text-[0.66rem] text-ink-faint">{note.length}/300</p>
-              <button
+              <p className="mt-1 text-right text-[0.75rem] text-ink-faint">{note.length}/300</p>
+              <MotionButton
                 type="button"
                 onClick={() => setConfirm('interest')}
                 disabled={busy}
+                glow
                 className="btn-primary mt-2 w-full disabled:opacity-60"
               >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Heart className="h-4 w-4" />}
                 I'm interested
-              </button>
+              </MotionButton>
               {confirmation}
               {state?.cooldown && (
-                <p className="mt-2 text-[0.72rem] leading-relaxed text-ink-muted">
+                <p className="mt-2 text-[0.75rem] leading-relaxed text-ink-muted">
                   You already reached out recently. You can try again after 30 days.
                 </p>
               )}
@@ -436,20 +459,21 @@ export const InterestActionCard: React.FC<Props> = ({
       {/* Receiver controls: the sender's profile is being viewed. */}
       {state?.incoming_interest_id && (
         <div className="mt-3 flex flex-col gap-2 border-t border-hairline pt-3 sm:flex-row">
-          <button
+          <MotionButton
             type="button"
             onClick={() => answer(true)}
             disabled={busy}
-            className="btn-primary flex-1 !min-h-[40px] !text-[0.82rem] disabled:opacity-60"
+            glow
+            className="btn-primary flex-1 !min-h-[40px] !text-[0.75rem] disabled:opacity-60"
           >
             <Heart className="h-4 w-4" />
             {state.incoming_type === 'intro_request' ? 'Accept introduction' : 'Interested too'}
-          </button>
+          </MotionButton>
           <button
             type="button"
             onClick={() => answer(false)}
             disabled={busy}
-            className="btn-quiet flex-1 !min-h-[40px] !text-[0.82rem]"
+            className="btn-quiet flex-1 !min-h-[40px] !text-[0.75rem]"
           >
             Not now
           </button>
@@ -461,12 +485,12 @@ export const InterestActionCard: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => setConfirmBlock(true)}
-            className="inline-flex items-center gap-1 text-[0.72rem] font-medium text-ink-faint transition-colors hover:text-brand"
+            className="inline-flex items-center gap-1 text-[0.75rem] font-medium text-ink-faint transition-colors hover:text-brand"
           >
             <ShieldBan className="h-3.5 w-3.5" /> Block
           </button>
         ) : (
-          <span className="inline-flex flex-wrap items-center gap-2 text-[0.72rem] text-ink-muted">
+          <span className="inline-flex flex-wrap items-center gap-2 text-[0.75rem] text-ink-muted">
             Block {firstName}?
             <button type="button" onClick={doBlock} disabled={busy} className="font-semibold text-brand">
               Yes, block
@@ -478,14 +502,14 @@ export const InterestActionCard: React.FC<Props> = ({
         )}
 
         {reported ? (
-          <span className="inline-flex items-center gap-1 text-[0.72rem] text-trust">
+          <span className="inline-flex items-center gap-1 text-[0.75rem] text-trust">
             <Check className="h-3.5 w-3.5" /> Report sent to our team
           </span>
         ) : (
           <button
             type="button"
             onClick={() => setReporting(true)}
-            className="inline-flex items-center gap-1 text-[0.72rem] font-medium text-ink-faint transition-colors hover:text-brand"
+            className="inline-flex items-center gap-1 text-[0.75rem] font-medium text-ink-faint transition-colors hover:text-brand"
           >
             <Flag className="h-3.5 w-3.5" /> Report
           </button>
@@ -494,8 +518,8 @@ export const InterestActionCard: React.FC<Props> = ({
 
       {reporting && (
         <div className="mt-3 rounded-md border border-hairline bg-raised p-3">
-          <p className="text-[0.78rem] font-semibold text-ink">Why are you reporting this profile?</p>
-          <div className="mt-2 space-y-1.5">
+          <p className="text-[0.75rem] font-semibold text-ink">Why are you reporting this profile?</p>
+          <div className="mt-2 space-y-2">
             {['Fake profile or photos', 'Inappropriate messages', 'Harassment or abuse', 'Something else'].map(
               (reason) => (
                 <button
@@ -503,7 +527,7 @@ export const InterestActionCard: React.FC<Props> = ({
                   type="button"
                   onClick={() => doReport(reason)}
                   disabled={busy}
-                  className="block w-full rounded-sm border border-hairline px-2.5 py-2 text-left text-[0.76rem] text-ink transition-colors hover:bg-ivory disabled:opacity-60"
+                  className="block w-full rounded-sm border border-hairline px-3 py-2 text-left text-[0.75rem] text-ink transition-colors hover:bg-ivory disabled:opacity-60"
                 >
                   {reason}
                 </button>
@@ -513,15 +537,15 @@ export const InterestActionCard: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => setReporting(false)}
-            className="mt-2 text-[0.72rem] font-medium text-ink-faint"
+            className="mt-2 text-[0.75rem] font-medium text-ink-faint"
           >
             Cancel
           </button>
         </div>
       )}
 
-      <p className="mt-3 flex items-start gap-1.5 text-[0.68rem] leading-relaxed text-ink-faint">
-        <Lock className="mt-0.5 h-3 w-3 shrink-0" />
+      <p className="mt-3 flex items-start gap-2 text-[0.75rem] leading-relaxed text-ink-faint">
+        <Lock className="mt-1 h-3 w-3 shrink-0" />
         Your WhatsApp number is never shown on profiles — it is shared only with people you accept.
       </p>
     </div>

@@ -31,6 +31,7 @@ import {
   ProfileStatusResult
 } from '../../services/profile';
 import { processImageFile, ProcessedPhoto } from '../../utils/image';
+import { trackMetaEvent } from '../../lib/metaPixel';
 import {
   NIGERIAN_STATES,
   RESIDENCE_OPTIONS,
@@ -137,6 +138,30 @@ export const ProfileFormPage: React.FC = () => {
         if (res.valid) {
           setIsValidToken(true);
           setStatusData(res);
+
+          // Confirm the purchase once per payment, on this confirmed page. The
+          // guard key means a refresh or a second tab never counts it twice.
+          if (res.membership_active && Number(res.amount_paid || 0) > 0) {
+            const guardKey = `mysoulmates-purchase-${token}`;
+            let alreadyFired = false;
+            try {
+              alreadyFired = window.localStorage.getItem(guardKey) === '1';
+            } catch {
+              alreadyFired = false;
+            }
+            if (!alreadyFired) {
+              trackMetaEvent('Purchase', {
+                value: Number(res.amount_paid),
+                currency: 'NGN',
+              });
+              try {
+                window.localStorage.setItem(guardKey, '1');
+              } catch {
+                // best effort: the payment reference still guards the server
+              }
+            }
+          }
+
           if (res.profile_submitted) {
             setIsProfileSubmitted(true);
           } else {
@@ -536,6 +561,8 @@ export const ProfileFormPage: React.FC = () => {
       }
 
       // 4. Success! Clear draft and show confirmation
+      // The profile (the site's member/contact form) is saved, so count a Lead.
+      trackMetaEvent('Lead');
       sessionStorage.removeItem(DRAFT_STORAGE_KEY);
       setIsProfileSubmitted(true);
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -553,10 +580,10 @@ export const ProfileFormPage: React.FC = () => {
   // -------------------------------------------------------------
   if (isVerifying) {
     return (
-      <div className="min-h-screen bg-ivory flex flex-col justify-center items-center p-4">
+      <div className="min-h-svh bg-ivory flex flex-col justify-center items-center p-4">
         <div className="max-w-md w-full bg-white rounded-2xl p-8 border border-stone-200 shadow-sm text-center space-y-4">
           <div className="w-12 h-12 border-3 border-rose-900 border-t-transparent rounded-full animate-spin mx-auto" />
-          <h2 className="font-serif text-xl font-bold text-stone-900">
+          <h2 className="font-display text-xl font-bold text-stone-900">
             Verifying your membership pass…
           </h2>
           <p className="text-xs text-stone-500">
@@ -572,15 +599,15 @@ export const ProfileFormPage: React.FC = () => {
   // -------------------------------------------------------------
   if (!isValidToken) {
     return (
-      <div className="min-h-screen bg-ivory flex flex-col justify-between selection:bg-rose-900 selection:text-white">
+      <div className="min-h-svh bg-ivory flex flex-col justify-between selection:bg-rose-900 selection:text-white">
         <header className="sticky top-0 z-30 bg-ivory/95 backdrop-blur-md border-b border-stone-200">
-          <div className="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
+          <div className="max-w-4xl mx-auto px-5 sm:px-6 h-16 flex items-center justify-between">
             <Link to="/" className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg bg-rose-900 flex items-center justify-center text-amber-200">
                 <Heart className="w-4 h-4 fill-amber-300 stroke-amber-300" />
               </div>
-              <span className="font-serif text-xl font-bold text-rose-950">
-                MySoulmates<span className="text-amber-700 text-xs font-sans ml-0.5">.com.ng</span>
+              <span className="font-display text-xl font-bold text-rose-950">
+                MySoulmates<span className="text-amber-700 text-xs font-sans ml-1">.com.ng</span>
               </span>
             </Link>
 
@@ -588,7 +615,7 @@ export const ProfileFormPage: React.FC = () => {
               href={getWhatsAppSupportUrl('Hello MySoulmates Team, my member access link showed invalid.')}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-stone-700 hover:text-rose-900 transition-colors"
+              className="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium text-stone-700 hover:text-rose-900 transition-colors"
             >
               <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
               <span>Concierge Desk</span>
@@ -596,7 +623,7 @@ export const ProfileFormPage: React.FC = () => {
           </div>
         </header>
 
-        <main className="max-w-md mx-auto w-full px-4 py-12 flex-1 flex flex-col justify-center">
+        <main className="max-w-md mx-auto w-full px-5 py-12 sm:px-6 flex-1 flex flex-col justify-center">
           <div className="bg-white rounded-2xl p-6 sm:p-8 border border-rose-200 shadow-md space-y-6 text-center">
             <div className="w-14 h-14 rounded-full bg-rose-50 text-rose-800 mx-auto flex items-center justify-center">
               <AlertCircle className="w-7 h-7" />
@@ -606,7 +633,7 @@ export const ProfileFormPage: React.FC = () => {
               <span className="text-xs font-mono font-bold text-rose-900 uppercase tracking-widest">
                 Access Restricted
               </span>
-              <h1 className="font-serif text-2xl font-bold text-stone-950">
+              <h1 className="font-display text-2xl font-bold text-stone-950">
                 This link is not valid
               </h1>
               <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
@@ -639,7 +666,7 @@ export const ProfileFormPage: React.FC = () => {
 
               <Link
                 to="/"
-                className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-stone-200 text-stone-700 font-semibold text-xs hover:bg-stone-50 transition-colors"
+                className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-stone-200 text-stone-700 font-semibold text-xs hover:bg-stone-50 transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Return to Homepage</span>
@@ -649,7 +676,7 @@ export const ProfileFormPage: React.FC = () => {
         </main>
 
         <footer className="py-6 text-center text-xs text-stone-400 border-t border-stone-200 bg-white">
-          <div className="max-w-4xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="max-w-4xl mx-auto px-5 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
             <p>© {new Date().getFullYear()} MySoulmates. All rights reserved.</p>
             <div className="flex items-center gap-3">
               <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-stone-600">
@@ -687,25 +714,25 @@ export const ProfileFormPage: React.FC = () => {
     const planName = statusData?.plan_name || 'Membership';
 
     return (
-      <div className="min-h-screen bg-ivory flex flex-col justify-between selection:bg-rose-900 selection:text-white">
+      <div className="min-h-svh bg-ivory flex flex-col justify-between selection:bg-rose-900 selection:text-white">
         <header className="sticky top-0 z-30 bg-ivory/95 backdrop-blur-md border-b border-stone-200">
-          <div className="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
+          <div className="max-w-4xl mx-auto px-5 sm:px-6 h-16 flex items-center justify-between">
             <Link to="/" className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg bg-rose-900 flex items-center justify-center text-amber-200">
                 <Heart className="w-4 h-4 fill-amber-300 stroke-amber-300" />
               </div>
-              <span className="font-serif text-xl font-bold text-rose-950">
-                MySoulmates<span className="text-amber-700 text-xs font-sans ml-0.5">.com.ng</span>
+              <span className="font-display text-xl font-bold text-rose-950">
+                MySoulmates<span className="text-amber-700 text-xs font-sans ml-1">.com.ng</span>
               </span>
             </Link>
 
-            <span className="text-xs font-semibold text-emerald-800 bg-emerald-100/80 px-2.5 py-1 rounded-full">
+            <span className="text-xs font-semibold text-emerald-800 bg-emerald-100/80 px-3 py-1 rounded-full">
               Profile Received
             </span>
           </div>
         </header>
 
-        <main className="max-w-2xl mx-auto w-full px-4 py-8 sm:py-12 flex-1">
+        <main className="max-w-2xl mx-auto w-full px-5 sm:px-6 py-8 sm:py-12 flex-1">
           <div className="bg-white rounded-2xl p-6 sm:p-8 border border-stone-200 shadow-md space-y-6 text-center">
             <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-700 mx-auto flex items-center justify-center">
               <CheckCircle2 className="w-8 h-8" />
@@ -715,7 +742,7 @@ export const ProfileFormPage: React.FC = () => {
               <span className="text-xs font-semibold text-rose-900 uppercase tracking-widest font-mono">
                 Submission Confirmed
               </span>
-              <h1 className="font-serif text-3xl font-bold text-stone-950">
+              <h1 className="font-display text-3xl font-bold text-stone-950">
                 Profile Received, {memberName}
               </h1>
               <p className="text-xs sm:text-sm font-medium text-stone-600">
@@ -734,7 +761,7 @@ export const ProfileFormPage: React.FC = () => {
               <p className="text-xs text-stone-600 leading-relaxed">
                 Our matchmaking desk will review your profile. When we have a suitable introduction for you, we will contact you on WhatsApp.
               </p>
-              <div className="pt-2 border-t border-amber-200/60 flex items-center gap-2 text-[11px] text-stone-500">
+              <div className="pt-2 border-t border-amber-200/60 flex items-center gap-2 text-[0.75rem] text-stone-500">
                 <Lock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                 <span>Your information remains strictly private and is never published on any public website.</span>
               </div>
@@ -754,7 +781,7 @@ export const ProfileFormPage: React.FC = () => {
               </a>
 
               {/* Telegram Community Secondary Button */}
-              <div className="space-y-1.5 pt-1">
+              <div className="space-y-2 pt-1">
                 <a
                   href={TELEGRAM_COMMUNITY_URL}
                   target="_blank"
@@ -764,14 +791,14 @@ export const ProfileFormPage: React.FC = () => {
                   <Send className="w-4 h-4 text-[#229ED9]" />
                   <span>Join our community on Telegram</span>
                 </a>
-                <p className="text-[11px] text-stone-500 leading-relaxed text-center px-1">
+                <p className="text-[0.75rem] text-stone-500 leading-relaxed text-center px-1">
                   Optional. Please never share your phone number, photos or personal details in the group.
                 </p>
               </div>
 
               <Link
                 to="/"
-                className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-stone-200 text-stone-700 font-semibold text-xs hover:bg-stone-50 transition-colors"
+                className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-stone-200 text-stone-700 font-semibold text-xs hover:bg-stone-50 transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Return to Homepage</span>
@@ -794,7 +821,7 @@ export const ProfileFormPage: React.FC = () => {
         </main>
 
         <footer className="py-6 text-center text-xs text-stone-400 border-t border-stone-200 bg-white">
-          <div className="max-w-4xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="max-w-4xl mx-auto px-5 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
             <p>© {new Date().getFullYear()} MySoulmates. All rights reserved.</p>
             <div className="flex items-center gap-3">
               <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-stone-600">
@@ -832,16 +859,16 @@ export const ProfileFormPage: React.FC = () => {
   const bioLength = formData.bio.trim().length;
 
   return (
-    <div className="min-h-screen bg-ivory flex flex-col justify-between selection:bg-rose-900 selection:text-white">
+    <div className="min-h-svh bg-ivory flex flex-col justify-between selection:bg-rose-900 selection:text-white">
       {/* Header */}
       <header className="sticky top-0 z-30 bg-ivory/95 backdrop-blur-md border-b border-stone-200">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        <div className="max-w-3xl mx-auto px-5 sm:px-6 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-rose-900 flex items-center justify-center text-amber-200">
               <Heart className="w-4 h-4 fill-amber-300 stroke-amber-300" />
             </div>
-            <span className="font-serif text-xl font-bold text-rose-950">
-              MySoulmates<span className="text-amber-700 text-xs font-sans ml-0.5">.com.ng</span>
+            <span className="font-display text-xl font-bold text-rose-950">
+              MySoulmates<span className="text-amber-700 text-xs font-sans ml-1">.com.ng</span>
             </span>
           </Link>
 
@@ -853,7 +880,7 @@ export const ProfileFormPage: React.FC = () => {
               href={getWhatsAppSupportUrl('Hello MySoulmates Team, I have a question while filling my profile form.')}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-stone-700 hover:text-rose-900 transition-colors"
+              className="inline-flex items-center gap-1 px-3 py-1 text-xs font-medium text-stone-700 hover:text-rose-900 transition-colors"
             >
               <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
               <span>Need Help?</span>
@@ -863,7 +890,7 @@ export const ProfileFormPage: React.FC = () => {
       </header>
 
       {/* Main Container */}
-      <main className="max-w-2xl mx-auto w-full px-4 sm:px-6 py-8 sm:py-12 flex-1">
+      <main className="max-w-2xl mx-auto w-full px-5 sm:px-6 py-8 sm:py-12 flex-1">
         {/* Progress Bar & Step Tracker */}
         <div className="mb-8 space-y-3">
           <div className="flex items-center justify-between text-xs">
@@ -898,8 +925,8 @@ export const ProfileFormPage: React.FC = () => {
           {/* Submission / Overall Error Banner */}
           {submitError && (
             <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs sm:text-sm flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 text-rose-700 shrink-0 mt-0.5" />
-              <div className="space-y-0.5">
+              <AlertCircle className="w-5 h-5 text-rose-700 shrink-0 mt-1" />
+              <div className="space-y-1">
                 <p className="font-semibold text-rose-950">Notice</p>
                 <p className="leading-relaxed">{submitError}</p>
               </div>
@@ -912,7 +939,7 @@ export const ProfileFormPage: React.FC = () => {
           {currentStep === 1 && (
             <div className="space-y-6">
               <div className="border-b border-stone-100 pb-4">
-                <h2 className="font-serif text-2xl font-bold text-stone-950">
+                <h2 className="font-display text-2xl font-bold text-stone-950">
                   Welcome, {firstName}
                 </h2>
                 <p className="text-xs sm:text-sm text-stone-600 mt-1">
@@ -921,7 +948,7 @@ export const ProfileFormPage: React.FC = () => {
               </div>
 
               {/* Full Name */}
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <label className="block text-xs font-semibold uppercase tracking-wider text-stone-700">
                   Full Name <span className="text-rose-600">*</span>
                 </label>
@@ -941,7 +968,7 @@ export const ProfileFormPage: React.FC = () => {
 
               {/* Age and Gender */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <label className="block text-xs font-semibold uppercase tracking-wider text-stone-700">
                     Age <span className="text-rose-600">*</span>
                   </label>
@@ -959,7 +986,7 @@ export const ProfileFormPage: React.FC = () => {
                   {errors.age && <p className="text-xs text-rose-600">{errors.age}</p>}
                 </div>
 
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <label className="block text-xs font-semibold uppercase tracking-wider text-stone-700">
                     I am a <span className="text-rose-600">*</span>
                   </label>
@@ -993,7 +1020,7 @@ export const ProfileFormPage: React.FC = () => {
 
               {/* State of Origin and State of Residence */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <label className="block text-xs font-semibold uppercase tracking-wider text-stone-700">
                     State of Origin <span className="text-rose-600">*</span>
                   </label>
@@ -1016,7 +1043,7 @@ export const ProfileFormPage: React.FC = () => {
                   )}
                 </div>
 
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <label className="block text-xs font-semibold uppercase tracking-wider text-stone-700">
                     State of Residence <span className="text-rose-600">*</span>
                   </label>
@@ -1050,7 +1077,7 @@ export const ProfileFormPage: React.FC = () => {
 
               {/* Country of Residence if outside Nigeria */}
               {formData.state_of_residence === 'Outside Nigeria' && (
-                <div className="space-y-1.5 p-4 rounded-xl bg-amber-50/60 border border-amber-200">
+                <div className="space-y-2 p-4 rounded-xl bg-amber-50/60 border border-amber-200">
                   <label className="block text-xs font-semibold uppercase tracking-wider text-stone-700">
                     Country of Residence <span className="text-rose-600">*</span>
                   </label>
@@ -1071,7 +1098,7 @@ export const ProfileFormPage: React.FC = () => {
 
               {/* Genotype and Religion */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <label className="block text-xs font-semibold uppercase tracking-wider text-stone-700">
                     Genotype <span className="text-rose-600">*</span>
                   </label>
@@ -1094,7 +1121,7 @@ export const ProfileFormPage: React.FC = () => {
                   )}
                 </div>
 
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <label className="block text-xs font-semibold uppercase tracking-wider text-stone-700">
                     Religion <span className="text-rose-600">*</span>
                   </label>
@@ -1119,7 +1146,7 @@ export const ProfileFormPage: React.FC = () => {
               </div>
 
               {/* Denomination (Optional) */}
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <label className="block text-xs font-semibold uppercase tracking-wider text-stone-700">
                   Denomination / Branch{' '}
                   <span className="text-stone-400 font-normal lowercase">(optional)</span>
@@ -1145,7 +1172,7 @@ export const ProfileFormPage: React.FC = () => {
           {currentStep === 2 && (
             <div className="space-y-6">
               <div className="border-b border-stone-100 pb-4">
-                <h2 className="font-serif text-2xl font-bold text-stone-950">
+                <h2 className="font-display text-2xl font-bold text-stone-950">
                   Your Life & Story
                 </h2>
                 <p className="text-xs sm:text-sm text-stone-600 mt-1">
@@ -1154,7 +1181,7 @@ export const ProfileFormPage: React.FC = () => {
               </div>
 
               {/* Education */}
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <label className="block text-xs font-semibold uppercase tracking-wider text-stone-700">
                   Highest Level of Education <span className="text-rose-600">*</span>
                 </label>
@@ -1178,7 +1205,7 @@ export const ProfileFormPage: React.FC = () => {
               </div>
 
               {/* Occupation */}
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <label className="block text-xs font-semibold uppercase tracking-wider text-stone-700">
                   Occupation / Career Field <span className="text-rose-600">*</span>
                 </label>
@@ -1198,7 +1225,7 @@ export const ProfileFormPage: React.FC = () => {
               </div>
 
               {/* Short Bio */}
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="block text-xs font-semibold uppercase tracking-wider text-stone-700">
                     About You (Short Bio) <span className="text-rose-600">*</span>
@@ -1223,7 +1250,7 @@ export const ProfileFormPage: React.FC = () => {
                     errors.bio ? 'border-rose-400 bg-rose-50/30' : 'border-stone-200'
                   }`}
                 />
-                <div className="flex items-center gap-1.5 text-[11px] text-stone-500">
+                <div className="flex items-center gap-2 text-[0.75rem] text-stone-500">
                   <Info className="w-3.5 h-3.5 text-stone-400 shrink-0" />
                   <span>Write in your own words. No phone numbers or social media handles.</span>
                 </div>
@@ -1236,9 +1263,9 @@ export const ProfileFormPage: React.FC = () => {
           {/* STEP 3: PARTNER PREFERENCES + PHOTOS + CONSENT */}
           {/* ========================================================================= */}
           {currentStep === 3 && (
-            <div className="space-y-7">
+            <div className="space-y-6">
               <div className="border-b border-stone-100 pb-4">
-                <h2 className="font-serif text-2xl font-bold text-stone-950">
+                <h2 className="font-display text-2xl font-bold text-stone-950">
                   Partner Preferences & Photos
                 </h2>
                 <p className="text-xs sm:text-sm text-stone-600 mt-1">
@@ -1247,7 +1274,7 @@ export const ProfileFormPage: React.FC = () => {
               </div>
 
               {/* Partner Age Range */}
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <label className="block text-xs font-semibold uppercase tracking-wider text-stone-700">
                   Preferred Partner Age Range <span className="text-rose-600">*</span>
                 </label>
@@ -1298,7 +1325,7 @@ export const ProfileFormPage: React.FC = () => {
 
               {/* Religion Preference and Location Preference */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <label className="block text-xs font-semibold uppercase tracking-wider text-stone-700">
                     Faith Preference <span className="text-rose-600">*</span>
                   </label>
@@ -1320,7 +1347,7 @@ export const ProfileFormPage: React.FC = () => {
                   </select>
                 </div>
 
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <label className="block text-xs font-semibold uppercase tracking-wider text-stone-700">
                     Location Preference <span className="text-rose-600">*</span>
                   </label>
@@ -1357,11 +1384,11 @@ export const ProfileFormPage: React.FC = () => {
                     }
                     className="mt-1 w-4 h-4 rounded text-rose-900 focus:ring-rose-900 border-stone-300"
                   />
-                  <div className="space-y-0.5">
+                  <div className="space-y-1">
                     <span className="text-xs font-semibold text-stone-900">
                       Strict Genotype Medical Compatibility Required
                     </span>
-                    <p className="text-[11px] text-stone-500 leading-relaxed">
+                    <p className="text-[0.75rem] text-stone-500 leading-relaxed">
                       Recommended for genetic safety (e.g. carriers AS/AC only matched with AA to prevent SS).
                     </p>
                   </div>
@@ -1369,7 +1396,7 @@ export const ProfileFormPage: React.FC = () => {
               </div>
 
               {/* Partner Notes (Optional) */}
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <label className="block text-xs font-semibold uppercase tracking-wider text-stone-700">
                   Additional Partner Qualities{' '}
                   <span className="text-stone-400 font-normal lowercase">(optional, max 300)</span>
@@ -1394,7 +1421,7 @@ export const ProfileFormPage: React.FC = () => {
                     <label className="block text-xs font-semibold uppercase tracking-wider text-stone-700">
                       Photographs <span className="text-rose-600">*</span>
                     </label>
-                    <p className="text-[11px] text-stone-500">
+                    <p className="text-[0.75rem] text-stone-500">
                       1 required, up to 3. Clear, recent headshot or modest portrait. (Auto-resized for privacy).
                     </p>
                   </div>
@@ -1423,7 +1450,7 @@ export const ProfileFormPage: React.FC = () => {
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
-                      <span className="absolute bottom-1.5 left-1.5 text-[10px] font-medium bg-black/60 text-white px-1.5 py-0.5 rounded backdrop-blur-sm">
+                      <span className="absolute bottom-1.5 left-1.5 text-[0.75rem] font-medium bg-black/60 text-white px-2 py-1 rounded backdrop-blur-sm">
                         {index === 0 ? 'Primary' : `Photo ${index + 1}`}
                       </span>
                     </div>
@@ -1435,10 +1462,10 @@ export const ProfileFormPage: React.FC = () => {
                       type="button"
                       disabled={isProcessingPhoto}
                       onClick={() => fileInputRef.current?.click()}
-                      className="rounded-xl border-2 border-dashed border-stone-200 hover:border-rose-800/60 aspect-square flex flex-col items-center justify-center gap-1.5 text-stone-500 hover:text-rose-900 hover:bg-stone-50 transition-all cursor-pointer disabled:opacity-50"
+                      className="rounded-xl border-2 border-dashed border-stone-200 hover:border-rose-800/60 aspect-square flex flex-col items-center justify-center gap-2 text-stone-500 hover:text-rose-900 hover:bg-stone-50 transition-all cursor-pointer disabled:opacity-50"
                     >
                       <Upload className="w-5 h-5" />
-                      <span className="text-[11px] font-semibold">
+                      <span className="text-[0.75rem] font-semibold">
                         {isProcessingPhoto ? 'Optimizing…' : 'Add Photo'}
                       </span>
                     </button>
@@ -1473,7 +1500,7 @@ export const ProfileFormPage: React.FC = () => {
                   </span>
                 </label>
                 {errors.consent_truthful && (
-                  <p className="text-xs text-rose-600 pl-7">{errors.consent_truthful}</p>
+                  <p className="text-xs text-rose-600 pl-6">{errors.consent_truthful}</p>
                 )}
 
                 <label className="flex items-start gap-3 cursor-pointer">
@@ -1507,7 +1534,7 @@ export const ProfileFormPage: React.FC = () => {
                   </span>
                 </label>
                 {errors.consent_sharing && (
-                  <p className="text-xs text-rose-600 pl-7">{errors.consent_sharing}</p>
+                  <p className="text-xs text-rose-600 pl-6">{errors.consent_sharing}</p>
                 )}
               </div>
             </div>
@@ -1522,7 +1549,7 @@ export const ProfileFormPage: React.FC = () => {
                 type="button"
                 disabled={isSubmitting}
                 onClick={handleBack}
-                className="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl border border-stone-200 text-stone-700 hover:bg-stone-50 font-semibold text-xs transition-colors cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-4 py-3 rounded-xl border border-stone-200 text-stone-700 hover:bg-stone-50 font-semibold text-xs transition-colors cursor-pointer disabled:opacity-50"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back</span>
@@ -1544,7 +1571,7 @@ export const ProfileFormPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className={`inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl font-semibold text-xs sm:text-sm shadow-md transition-all cursor-pointer ${
+                className={`inline-flex items-center justify-center gap-2 px-6 py-4 rounded-xl font-semibold text-xs sm:text-sm shadow-md transition-all cursor-pointer ${
                   isSubmitting
                     ? 'bg-stone-300 text-stone-500 cursor-not-allowed'
                     : 'bg-rose-900 hover:bg-rose-950 text-white active:scale-95'
@@ -1568,11 +1595,11 @@ export const ProfileFormPage: React.FC = () => {
 
         {/* Security & Confidentiality Notice below form */}
         <div className="mt-8 text-center max-w-md mx-auto space-y-2 text-stone-500 text-xs">
-          <div className="flex items-center justify-center gap-1.5 text-stone-700 font-medium">
+          <div className="flex items-center justify-center gap-2 text-stone-700 font-medium">
             <Lock className="w-3.5 h-3.5 text-emerald-600" />
             <span>Strict End-to-End Matchmaking Privacy</span>
           </div>
-          <p className="leading-relaxed text-[11px]">
+          <p className="leading-relaxed text-[0.75rem]">
             Your details are kept strictly offline from public search and are only handled by our human matchmaking team.
           </p>
         </div>
@@ -1587,7 +1614,7 @@ export const ProfileFormPage: React.FC = () => {
 
       {/* Footer */}
       <footer className="py-6 text-center text-xs text-stone-400 border-t border-stone-200 bg-white">
-        <div className="max-w-4xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="max-w-4xl mx-auto px-5 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
           <p>© {new Date().getFullYear()} MySoulmates. All rights reserved.</p>
           <div className="flex items-center gap-3">
             <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-stone-600">

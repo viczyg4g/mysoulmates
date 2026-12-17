@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -36,6 +36,12 @@ import {
   deletePerson
 } from '../../services/adminService';
 import { AdminMemberAccessPanel } from '../../components/admin/AdminMemberAccessPanel';
+import {
+  DEFAULT_ADMIN_WHATSAPP_MESSAGE,
+  buildWhatsappLink,
+  fetchAdminAccessSettings,
+  fetchAdminMemberContact,
+} from '../../services/access';
 import { formatNaira, formatLagosDateTime, formatLagosDate } from '../../utils/format';
 import {
   ProfileDetailResult,
@@ -57,6 +63,11 @@ export const AdminProfileDetailPage: React.FC = () => {
   const [selectedPhotoIndex, setSelectedPhotoIndex] = useState(0);
   const [isLightBoxOpen, setIsLightBoxOpen] = useState(false);
   const [photoExpiryNotice, setPhotoExpiryNotice] = useState<string | null>(null);
+  // Photos that have already used their one fresh-link retry, and the ones
+  // that are permanently unavailable. Keeping this per index is what stops the
+  // old endless skeleton ↔ loaded loop.
+  const photoRetriedRef = useRef<Record<number, boolean>>({});
+  const [photoUnavailable, setPhotoUnavailable] = useState<Record<number, boolean>>({});
 
   // Form management state
   const [status, setStatus] = useState<ProfileStatus>('submitted');
@@ -102,6 +113,27 @@ export const AdminProfileDetailPage: React.FC = () => {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deletePreview, setDeletePreview] = useState<DeletePreviewResult | null>(null);
   const [isDeletePreviewLoading, setIsDeletePreviewLoading] = useState(false);
+
+  // Admin WhatsApp: the best phone on this member, and the editable template.
+  const [memberWhatsapp, setMemberWhatsapp] = useState<string | null>(null);
+  const [waTemplate, setWaTemplate] = useState(DEFAULT_ADMIN_WHATSAPP_MESSAGE);
+
+  useEffect(() => {
+    if (!id) return;
+    let cancelled = false;
+    (async () => {
+      const [contact, settings] = await Promise.all([
+        fetchAdminMemberContact(id),
+        fetchAdminAccessSettings(),
+      ]);
+      if (cancelled) return;
+      setMemberWhatsapp(contact.data?.whatsapp ?? null);
+      if (settings.data?.whatsappMessage) setWaTemplate(settings.data.whatsappMessage);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
 
   const handleOpenDeleteModal = async () => {
     if (!data?.profile?.id) {
@@ -195,11 +227,17 @@ export const AdminProfileDetailPage: React.FC = () => {
     setIsLinkLoading(false);
   };
 
-  const fetchProfile = async () => {
+  const fetchProfile = async (options: { silent?: boolean } = {}) => {
     if (!id) return;
-    setIsLoading(true);
-    setError(null);
-    setPhotoExpiryNotice(null);
+    // A silent refresh (fresh photo links) never drops the page back to its
+    // skeleton: the profile stays on screen while the links are renewed.
+    if (!options.silent) {
+      setIsLoading(true);
+      setError(null);
+      setPhotoExpiryNotice(null);
+      photoRetriedRef.current = {};
+      setPhotoUnavailable({});
+    }
 
     const res = await getAdminProfile(id);
     if (res.error) {
@@ -257,11 +295,22 @@ export const AdminProfileDetailPage: React.FC = () => {
     setIsWithdrawing(false);
   };
 
-  // Handle photo failure / expiration
-  const handlePhotoLoadError = () => {
-    setPhotoExpiryNotice('Photo links expire after 10 minutes. Refreshing signed image links…');
-    // Auto refresh profile to get fresh signed URLs
-    fetchProfile();
+  // Handle photo failure / expiration.
+  //
+  // One retry with a freshly signed URL for this photo only, never a page
+  // reload. If the fresh link also fails the photo is genuinely broken, so we
+  // say so and stop asking.
+  const handlePhotoLoadError = (index: number) => {
+    if (!photoRetriedRef.current[index]) {
+      photoRetriedRef.current[index] = true;
+      setPhotoExpiryNotice('Refreshing this photo link…');
+      void fetchProfile({ silent: true }).then(() => {
+        setTimeout(() => setPhotoExpiryNotice(null), 1500);
+      });
+      return;
+    }
+    setPhotoExpiryNotice(null);
+    setPhotoUnavailable((current) => ({ ...current, [index]: true }));
   };
 
   const handleCopyText = (text: string, label: string) => {
@@ -334,7 +383,7 @@ export const AdminProfileDetailPage: React.FC = () => {
   if (error || !data) {
     return (
       <div className="max-w-md mx-auto my-12 bg-raised rounded-lg p-8 border border-hairline text-center space-y-4 shadow-raise">
-        <h2 className="font-serif text-xl font-bold text-ink">
+        <h2 className="font-display text-xl font-bold text-ink">
           Unable to Load Profile
         </h2>
         <p className="text-xs text-ink-muted">{error || 'Profile not found.'}</p>
@@ -347,7 +396,7 @@ export const AdminProfileDetailPage: React.FC = () => {
           </Link>
           <button
             type="button"
-            onClick={fetchProfile}
+            onClick={() => fetchProfile()}
             className="px-4 py-2 rounded-md bg-ink text-white text-xs font-semibold"
           >
             Retry
@@ -371,17 +420,44 @@ export const AdminProfileDetailPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <Link
           to="/admin/profiles"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted hover:text-ink transition-colors"
+          className="inline-flex items-center gap-2 text-xs font-semibold text-ink-muted hover:text-ink transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to All Profiles</span>
         </Link>
 
         <div className="flex items-center gap-2">
+          {(() => {
+            const link = buildWhatsappLink({
+              phone: memberWhatsapp,
+              fullName: profile.full_name,
+              template: waTemplate,
+            });
+            return link ? (
+              <a
+                href={link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-md bg-trust px-3 py-2 text-xs font-semibold text-white shadow-raise hover:brightness-95"
+                title={`WhatsApp ${memberWhatsapp}`}
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                <span>Message on WhatsApp</span>
+              </a>
+            ) : (
+              <span
+                className="inline-flex cursor-not-allowed items-center gap-2 rounded-md border border-hairline bg-sunken px-3 py-2 text-xs font-semibold text-ink-faint"
+                title="No phone number on this account"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                <span>no number</span>
+              </span>
+            );
+          })()}
           <button
             type="button"
-            onClick={fetchProfile}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-hairline bg-raised text-xs font-semibold text-ink-soft hover:bg-sunken"
+            onClick={() => fetchProfile()}
+            className="inline-flex items-center gap-2 px-3 py-2 rounded-md border border-hairline bg-raised text-xs font-semibold text-ink-soft hover:bg-sunken"
             title="Refresh profile details"
           >
             <RefreshCw className="w-3.5 h-3.5" />
@@ -400,7 +476,7 @@ export const AdminProfileDetailPage: React.FC = () => {
 
       {/* EXPIRY NOTICE */}
       {photoExpiryNotice && (
-        <div className="p-3.5 rounded-md bg-gold-soft border border-gold-line text-gold text-xs flex items-center gap-2">
+        <div className="p-4 rounded-md bg-gold-soft border border-gold-line text-gold text-xs flex items-center gap-2">
           <Info className="w-4 h-4 text-gold shrink-0" />
           <span>{photoExpiryNotice}</span>
         </div>
@@ -418,7 +494,7 @@ export const AdminProfileDetailPage: React.FC = () => {
               <span className="text-xs font-semibold text-sunken0 uppercase tracking-wider">
                 Photographs ({photo_urls.length})
               </span>
-              <span className="text-[11px] text-ink-faint font-mono">
+              <span className="text-[0.75rem] text-ink-faint font-mono">
                 10-min signed link
               </span>
             </div>
@@ -427,17 +503,30 @@ export const AdminProfileDetailPage: React.FC = () => {
               <div className="space-y-3">
                 {/* Main Selected Image */}
                 <div className="relative aspect-square rounded-md overflow-hidden bg-sunken border border-hairline group">
-                  <img
-                    src={photo_urls[selectedPhotoIndex]}
-                    alt={`${profile.full_name} photo ${selectedPhotoIndex + 1}`}
-                    onError={handlePhotoLoadError}
-                    className="w-full h-full object-cover cursor-pointer"
-                    onClick={() => setIsLightBoxOpen(true)}
-                  />
+                  {photoUnavailable[selectedPhotoIndex] ? (
+                    <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-5 text-center">
+                      <AlertTriangle className="h-6 w-6 text-gold" />
+                      <p className="text-xs font-semibold text-ink">Photo unavailable</p>
+                      <p className="font-mono text-[0.75rem] leading-relaxed text-ink-faint break-all">
+                        {profile.photo_paths?.[selectedPhotoIndex] || 'No path stored'}
+                      </p>
+                      <p className="text-[0.75rem] text-ink-faint">
+                        The file could not be opened. The rest of this profile is unaffected.
+                      </p>
+                    </div>
+                  ) : (
+                    <img
+                      src={photo_urls[selectedPhotoIndex]}
+                      alt={`${profile.full_name} photo ${selectedPhotoIndex + 1}`}
+                      onError={() => handlePhotoLoadError(selectedPhotoIndex)}
+                      className="w-full h-full object-cover cursor-pointer"
+                      onClick={() => setIsLightBoxOpen(true)}
+                    />
+                  )}
                   <button
                     type="button"
                     onClick={() => setIsLightBoxOpen(true)}
-                    className="absolute bottom-2 right-2 p-1.5 rounded-md bg-ink/80 hover:bg-ink text-white backdrop-blur-sm shadow-raise transition-transform active:scale-95 cursor-pointer"
+                    className="absolute bottom-2 right-2 p-2 rounded-md bg-ink/80 hover:bg-ink text-white backdrop-blur-sm shadow-raise transition-transform active:scale-95 cursor-pointer"
                     title="Enlarge photograph"
                   >
                     <Maximize2 className="w-4 h-4" />
@@ -511,11 +600,11 @@ export const AdminProfileDetailPage: React.FC = () => {
             {lead?.whatsapp ? (
               <div className="p-4 rounded-md bg-trust-soft/60 border border-trust-soft space-y-3">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 text-emerald-950 font-semibold text-xs">
+                  <div className="flex items-center gap-2 text-emerald-950 font-semibold text-xs">
                     <MessageCircle className="w-4 h-4 text-trust" />
                     <span>WhatsApp Number</span>
                   </div>
-                  <span className="text-[10px] font-mono text-trust bg-raised px-2 py-0.5 rounded border border-trust-soft">
+                  <span className="text-[0.75rem] font-mono text-trust bg-raised px-2 py-1 rounded border border-trust-soft">
                     +{cleanPhone}
                   </span>
                 </div>
@@ -525,7 +614,7 @@ export const AdminProfileDetailPage: React.FC = () => {
                     href={whatsAppDirectUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-md bg-trust hover:bg-trust text-white font-semibold text-xs shadow-raise transition-all"
+                    className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-3 rounded-md bg-trust hover:bg-trust text-white font-semibold text-xs shadow-raise transition-all"
                   >
                     <MessageCircle className="w-3.5 h-3.5" />
                     <span>Open WhatsApp</span>
@@ -534,7 +623,7 @@ export const AdminProfileDetailPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleCopyText(`+${cleanPhone}`, 'whatsapp')}
-                    className="px-3 py-2.5 rounded-md border border-emerald-300 bg-raised hover:bg-trust-soft text-emerald-950 text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer"
+                    className="px-3 py-3 rounded-md border border-emerald-300 bg-raised hover:bg-trust-soft text-emerald-950 text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer"
                     title="Copy phone number"
                   >
                     {copiedField === 'whatsapp' ? (
@@ -553,16 +642,16 @@ export const AdminProfileDetailPage: React.FC = () => {
 
             {/* Email */}
             {lead?.email && (
-              <div className="p-3.5 rounded-md bg-sunken border border-hairline space-y-2 text-xs">
+              <div className="p-4 rounded-md bg-sunken border border-hairline space-y-2 text-xs">
                 <div className="flex items-center justify-between text-ink-muted">
-                  <div className="flex items-center gap-1.5 font-medium">
+                  <div className="flex items-center gap-2 font-medium">
                     <Mail className="w-3.5 h-3.5 text-ink-faint" />
                     <span>Email Address</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleCopyText(lead.email!, 'email')}
-                    className="text-[11px] font-semibold text-brand hover:underline flex items-center gap-1 cursor-pointer"
+                    className="text-[0.75rem] font-semibold text-brand hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     {copiedField === 'email' ? 'Copied' : 'Copy'}
                   </button>
@@ -574,7 +663,7 @@ export const AdminProfileDetailPage: React.FC = () => {
             {/* Plan and Payment Summary */}
             <div className="p-4 rounded-md bg-sunken border border-hairline space-y-2 text-xs">
               <div className="flex items-center justify-between text-ink-muted font-semibold border-b border-hairline pb-2">
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   <CreditCard className="w-3.5 h-3.5 text-sunken0" />
                   <span>Membership Plan</span>
                 </div>
@@ -584,13 +673,13 @@ export const AdminProfileDetailPage: React.FC = () => {
               </div>
               <div className="flex items-center justify-between pt-1">
                 <span className="text-sunken0">Amount Paid:</span>
-                <span className="font-serif font-bold text-ink">
+                <span className="font-display font-bold text-ink">
                   {formatNaira(payment?.amount_ngn)}
                 </span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-sunken0">Paid Date:</span>
-                <span className="font-mono text-[11px] text-ink-soft">
+                <span className="font-mono text-[0.75rem] text-ink-soft">
                   {formatLagosDateTime(payment?.paid_at)}
                 </span>
               </div>
@@ -606,10 +695,10 @@ export const AdminProfileDetailPage: React.FC = () => {
           <div className="bg-raised rounded-lg p-6 border border-hairline shadow-raise flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink">
+                <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink">
                   {profile.full_name}
                 </h1>
-                <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-sunken text-ink-soft">
+                <span className="text-xs font-mono font-semibold px-2 py-1 rounded bg-sunken text-ink-soft">
                   {profile.genotype}
                 </span>
               </div>
@@ -619,7 +708,7 @@ export const AdminProfileDetailPage: React.FC = () => {
             </div>
 
             <div className="text-left sm:text-right">
-              <span className="text-[10px] font-semibold uppercase text-ink-faint block">
+              <span className="text-[0.75rem] font-semibold uppercase text-ink-faint block">
                 Current Status
               </span>
               <span className="font-bold text-sm uppercase tracking-wider font-mono text-brand-deep">
@@ -633,13 +722,13 @@ export const AdminProfileDetailPage: React.FC = () => {
 
           {/* Personal Details */}
           <div className="bg-raised rounded-lg p-6 border border-hairline shadow-raise space-y-4">
-            <h2 className="font-serif text-lg font-bold text-ink border-b border-sunken pb-3">
+            <h2 className="font-display text-lg font-bold text-ink border-b border-sunken pb-3">
               Personal Background
             </h2>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs">
               <div>
-                <span className="text-[10px] uppercase font-semibold text-ink-faint block">
+                <span className="text-[0.75rem] uppercase font-semibold text-ink-faint block">
                   Gender
                 </span>
                 <span className="font-semibold text-ink capitalize">
@@ -648,7 +737,7 @@ export const AdminProfileDetailPage: React.FC = () => {
               </div>
 
               <div>
-                <span className="text-[10px] uppercase font-semibold text-ink-faint block">
+                <span className="text-[0.75rem] uppercase font-semibold text-ink-faint block">
                   Age
                 </span>
                 <span className="font-semibold text-ink">
@@ -657,7 +746,7 @@ export const AdminProfileDetailPage: React.FC = () => {
               </div>
 
               <div>
-                <span className="text-[10px] uppercase font-semibold text-ink-faint block">
+                <span className="text-[0.75rem] uppercase font-semibold text-ink-faint block">
                   Genotype
                 </span>
                 <span className="font-mono font-bold text-ink">
@@ -666,7 +755,7 @@ export const AdminProfileDetailPage: React.FC = () => {
               </div>
 
               <div>
-                <span className="text-[10px] uppercase font-semibold text-ink-faint block">
+                <span className="text-[0.75rem] uppercase font-semibold text-ink-faint block">
                   State of Origin
                 </span>
                 <span className="font-semibold text-ink">
@@ -675,7 +764,7 @@ export const AdminProfileDetailPage: React.FC = () => {
               </div>
 
               <div>
-                <span className="text-[10px] uppercase font-semibold text-ink-faint block">
+                <span className="text-[0.75rem] uppercase font-semibold text-ink-faint block">
                   State of Residence
                 </span>
                 <span className="font-semibold text-ink">
@@ -684,7 +773,7 @@ export const AdminProfileDetailPage: React.FC = () => {
               </div>
 
               <div>
-                <span className="text-[10px] uppercase font-semibold text-ink-faint block">
+                <span className="text-[0.75rem] uppercase font-semibold text-ink-faint block">
                   Country
                 </span>
                 <span className="font-semibold text-ink">
@@ -693,7 +782,7 @@ export const AdminProfileDetailPage: React.FC = () => {
               </div>
 
               <div>
-                <span className="text-[10px] uppercase font-semibold text-ink-faint block">
+                <span className="text-[0.75rem] uppercase font-semibold text-ink-faint block">
                   Religion
                 </span>
                 <span className="font-semibold text-ink">
@@ -702,7 +791,7 @@ export const AdminProfileDetailPage: React.FC = () => {
               </div>
 
               <div>
-                <span className="text-[10px] uppercase font-semibold text-ink-faint block">
+                <span className="text-[0.75rem] uppercase font-semibold text-ink-faint block">
                   Denomination
                 </span>
                 <span className="font-semibold text-ink">
@@ -711,7 +800,7 @@ export const AdminProfileDetailPage: React.FC = () => {
               </div>
 
               <div>
-                <span className="text-[10px] uppercase font-semibold text-ink-faint block">
+                <span className="text-[0.75rem] uppercase font-semibold text-ink-faint block">
                   Education
                 </span>
                 <span className="font-semibold text-ink">
@@ -720,7 +809,7 @@ export const AdminProfileDetailPage: React.FC = () => {
               </div>
 
               <div className="col-span-2 sm:col-span-3">
-                <span className="text-[10px] uppercase font-semibold text-ink-faint block">
+                <span className="text-[0.75rem] uppercase font-semibold text-ink-faint block">
                   Occupation / Career Field
                 </span>
                 <span className="font-semibold text-ink text-sm">
@@ -732,7 +821,7 @@ export const AdminProfileDetailPage: React.FC = () => {
 
           {/* Short Bio */}
           <div className="bg-raised rounded-lg p-6 border border-hairline shadow-raise space-y-3">
-            <h2 className="font-serif text-lg font-bold text-ink border-b border-sunken pb-3">
+            <h2 className="font-display text-lg font-bold text-ink border-b border-sunken pb-3">
               About Member (Bio)
             </h2>
             <div className="p-4 rounded-md bg-sunken border border-hairline text-ink-soft text-xs sm:text-sm leading-relaxed whitespace-pre-wrap font-sans">
@@ -742,13 +831,13 @@ export const AdminProfileDetailPage: React.FC = () => {
 
           {/* Partner Preferences */}
           <div className="bg-raised rounded-lg p-6 border border-hairline shadow-raise space-y-4">
-            <h2 className="font-serif text-lg font-bold text-ink border-b border-sunken pb-3">
+            <h2 className="font-display text-lg font-bold text-ink border-b border-sunken pb-3">
               Partner Preferences
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-              <div className="p-3.5 rounded-md bg-sunken border border-sunken space-y-1">
-                <span className="text-[10px] uppercase font-semibold text-ink-faint block">
+              <div className="p-4 rounded-md bg-sunken border border-sunken space-y-1">
+                <span className="text-[0.75rem] uppercase font-semibold text-ink-faint block">
                   Preferred Age Range
                 </span>
                 <p className="font-semibold text-ink">
@@ -757,8 +846,8 @@ export const AdminProfileDetailPage: React.FC = () => {
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-md bg-sunken border border-sunken space-y-1">
-                <span className="text-[10px] uppercase font-semibold text-ink-faint block">
+              <div className="p-4 rounded-md bg-sunken border border-sunken space-y-1">
+                <span className="text-[0.75rem] uppercase font-semibold text-ink-faint block">
                   Faith Requirement
                 </span>
                 <p className="font-semibold text-ink capitalize">
@@ -768,8 +857,8 @@ export const AdminProfileDetailPage: React.FC = () => {
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-md bg-sunken border border-sunken space-y-1">
-                <span className="text-[10px] uppercase font-semibold text-ink-faint block">
+              <div className="p-4 rounded-md bg-sunken border border-sunken space-y-1">
+                <span className="text-[0.75rem] uppercase font-semibold text-ink-faint block">
                   Genotype Compatibility
                 </span>
                 <p className="font-semibold text-ink">
@@ -779,8 +868,8 @@ export const AdminProfileDetailPage: React.FC = () => {
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-md bg-sunken border border-sunken space-y-1">
-                <span className="text-[10px] uppercase font-semibold text-ink-faint block">
+              <div className="p-4 rounded-md bg-sunken border border-sunken space-y-1">
+                <span className="text-[0.75rem] uppercase font-semibold text-ink-faint block">
                   Location Preference
                 </span>
                 <p className="font-semibold text-ink capitalize">
@@ -791,10 +880,10 @@ export const AdminProfileDetailPage: React.FC = () => {
 
             {profile.partner_preferences?.notes && (
               <div className="pt-2">
-                <span className="text-[10px] uppercase font-semibold text-ink-faint block mb-1">
+                <span className="text-[0.75rem] uppercase font-semibold text-ink-faint block mb-1">
                   Additional Notes on Desired Partner
                 </span>
-                <div className="p-3.5 rounded-md bg-sunken border border-hairline text-xs text-ink-soft leading-relaxed">
+                <div className="p-4 rounded-md bg-sunken border border-hairline text-xs text-ink-soft leading-relaxed">
                   {profile.partner_preferences.notes}
                 </div>
               </div>
@@ -804,14 +893,14 @@ export const AdminProfileDetailPage: React.FC = () => {
           {/* Quiz & Intentionality Summary */}
           {lead?.quiz_answers && (
             <div className="bg-raised rounded-lg p-6 border border-hairline shadow-raise space-y-3">
-              <h2 className="font-serif text-lg font-bold text-ink border-b border-sunken pb-3">
+              <h2 className="font-display text-lg font-bold text-ink border-b border-sunken pb-3">
                 Intentionality Quiz Answers
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 {Object.entries(lead.quiz_answers).map(([key, value]) => (
                   <div key={key} className="p-3 rounded-md bg-sunken border border-sunken">
-                    <span className="text-[10px] uppercase font-semibold text-ink-faint block capitalize">
+                    <span className="text-[0.75rem] uppercase font-semibold text-ink-faint block capitalize">
                       {key.replace(/_/g, ' ')}
                     </span>
                     <span className="font-medium text-ink-soft">
@@ -828,12 +917,12 @@ export const AdminProfileDetailPage: React.FC = () => {
           {/* ========================================================= */}
           <div className="bg-raised rounded-lg p-6 border border-hairline shadow-raise space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-sunken pb-3">
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-md bg-gold-soft text-gold flex items-center justify-center shrink-0">
                   <LinkIcon className="w-5 h-5" />
                 </div>
                 <div>
-                  <h2 className="font-serif text-lg font-bold text-ink">
+                  <h2 className="font-display text-lg font-bold text-ink">
                     Member Access Link & WhatsApp Invitation
                   </h2>
                   <p className="text-xs text-sunken0">
@@ -855,13 +944,13 @@ export const AdminProfileDetailPage: React.FC = () => {
             </div>
 
             {profile.status !== 'approved' ? (
-              <div className="p-4 rounded-md bg-sunken border border-hairline text-xs text-ink-muted flex items-start gap-2.5">
-                <Info className="w-4 h-4 text-ink-faint shrink-0 mt-0.5" />
+              <div className="p-4 rounded-md bg-sunken border border-hairline text-xs text-ink-muted flex items-start gap-3">
+                <Info className="w-4 h-4 text-ink-faint shrink-0 mt-1" />
                 <div>
                   <p className="font-medium text-ink-soft">
                     Member access link is disabled until profile is approved.
                   </p>
-                  <p className="text-sunken0 mt-0.5">
+                  <p className="text-sunken0 mt-1">
                     Approve this member&apos;s profile to generate their private access link and dispatch match notifications.
                   </p>
                 </div>
@@ -886,7 +975,7 @@ export const AdminProfileDetailPage: React.FC = () => {
               <div className="space-y-4">
                 {/* Link input + Copy */}
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted mb-1">
+                  <label className="block text-[0.75rem] font-semibold uppercase tracking-wider text-ink-muted mb-1">
                     Private Member Access URL
                   </label>
                   <div className="flex items-center gap-2">
@@ -894,7 +983,7 @@ export const AdminProfileDetailPage: React.FC = () => {
                       type="text"
                       readOnly
                       value={memberLink}
-                      className="flex-1 px-3.5 py-2.5 rounded-md border border-hairline bg-sunken text-xs font-mono text-ink-soft select-all"
+                      className="flex-1 px-4 py-3 rounded-md border border-hairline bg-sunken text-xs font-mono text-ink-soft select-all"
                     />
                     <button
                       type="button"
@@ -903,7 +992,7 @@ export const AdminProfileDetailPage: React.FC = () => {
                         setCopiedLink(true);
                         setTimeout(() => setCopiedLink(false), 2500);
                       }}
-                      className="px-4 py-2.5 rounded-md border border-hairline hover:bg-sunken text-xs font-semibold text-ink-soft flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="px-4 py-3 rounded-md border border-hairline hover:bg-sunken text-xs font-semibold text-ink-soft flex items-center gap-2 transition-colors cursor-pointer"
                     >
                       {copiedLink ? <Check className="w-3.5 h-3.5 text-trust" /> : <Copy className="w-3.5 h-3.5" />}
                       <span>{copiedLink ? 'Copied' : 'Copy link'}</span>
@@ -914,12 +1003,12 @@ export const AdminProfileDetailPage: React.FC = () => {
                 {/* WhatsApp Message Composer */}
                 <div className="p-4 rounded-md bg-[#F0FDF4] border border-trust-soft/80 space-y-3">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-950">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-emerald-950">
                       <MessageCircle className="w-4 h-4 text-trust" />
                       <span>WhatsApp Invitation Message</span>
                     </div>
                     {lead?.whatsapp && (
-                      <span className="text-[11px] font-mono text-trust">
+                      <span className="text-[0.75rem] font-mono text-trust">
                         To: {lead.whatsapp}
                       </span>
                     )}
@@ -929,7 +1018,7 @@ export const AdminProfileDetailPage: React.FC = () => {
                     Hello {profile.full_name.trim().split(' ')[0]}, you have new introductions on your MySoulmates page: {memberLink} Please keep this link private.
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
                     {lead?.whatsapp ? (
                       <a
                         href={`https://wa.me/${lead.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(
@@ -937,7 +1026,7 @@ export const AdminProfileDetailPage: React.FC = () => {
                         )}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-trust hover:bg-trust text-white text-xs font-semibold shadow-raise transition-all"
+                        className="inline-flex items-center gap-2 px-4 py-3 rounded-md bg-trust hover:bg-trust text-white text-xs font-semibold shadow-raise transition-all"
                       >
                         <MessageCircle className="w-3.5 h-3.5 text-trust-soft" />
                         <span>Open WhatsApp</span>
@@ -955,7 +1044,7 @@ export const AdminProfileDetailPage: React.FC = () => {
                         setCopiedMessage(true);
                         setTimeout(() => setCopiedMessage(false), 2500);
                       }}
-                      className="px-3.5 py-2.5 rounded-md border border-emerald-300 hover:bg-trust-soft text-xs font-semibold text-emerald-950 flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="px-4 py-3 rounded-md border border-emerald-300 hover:bg-trust-soft text-xs font-semibold text-emerald-950 flex items-center gap-2 transition-colors cursor-pointer"
                     >
                       {copiedMessage ? <Check className="w-3.5 h-3.5 text-trust" /> : <Copy className="w-3.5 h-3.5" />}
                       <span>{copiedMessage ? 'Copied' : 'Copy message'}</span>
@@ -969,14 +1058,14 @@ export const AdminProfileDetailPage: React.FC = () => {
           {/* ========================================================= */}
           {/* STAGE 8A: INTRODUCTIONS & CURATED MATCHES */}
           {/* ========================================================= */}
-          <div className="bg-raised rounded-lg p-6 border border-hairline shadow-raise space-y-5">
+          <div className="bg-raised rounded-lg p-6 border border-hairline shadow-raise space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-sunken pb-4">
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-md bg-brand-soft text-brand flex items-center justify-center shrink-0">
                   <Sparkles className="w-5 h-5" />
                 </div>
                 <div>
-                  <h2 className="font-serif text-xl font-bold text-ink">
+                  <h2 className="font-display text-xl font-bold text-ink">
                     Introductions & Curated Matches
                   </h2>
                   <p className="text-xs text-sunken0">
@@ -988,7 +1077,7 @@ export const AdminProfileDetailPage: React.FC = () => {
               <div>
                 <Link
                   to={`/admin/profiles/${profile.id}/matches`}
-                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-md text-xs font-bold transition-all shadow-raise ${
+                  className={`inline-flex items-center gap-2 px-4 py-3 rounded-md text-xs font-bold transition-all shadow-raise ${
                     profile.status !== 'approved'
                       ? 'bg-sunken text-ink-faint border border-hairline cursor-not-allowed pointer-events-none'
                       : 'bg-brand hover:bg-brand-deep text-white active:scale-95'
@@ -1009,7 +1098,7 @@ export const AdminProfileDetailPage: React.FC = () => {
                       {entitlement.plan_name}
                     </span>
                     <span
-                      className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                      className={`text-[0.75rem] font-semibold px-2 py-1 rounded-full ${
                         entitlement.is_active
                           ? 'bg-trust-soft text-trust'
                           : 'bg-brand-soft text-brand'
@@ -1089,7 +1178,7 @@ export const AdminProfileDetailPage: React.FC = () => {
 
                 {/* Blocked or Warning notices */}
                 {entitlement.blocked_reason && (
-                  <div className="mt-2 p-2.5 rounded-md bg-gold-soft border border-gold-line text-gold text-xs flex items-center gap-2">
+                  <div className="mt-2 p-3 rounded-md bg-gold-soft border border-gold-line text-gold text-xs flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 text-gold shrink-0" />
                     <span>
                       {entitlement.blocked_reason === 'not_approved' &&
@@ -1122,7 +1211,7 @@ export const AdminProfileDetailPage: React.FC = () => {
                   type="button"
                   onClick={fetchIntroductions}
                   disabled={isIntrosLoading}
-                  className="text-[11px] text-sunken0 hover:text-ink-soft flex items-center gap-1 cursor-pointer"
+                  className="text-[0.75rem] text-sunken0 hover:text-ink-soft flex items-center gap-1 cursor-pointer"
                 >
                   <RefreshCw className={`w-3 h-3 ${isIntrosLoading ? 'animate-spin' : ''}`} />
                   <span>Refresh</span>
@@ -1160,7 +1249,7 @@ export const AdminProfileDetailPage: React.FC = () => {
               ) : (
                 <div className="overflow-x-auto rounded-md border border-hairline">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-sunken border-b border-hairline text-ink-muted uppercase text-[10px] font-semibold">
+                    <thead className="bg-sunken border-b border-hairline text-ink-muted uppercase text-[0.75rem] font-semibold">
                       <tr>
                         <th className="py-3 px-3">Candidate</th>
                         <th className="py-3 px-3">Date Shown</th>
@@ -1189,7 +1278,7 @@ export const AdminProfileDetailPage: React.FC = () => {
                           </td>
                           <td className="py-3 px-3 whitespace-nowrap">
                             <span
-                              className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                              className={`inline-block px-2 py-1 rounded-full text-[0.75rem] font-bold uppercase tracking-wider ${
                                 intro.status === 'shown'
                                   ? 'bg-gold-soft text-gold'
                                   : intro.status === 'interested'
@@ -1207,21 +1296,21 @@ export const AdminProfileDetailPage: React.FC = () => {
                           <td className="py-3 px-3 whitespace-nowrap">
                             {intro.seen_at ? (
                               <span
-                                className="inline-flex items-center gap-1 text-[11px] font-medium text-trust bg-trust-soft px-2 py-0.5 rounded-sm border border-trust-soft"
+                                className="inline-flex items-center gap-1 text-[0.75rem] font-medium text-trust bg-trust-soft px-2 py-1 rounded-sm border border-trust-soft"
                                 title={`Opened on ${formatLagosDateTime(intro.seen_at)}`}
                               >
                                 <Check className="w-3 h-3 text-trust" />
                                 <span>Seen</span>
                               </span>
                             ) : (
-                              <span className="text-[11px] text-ink-faint font-mono">
+                              <span className="text-[0.75rem] text-ink-faint font-mono">
                                 Not seen yet
                               </span>
                             )}
                           </td>
                           <td className="py-3 px-3 whitespace-nowrap">
                             <span
-                              className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase font-mono tracking-wider ${
+                              className={`inline-block px-2 py-1 rounded text-[0.75rem] font-bold uppercase font-mono tracking-wider ${
                                 intro.desk_status === 'forwarded'
                                   ? 'bg-blue-100 text-blue-800'
                                   : intro.desk_status === 'dismissed'
@@ -1253,7 +1342,7 @@ export const AdminProfileDetailPage: React.FC = () => {
                                   setWithdrawTarget(intro);
                                   setWithdrawError(null);
                                 }}
-                                className="text-ink-muted hover:text-brand font-semibold text-[11px] underline cursor-pointer"
+                                className="text-ink-muted hover:text-brand font-semibold text-[0.75rem] underline cursor-pointer"
                               >
                                 Withdraw
                               </button>
@@ -1273,22 +1362,22 @@ export const AdminProfileDetailPage: React.FC = () => {
           {/* ========================================================= */}
           <form
             onSubmit={handleSaveClick}
-            className="bg-raised rounded-lg p-6 border-2 border-hairline-strong shadow-raise space-y-5"
+            className="bg-raised rounded-lg p-6 border-2 border-hairline-strong shadow-raise space-y-6"
           >
             <div className="flex items-center justify-between border-b border-hairline pb-3">
               <div className="flex items-center gap-2">
                 <Shield className="w-5 h-5 text-brand" />
-                <h2 className="font-serif text-xl font-bold text-ink">
+                <h2 className="font-display text-xl font-bold text-ink">
                   Matchmaker Review & Evaluation
                 </h2>
               </div>
-              <span className="text-[11px] font-mono text-sunken0">
+              <span className="text-[0.75rem] font-mono text-sunken0">
                 Action will be logged
               </span>
             </div>
 
             {saveError && (
-              <div className="p-3.5 rounded-md bg-brand-soft border border-brand-line text-brand text-xs flex items-center gap-2">
+              <div className="p-4 rounded-md bg-brand-soft border border-brand-line text-brand text-xs flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 text-brand shrink-0" />
                 <span>{saveError}</span>
               </div>
@@ -1332,7 +1421,7 @@ export const AdminProfileDetailPage: React.FC = () => {
             </div>
 
             {/* Admin Notes */}
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <label className="block text-xs font-semibold uppercase tracking-wider text-ink-soft">
                   Internal Matchmaker Notes
@@ -1372,13 +1461,13 @@ export const AdminProfileDetailPage: React.FC = () => {
       {/* ========================================================= */}
       {/* STAGE 6D: DANGER ZONE */}
       {/* ========================================================= */}
-      <div className="mt-8 rounded-lg border-2 border-brand-line bg-brand-soft/40 p-6 sm:p-7 shadow-raise">
+      <div className="mt-8 rounded-lg border-2 border-brand-line bg-brand-soft/40 p-6 sm:p-6 shadow-raise">
         <div className="flex items-start gap-4">
           <div className="w-10 h-10 rounded-md bg-brand-soft text-brand flex items-center justify-center shrink-0">
             <AlertTriangle className="w-5 h-5" />
           </div>
           <div className="space-y-1 flex-1">
-            <h3 className="text-base font-bold text-brand-deep font-serif">Danger Zone</h3>
+            <h3 className="text-base font-bold text-brand-deep font-display">Danger Zone</h3>
             <p className="text-xs text-brand leading-relaxed">
               Irreversible administrative operations. Use extreme caution when resetting or deleting member records.
             </p>
@@ -1402,7 +1491,7 @@ export const AdminProfileDetailPage: React.FC = () => {
                 setResetConfirmInput('');
                 setResetError(null);
               }}
-              className="py-2.5 px-4 rounded-md border border-brand-line bg-raised hover:bg-brand-soft text-brand text-xs font-semibold shrink-0 transition-colors shadow-raise cursor-pointer"
+              className="py-3 px-4 rounded-md border border-brand-line bg-raised hover:bg-brand-soft text-brand text-xs font-semibold shrink-0 transition-colors shadow-raise cursor-pointer"
             >
               Reset Profile
             </button>
@@ -1421,7 +1510,7 @@ export const AdminProfileDetailPage: React.FC = () => {
             <button
               type="button"
               onClick={handleOpenDeleteModal}
-              className="py-2.5 px-4 rounded-md bg-brand hover:bg-brand-deep text-white text-xs font-semibold shrink-0 transition-colors shadow-raise cursor-pointer flex items-center gap-1.5"
+              className="py-3 px-4 rounded-md bg-brand hover:bg-brand-deep text-white text-xs font-semibold shrink-0 transition-colors shadow-raise cursor-pointer flex items-center gap-2"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Delete Person Completely</span>
@@ -1439,7 +1528,7 @@ export const AdminProfileDetailPage: React.FC = () => {
           onClick={() => setIsLightBoxOpen(false)}
         >
           <div
-            className="relative max-w-4xl max-h-[90vh] flex flex-col items-center"
+            className="relative max-w-4xl max-h-[90svh] flex flex-col items-center"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Close Button */}
@@ -1455,7 +1544,7 @@ export const AdminProfileDetailPage: React.FC = () => {
             <img
               src={photo_urls[selectedPhotoIndex]}
               alt={`${profile.full_name} full view`}
-              className="max-h-[80vh] max-w-full rounded-md object-contain shadow-2xl"
+              className="max-h-[80svh] max-w-full rounded-md object-contain shadow-2xl"
             />
 
             {/* Nav controls */}
@@ -1495,13 +1584,13 @@ export const AdminProfileDetailPage: React.FC = () => {
       {/* ========================================================= */}
       {showRejectModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-raised rounded-lg p-6 sm:p-7 max-w-md w-full border border-hairline shadow-lift space-y-4">
+          <div className="bg-raised rounded-lg p-6 sm:p-6 max-w-md w-full border border-hairline shadow-lift space-y-4">
             <div className="w-12 h-12 rounded-full bg-brand-soft text-brand mx-auto flex items-center justify-center">
               <AlertTriangle className="w-6 h-6" />
             </div>
 
             <div className="text-center space-y-1">
-              <h3 className="font-serif text-xl font-bold text-ink">
+              <h3 className="font-display text-xl font-bold text-ink">
                 Confirm Rejection
               </h3>
               <p className="text-xs sm:text-sm text-ink-muted leading-relaxed">
@@ -1513,7 +1602,7 @@ export const AdminProfileDetailPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowRejectModal(false)}
-                className="flex-1 py-2.5 rounded-md border border-hairline text-ink-soft hover:bg-sunken text-xs font-semibold"
+                className="flex-1 py-3 rounded-md border border-hairline text-ink-soft hover:bg-sunken text-xs font-semibold"
               >
                 Cancel
               </button>
@@ -1521,7 +1610,7 @@ export const AdminProfileDetailPage: React.FC = () => {
                 type="button"
                 onClick={performSave}
                 disabled={isSaving}
-                className="flex-1 py-2.5 rounded-md bg-ink hover:bg-ink text-white text-xs font-semibold"
+                className="flex-1 py-3 rounded-md bg-ink hover:bg-ink text-white text-xs font-semibold"
               >
                 {isSaving ? 'Updating...' : 'Yes, Reject Profile'}
               </button>
@@ -1535,13 +1624,13 @@ export const AdminProfileDetailPage: React.FC = () => {
       {/* ========================================================= */}
       {withdrawTarget && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-raised rounded-lg p-6 sm:p-7 max-w-md w-full border border-hairline shadow-lift space-y-4">
+          <div className="bg-raised rounded-lg p-6 sm:p-6 max-w-md w-full border border-hairline shadow-lift space-y-4">
             <div className="w-12 h-12 rounded-full bg-gold-soft text-gold mx-auto flex items-center justify-center">
               <RotateCcw className="w-6 h-6" />
             </div>
 
             <div className="text-center space-y-1">
-              <h3 className="font-serif text-xl font-bold text-ink">
+              <h3 className="font-display text-xl font-bold text-ink">
                 Withdraw Introduction?
               </h3>
               <p className="text-xs sm:text-sm text-ink-muted leading-relaxed">
@@ -1569,7 +1658,7 @@ export const AdminProfileDetailPage: React.FC = () => {
                   setWithdrawError(null);
                 }}
                 disabled={isWithdrawing}
-                className="flex-1 py-2.5 rounded-md border border-hairline text-ink-soft hover:bg-sunken text-xs font-semibold"
+                className="flex-1 py-3 rounded-md border border-hairline text-ink-soft hover:bg-sunken text-xs font-semibold"
               >
                 Cancel
               </button>
@@ -1577,7 +1666,7 @@ export const AdminProfileDetailPage: React.FC = () => {
                 type="button"
                 onClick={handleWithdrawConfirm}
                 disabled={isWithdrawing}
-                className="flex-1 py-2.5 rounded-md bg-brand hover:bg-brand-deep text-white text-xs font-semibold flex items-center justify-center gap-1.5"
+                className="flex-1 py-3 rounded-md bg-brand hover:bg-brand-deep text-white text-xs font-semibold flex items-center justify-center gap-2"
               >
                 {isWithdrawing && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                 <span>{isWithdrawing ? 'Withdrawing...' : 'Yes, Withdraw'}</span>
@@ -1592,13 +1681,13 @@ export const AdminProfileDetailPage: React.FC = () => {
       {/* ========================================================= */}
       {showResetModal && data && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-raised rounded-lg p-6 sm:p-7 max-w-md w-full border border-hairline shadow-2xl space-y-4">
+          <div className="bg-raised rounded-lg p-6 sm:p-6 max-w-md w-full border border-hairline shadow-2xl space-y-4">
             <div className="w-12 h-12 rounded-full bg-brand-soft text-brand mx-auto flex items-center justify-center">
               <RotateCcw className="w-6 h-6" />
             </div>
 
             <div className="text-center space-y-1">
-              <h3 className="font-serif text-xl font-bold text-ink">
+              <h3 className="font-display text-xl font-bold text-ink">
                 Reset Profile for {data.profile.full_name}?
               </h3>
               <p className="text-xs sm:text-sm text-ink-muted leading-relaxed">
@@ -1618,7 +1707,7 @@ export const AdminProfileDetailPage: React.FC = () => {
               </div>
             )}
 
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <label className="block text-xs font-semibold text-ink-soft">
                 Type <span className="font-mono text-brand font-bold">DELETE</span> to confirm:
               </label>
@@ -1640,7 +1729,7 @@ export const AdminProfileDetailPage: React.FC = () => {
                   setResetError(null);
                 }}
                 disabled={isResetting}
-                className="flex-1 py-2.5 rounded-md border border-hairline text-ink-soft hover:bg-sunken text-xs font-semibold"
+                className="flex-1 py-3 rounded-md border border-hairline text-ink-soft hover:bg-sunken text-xs font-semibold"
               >
                 Cancel
               </button>
@@ -1648,7 +1737,7 @@ export const AdminProfileDetailPage: React.FC = () => {
                 type="button"
                 onClick={handleConfirmReset}
                 disabled={isResetting || resetConfirmInput.trim() !== 'DELETE'}
-                className="flex-1 py-2.5 rounded-md bg-brand hover:bg-brand-deep disabled:bg-hairline disabled:text-ink-faint text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
+                className="flex-1 py-3 rounded-md bg-brand hover:bg-brand-deep disabled:bg-hairline disabled:text-ink-faint text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
               >
                 {isResetting && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                 <span>{isResetting ? 'Resetting...' : 'Reset Profile'}</span>
@@ -1663,13 +1752,13 @@ export const AdminProfileDetailPage: React.FC = () => {
       {/* ========================================================= */}
       {showDeleteModal && data && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-raised rounded-lg p-6 sm:p-7 max-w-lg w-full border border-hairline shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+          <div className="bg-raised rounded-lg p-6 sm:p-6 max-w-lg w-full border border-hairline shadow-2xl space-y-4 max-h-[90svh] overflow-y-auto">
             <div className="w-12 h-12 rounded-full bg-brand-soft text-brand mx-auto flex items-center justify-center">
               <AlertOctagon className="w-6 h-6" />
             </div>
 
             <div className="text-center space-y-1">
-              <h3 className="font-serif text-xl font-bold text-ink">
+              <h3 className="font-display text-xl font-bold text-ink">
                 Permanently Delete {deletePreview?.first_name || data.profile.full_name}?
               </h3>
               <p className="text-xs text-ink-muted leading-relaxed">
@@ -1685,8 +1774,8 @@ export const AdminProfileDetailPage: React.FC = () => {
             ) : deletePreview ? (
               <div className="space-y-4">
                 {/* Dependency breakdown */}
-                <div className="rounded-md border border-hairline bg-sunken/70 p-3.5 space-y-2">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-sunken0">
+                <div className="rounded-md border border-hairline bg-sunken/70 p-4 space-y-2">
+                  <div className="text-[0.75rem] font-bold uppercase tracking-wider text-sunken0">
                     Records marked for deletion:
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-xs">
@@ -1719,8 +1808,8 @@ export const AdminProfileDetailPage: React.FC = () => {
 
                 {/* Warning: Released match */}
                 {deletePreview.in_released_pair && (
-                  <div className="p-3 rounded-md bg-gold-soft border border-gold text-gold text-xs flex items-start gap-2.5">
-                    <AlertTriangle className="w-4 h-4 text-gold shrink-0 mt-0.5" />
+                  <div className="p-3 rounded-md bg-gold-soft border border-gold text-gold text-xs flex items-start gap-3">
+                    <AlertTriangle className="w-4 h-4 text-gold shrink-0 mt-1" />
                     <p className="leading-relaxed">
                       <strong>Active Match Warning:</strong> This member has active mutual matches where contact details were already released to counterparties.
                     </p>
@@ -1729,12 +1818,12 @@ export const AdminProfileDetailPage: React.FC = () => {
 
                 {/* Warning: Paid member */}
                 {deletePreview.has_paid_payment && (
-                  <div className="p-3.5 rounded-md bg-brand-soft border border-brand-line space-y-2.5 text-xs text-brand-deep">
+                  <div className="p-4 rounded-md bg-brand-soft border border-brand-line space-y-3 text-xs text-brand-deep">
                     <div className="flex items-start gap-2 font-semibold text-brand">
-                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                      <AlertTriangle className="w-4 h-4 shrink-0 mt-1" />
                       <span>Financial Record Warning: Member has completed payments</span>
                     </div>
-                    <p className="text-[11px] text-brand leading-relaxed">
+                    <p className="text-[0.75rem] text-brand leading-relaxed">
                       Deleting this person erases their transaction records from active reports.
                     </p>
                     <label className="flex items-start gap-2 pt-1 cursor-pointer">
@@ -1742,15 +1831,15 @@ export const AdminProfileDetailPage: React.FC = () => {
                         type="checkbox"
                         checked={includePaidCheckbox}
                         onChange={(e) => setIncludePaidCheckbox(e.target.checked)}
-                        className="mt-0.5 rounded border-brand-line text-brand focus:ring-brand"
+                        className="mt-1 rounded border-brand-line text-brand focus:ring-brand"
                       />
-                      <span className="text-[11px] font-medium text-brand">
+                      <span className="text-[0.75rem] font-medium text-brand">
                         I confirm I want to delete this person even though they have paid payments.
                       </span>
                     </label>
 
-                    <div className="pt-1.5 space-y-1">
-                      <label className="block text-[11px] font-semibold text-brand">
+                    <div className="pt-2 space-y-1">
+                      <label className="block text-[0.75rem] font-semibold text-brand">
                         Type first name (<span className="font-mono font-bold">{deletePreview.first_name}</span>) to confirm:
                       </label>
                       <input
@@ -1758,7 +1847,7 @@ export const AdminProfileDetailPage: React.FC = () => {
                         value={deleteNameInput}
                         onChange={(e) => setDeleteNameInput(e.target.value)}
                         placeholder={deletePreview.first_name}
-                        className="w-full px-3 py-1.5 rounded-md border border-brand-line text-xs bg-raised focus:outline-none focus:ring-2 focus:ring-brand font-mono"
+                        className="w-full px-3 py-2 rounded-md border border-brand-line text-xs bg-raised focus:outline-none focus:ring-2 focus:ring-brand font-mono"
                       />
                     </div>
                   </div>
@@ -1782,7 +1871,7 @@ export const AdminProfileDetailPage: React.FC = () => {
                   setDeleteError(null);
                 }}
                 disabled={isDeleting}
-                className="flex-1 py-2.5 rounded-md border border-hairline text-ink-soft hover:bg-sunken text-xs font-semibold"
+                className="flex-1 py-3 rounded-md border border-hairline text-ink-soft hover:bg-sunken text-xs font-semibold"
               >
                 Cancel
               </button>
@@ -1798,7 +1887,7 @@ export const AdminProfileDetailPage: React.FC = () => {
                       deleteNameInput.trim().toLowerCase() !== deletePreview.first_name.trim().toLowerCase())
                   )
                 }
-                className="flex-1 py-2.5 rounded-md bg-brand hover:bg-brand-deep disabled:bg-hairline disabled:text-ink-faint text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
+                className="flex-1 py-3 rounded-md bg-brand hover:bg-brand-deep disabled:bg-hairline disabled:text-ink-faint text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
               >
                 {isDeleting && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                 <span>{isDeleting ? 'Deleting...' : 'Permanently Delete'}</span>

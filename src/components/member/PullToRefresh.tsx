@@ -264,7 +264,7 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({ children, onRefres
       {failure && (
         <div
           role="alert"
-          className="fixed bottom-24 left-1/2 z-[70] w-[min(20rem,calc(100vw-2rem))] -translate-x-1/2 rounded-full border border-hairline bg-raised px-4 py-2.5 text-center text-[0.78rem] font-medium text-ink shadow-raise md:bottom-6"
+          className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+7rem)] left-1/2 z-[70] w-[min(20rem,calc(100vw-2rem))] -translate-x-1/2 rounded-full border border-hairline bg-raised px-4 py-3 text-center text-[0.75rem] font-medium text-ink shadow-raise md:bottom-6"
         >
           Couldn't refresh. Check your connection.
         </div>

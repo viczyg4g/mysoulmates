@@ -183,7 +183,7 @@ export const WatermarkedPhotoCanvas: React.FC<WatermarkedPhotoCanvasProps> = ({
   // If candidate has no photos
   if (!photoUrls || photoUrls.length === 0) {
     return (
-      <div className={`aspect-[4/3] rounded-xl bg-stone-100 border border-stone-200 flex flex-col items-center justify-center text-stone-400 gap-1.5 p-4 ${className}`}>
+      <div className={`aspect-[4/3] rounded-xl bg-stone-100 border border-stone-200 flex flex-col items-center justify-center text-stone-400 gap-2 p-4 ${className}`}>
         <ImageIcon className="w-6 h-6 text-stone-300" />
         <span className="text-xs font-medium">No photo</span>
       </div>
@@ -224,7 +224,7 @@ export const WatermarkedPhotoCanvas: React.FC<WatermarkedPhotoCanvasProps> = ({
         {isLoading && (
           <div className="absolute inset-0 bg-stone-900/60 backdrop-blur-xs flex flex-col items-center justify-center text-white text-xs gap-2 z-10">
             <RefreshCw className="w-5 h-5 animate-spin text-amber-300" />
-            <span className="font-mono text-[11px]">Loading photo…</span>
+            <span className="font-mono text-[0.75rem]">Loading photo…</span>
           </div>
         )}
 
@@ -234,7 +234,7 @@ export const WatermarkedPhotoCanvas: React.FC<WatermarkedPhotoCanvasProps> = ({
             <span className="text-xs font-semibold text-rose-900">
               Photo unavailable
             </span>
-            <p className="text-[11px] text-stone-500 max-w-xs">
+            <p className="text-[0.75rem] text-stone-500 max-w-xs">
               Link may have expired or network failed.
             </p>
             {onReload && (
@@ -244,7 +244,7 @@ export const WatermarkedPhotoCanvas: React.FC<WatermarkedPhotoCanvasProps> = ({
                   e.stopPropagation();
                   onReload();
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-900 text-white text-xs font-semibold hover:bg-rose-900 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-stone-900 text-white text-xs font-semibold hover:bg-rose-900 transition-colors cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Tap to reload</span>
@@ -268,7 +268,7 @@ export const WatermarkedPhotoCanvas: React.FC<WatermarkedPhotoCanvasProps> = ({
 
         {/* Hover zoom indicator */}
         {!isLoading && !isError && (
-          <div className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/50 text-white/90 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+          <div className="absolute top-2 right-2 p-2 rounded-lg bg-black/50 text-white/90 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
             <ZoomIn className="w-3.5 h-3.5" />
           </div>
         )}
@@ -312,7 +312,7 @@ export const WatermarkedPhotoCanvas: React.FC<WatermarkedPhotoCanvasProps> = ({
               title={`View photo ${idx + 1}`}
             />
           ))}
-          <span className="text-[10px] font-mono text-stone-400 ml-1">
+          <span className="text-[0.75rem] font-mono text-stone-400 ml-1">
             {activeIndex + 1}/{photoUrls.length}
           </span>
         </div>
@@ -346,14 +346,14 @@ export const WatermarkedPhotoCanvas: React.FC<WatermarkedPhotoCanvasProps> = ({
 
           {/* Canvas in Center */}
           <div
-            className="flex-1 flex items-center justify-center max-w-4xl max-h-[80vh] mx-auto w-full relative"
+            className="flex-1 flex items-center justify-center max-w-4xl max-h-[80svh] mx-auto w-full relative"
             onClick={(e) => e.stopPropagation()}
           >
             <canvas
               ref={fullScreenCanvasRef}
               draggable={false}
               onContextMenu={(e) => e.preventDefault()}
-              className="max-w-full max-h-[75vh] object-contain rounded-xl shadow-2xl select-none"
+              className="max-w-full max-h-[75svh] object-contain rounded-xl shadow-2xl select-none"
               style={{
                 userSelect: 'none',
                 WebkitTouchCallout: 'none',
@@ -383,7 +383,7 @@ export const WatermarkedPhotoCanvas: React.FC<WatermarkedPhotoCanvasProps> = ({
           </div>
 
           {/* Bottom Notice */}
-          <div className="text-center text-[11px] text-stone-400 max-w-md mx-auto">
+          <div className="text-center text-[0.75rem] text-stone-400 max-w-md mx-auto">
             Protected view • Watermarked for confidential member review only
           </div>
         </div>

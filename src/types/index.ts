@@ -56,6 +56,10 @@ export interface Plan {
   sort_order: number;
   is_featured: boolean;
   is_active: boolean;
+  is_paid?: boolean;
+  badge_color?: string | null;
+  badge_check_color?: string | null;
+  badge_name?: string | null;
   created_at?: string;
 }
 

@@ -16,7 +16,7 @@ export const ContactPreferenceCards: React.FC<Props> = ({
   disabled = false,
   name = 'contact-preference',
 }) => (
-  <div className="space-y-2.5" role="radiogroup" aria-label="How people reach you">
+  <div className="space-y-3" role="radiogroup" aria-label="How people reach you">
     {CONTACT_PREFERENCES.map((option) => {
       const selected = value === option.value;
       return (
@@ -27,30 +27,30 @@ export const ContactPreferenceCards: React.FC<Props> = ({
           aria-checked={selected}
           disabled={disabled}
           onClick={() => onChange(option.value)}
-          className={`flex w-full items-start gap-3 rounded-lg border p-3.5 text-left transition-colors disabled:opacity-60 ${
+          className={`flex w-full items-start gap-3 rounded-lg border p-4 text-left transition-colors disabled:opacity-60 ${
             selected
               ? 'border-brand bg-brand-soft/60'
               : 'border-hairline bg-raised hover:border-brand/40 hover:bg-ivory'
           }`}
         >
-          <span className="mt-0.5 text-[1.05rem] leading-none" aria-hidden="true">
+          <span className="mt-1 text-[1.05rem] leading-none" aria-hidden="true">
             {option.emoji}
           </span>
           <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-center gap-2">
-              <span className="text-[0.88rem] font-semibold text-ink">{option.title}</span>
+              <span className="text-[0.875rem] font-semibold text-ink">{option.title}</span>
               {option.recommended && (
-                <span className="rounded-full bg-brand px-2 py-0.5 text-[0.6rem] font-semibold uppercase tracking-[0.06em] text-white">
+                <span className="rounded-full bg-brand px-2 py-1 text-[0.75rem] font-semibold uppercase tracking-[0.06em] text-white">
                   Recommended
                 </span>
               )}
             </span>
-            <span className="mt-1 block text-[0.78rem] leading-relaxed text-ink-muted">
+            <span className="mt-1 block text-[0.75rem] leading-relaxed text-ink-muted">
               {option.description}
             </span>
           </span>
           <span
-            className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+            className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
               selected ? 'border-brand bg-brand text-white' : 'border-hairline-strong bg-raised'
             }`}
             aria-hidden="true"

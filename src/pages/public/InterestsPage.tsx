@@ -3,10 +3,12 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, Heart, Loader2, MapPin, MessageCircle, UserRound } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MemberShell } from '../../components/member/MemberShell';
+import { BadgeCheck } from '../../components/member/BadgeCheck';
 import { PullToRefresh } from '../../components/member/PullToRefresh';
 import { BackButton } from '../../components/BackButton';
 import { memberKeys } from '../../lib/queryClient';
 import { useMemberIdentity } from '../../hooks/useMemberData';
+import { useBadgeColors } from '../../hooks/useBadge';
 import { signedPhotoUrls } from '../../services/memberProfile';
 import {
   fetchContact,
@@ -28,6 +30,8 @@ const TABS: { key: Tab; label: string }[] = [
 
 interface Row extends InterestItem {
   photoUrl: string | null;
+  badgeColor?: string | null;
+  badgeCheckColor?: string | null;
 }
 
 function firstName(name: string) {
@@ -41,7 +45,7 @@ const InterestRow: React.FC<{
   onAnswer: (id: string, accept: boolean) => void;
   onConnect: (item: Row) => void;
 }> = ({ item, tab, busyId, onAnswer, onConnect }) => (
-  <div className="flex items-start gap-3 rounded-lg border border-hairline bg-raised p-3.5">
+  <div className="flex items-start gap-3 rounded-lg border border-hairline bg-raised p-4">
     <Link
       to={`/mates/${item.profile_id}`}
       className="h-14 w-14 shrink-0 overflow-hidden rounded-full bg-sunken ring-1 ring-hairline"
@@ -66,12 +70,19 @@ const InterestRow: React.FC<{
 
     <div className="min-w-0 flex-1">
       <div className="flex flex-wrap items-baseline gap-x-2">
-        <Link to={`/mates/${item.profile_id}`} className="text-[0.9rem] font-semibold text-ink hover:underline">
+        <Link to={`/mates/${item.profile_id}`} className="flex items-center gap-2 text-[0.875rem] font-semibold text-ink hover:underline">
           {firstName(item.full_name)}
           {item.age ? `, ${item.age}` : ''}
+          {item.verified && (
+            <BadgeCheck
+              size={14}
+              color={item.badgeColor || '#3B82F6'}
+              checkColor={item.badgeCheckColor || '#FFFFFF'}
+            />
+          )}
         </Link>
         {item.state_of_residence && (
-          <span className="inline-flex items-center gap-0.5 text-[0.7rem] text-ink-faint">
+          <span className="inline-flex items-center gap-1 text-[0.75rem] text-ink-faint">
             <MapPin className="h-3 w-3" /> {item.state_of_residence}
           </span>
         )}
@@ -79,12 +90,12 @@ const InterestRow: React.FC<{
       {item.occupation && <p className="text-[0.75rem] text-ink-muted">{item.occupation}</p>}
 
       {item.note && (
-        <p className="mt-1.5 rounded-sm bg-ivory px-2.5 py-1.5 text-[0.76rem] leading-relaxed text-ink-soft">
+        <p className="mt-2 rounded-sm bg-ivory px-3 py-2 text-[0.75rem] leading-relaxed text-ink-soft">
           “{item.note}”
         </p>
       )}
 
-      <p className="mt-1.5 text-[0.68rem] text-ink-faint">
+      <p className="mt-2 text-[0.75rem] text-ink-faint">
         {tab === 'sent'
           ? item.status === 'admin_reviewing' || item.status === 'admin_rejected'
             ? 'Introduction requested'
@@ -100,7 +111,7 @@ const InterestRow: React.FC<{
             type="button"
             onClick={() => onAnswer(item.interest_id, true)}
             disabled={busyId === item.interest_id}
-            className="btn-primary !min-h-[36px] flex-1 !text-[0.78rem] disabled:opacity-60"
+            className="btn-primary !min-h-[36px] flex-1 !text-[0.75rem] disabled:opacity-60"
           >
             {busyId === item.interest_id ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -113,7 +124,7 @@ const InterestRow: React.FC<{
             type="button"
             onClick={() => onAnswer(item.interest_id, false)}
             disabled={busyId === item.interest_id}
-            className="btn-quiet !min-h-[36px] flex-1 !text-[0.78rem]"
+            className="btn-quiet !min-h-[36px] flex-1 !text-[0.75rem]"
           >
             Not now
           </button>
@@ -121,7 +132,7 @@ const InterestRow: React.FC<{
       )}
 
       {tab === 'received' && item.status === 'accepted' && (
-        <p className="mt-2 inline-flex items-center gap-1 text-[0.72rem] font-medium text-trust">
+        <p className="mt-2 inline-flex items-center gap-1 text-[0.75rem] font-medium text-trust">
           <Check className="h-3.5 w-3.5" /> Connected
         </p>
       )}
@@ -130,7 +141,7 @@ const InterestRow: React.FC<{
         <button
           type="button"
           onClick={() => onConnect(item)}
-          className="btn-secondary mt-2 !min-h-[36px] !text-[0.78rem]"
+          className="btn-secondary mt-2 !min-h-[36px] !text-[0.75rem]"
         >
           <MessageCircle className="h-3.5 w-3.5" /> Connect on WhatsApp
         </button>
@@ -140,9 +151,9 @@ const InterestRow: React.FC<{
 );
 
 const RowSkeletons = () => (
-  <div className="space-y-2.5" aria-hidden>
+  <div className="space-y-3" aria-hidden>
     {Array.from({ length: 3 }).map((_, index) => (
-      <div key={index} className="flex items-start gap-3 rounded-lg border border-hairline bg-raised p-3.5">
+      <div key={index} className="flex items-start gap-3 rounded-lg border border-hairline bg-raised p-4">
         <div className="h-14 w-14 shrink-0 animate-pulse rounded-full bg-sunken" />
         <div className="flex-1 space-y-2 py-1">
           <div className="h-3 w-1/3 animate-pulse rounded bg-sunken" />
@@ -230,13 +241,26 @@ export const InterestsPage: React.FC = () => {
   const data: MyInterests = interestsQuery.data?.data ?? { received: [], sent: [], connected: [] };
   const photos = interestsQuery.data?.photos ?? {};
 
+  const colorIds = useMemo(
+    () =>
+      [
+        ...new Set(
+          [...data.received, ...data.sent, ...data.connected].map((item) => item.profile_id)
+        ),
+      ],
+    [data]
+  );
+  const badgeColors = useBadgeColors(colorIds);
+
   const rows = useMemo<Row[]>(
     () =>
       data[tab].map((item) => ({
         ...item,
         photoUrl: item.photo_path ? photos[item.photo_path] ?? null : null,
+        badgeColor: badgeColors.data?.[item.profile_id]?.badge_color,
+        badgeCheckColor: badgeColors.data?.[item.profile_id]?.badge_check_color,
       })),
-    [data, photos, tab]
+    [data, photos, tab, badgeColors.data]
   );
 
   /** Pull refreshes every tab at once — the query holds all three lists. */
@@ -254,15 +278,15 @@ export const InterestsPage: React.FC = () => {
   return (
     <MemberShell active="discover">
       <PullToRefresh onRefresh={refreshInterests}>
-      <div className="shell py-5 sm:py-8">
+      <div className="shell py-6 sm:py-8">
         <div className="mx-auto max-w-2xl">
           <BackButton label="Back" fallback="/dashboard" className="mb-3" />
 
           <p className="eyebrow">Connections</p>
-          <h1 className="mt-1 font-serif text-[clamp(1.5rem,4.5vw,1.9rem)] font-semibold leading-tight tracking-[-0.02em] text-ink">
+          <h1 className="mt-1 font-display text-[clamp(1.5rem,4.5vw,1.9rem)] font-semibold leading-tight tracking-[-0.02em] text-ink">
             Interests
           </h1>
-          <p className="mt-1.5 text-[0.86rem] leading-relaxed text-ink-muted">
+          <p className="mt-2 text-[0.875rem] leading-relaxed text-ink-muted">
             You decide who reaches you. Nobody sees your WhatsApp number until you accept.
           </p>
 
@@ -274,13 +298,13 @@ export const InterestsPage: React.FC = () => {
                 role="tab"
                 aria-selected={tab === item.key}
                 onClick={() => setTab(item.key)}
-                className={`flex-1 rounded-full px-2 py-1.5 text-[0.76rem] font-semibold transition-colors ${
+                className={`flex-1 rounded-full px-2 py-2 text-[0.75rem] font-semibold transition-colors ${
                   tab === item.key ? 'bg-brand text-white' : 'text-ink-muted hover:bg-ivory'
                 }`}
               >
                 {item.label}
                 {counts[item.key] > 0 && (
-                  <span className={`ml-1 text-[0.66rem] ${tab === item.key ? 'text-white/80' : 'text-ink-faint'}`}>
+                  <span className={`ml-1 text-[0.75rem] ${tab === item.key ? 'text-white/80' : 'text-ink-faint'}`}>
                     {counts[item.key]}
                   </span>
                 )}
@@ -289,17 +313,17 @@ export const InterestsPage: React.FC = () => {
           </div>
 
           {error && (
-            <p role="alert" className="mt-3 rounded-sm bg-brand-soft px-3 py-2 text-[0.78rem] text-brand">
+            <p role="alert" className="mt-3 rounded-sm bg-brand-soft px-3 py-2 text-[0.75rem] text-brand">
               {error}
             </p>
           )}
 
-          <div className="mt-4 space-y-2.5">
+          <div className="mt-4 space-y-3">
             {busy ? (
               <RowSkeletons />
             ) : interestsQuery.error ? (
-              <div className="rounded-lg border border-dashed border-hairline-strong bg-raised px-5 py-10 text-center">
-                <p className="text-[0.88rem] font-semibold text-ink">
+              <div className="rounded-lg border border-dashed border-hairline-strong bg-raised px-5 py-8 text-center">
+                <p className="text-[0.875rem] font-semibold text-ink">
                   Your interests did not load
                 </p>
                 <button
@@ -312,14 +336,14 @@ export const InterestsPage: React.FC = () => {
               </div>
             ) : rows.length === 0 ? (
               <div className="rounded-lg border border-dashed border-hairline-strong bg-raised px-5 py-12 text-center">
-                <p className="text-[0.88rem] font-semibold text-ink">
+                <p className="text-[0.875rem] font-semibold text-ink">
                   {tab === 'received'
                     ? 'No interests yet'
                     : tab === 'sent'
                       ? 'You have not sent an interest yet'
                       : 'No connections yet'}
                 </p>
-                <p className="mx-auto mt-1 max-w-xs text-[0.8rem] leading-relaxed text-ink-muted">
+                <p className="mx-auto mt-1 max-w-xs text-[0.75rem] leading-relaxed text-ink-muted">
                   {tab === 'received'
                     ? 'When someone taps “I’m interested” on your profile, they appear here.'
                     : tab === 'sent'
@@ -346,7 +370,7 @@ export const InterestsPage: React.FC = () => {
             )}
           </div>
 
-          <p className="mt-6 text-[0.72rem] leading-relaxed text-ink-faint">
+          <p className="mt-6 text-[0.75rem] leading-relaxed text-ink-faint">
             Take your time, meet in a public place first, and never send money to anyone you meet
             here.
           </p>

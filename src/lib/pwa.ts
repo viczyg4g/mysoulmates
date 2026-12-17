@@ -5,6 +5,8 @@
  * the event is captured at module load and components subscribe to it.
  */
 
+import { trackMetaCustom } from './metaPixel';
+
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
@@ -32,16 +34,21 @@ if (typeof window !== 'undefined') {
 
   window.addEventListener('appinstalled', () => {
     deferredPrompt = null;
+    rememberAppInstalled();
     try {
       localStorage.removeItem(INSTALL_DISMISSED_KEY);
     } catch {
       /* ignore */
     }
+    // The browser has confirmed the install — the only trustworthy signal.
+    trackMetaCustom('AppInstalled');
     notify();
   });
 }
 
 export const INSTALL_DISMISSED_KEY = 'mysoulmates-install-prompt-dismissed';
+/** Set once the browser confirms an install, so no surface offers it again. */
+const INSTALLED_KEY = 'mysoulmates-app-installed';
 const DISMISS_DAYS = 7;
 
 export function subscribeToInstallPrompt(listener: () => void): () => void {
@@ -67,6 +74,39 @@ export function isStandalone(): boolean {
 export function isIos(): boolean {
   if (typeof navigator === 'undefined') return false;
   return /iphone|ipad|ipod/i.test(navigator.userAgent);
+}
+
+/** iPhone, iPad or iPod — including iPadOS 13+, which reports itself as a Mac. */
+export function isAppleMobile(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent;
+  if (/iphone|ipad|ipod/i.test(ua)) return true;
+  return /macintosh/i.test(ua) && navigator.maxTouchPoints > 1;
+}
+
+/** Safari on iPhone/iPad is the only Apple browser that can add to the Home Screen. */
+export function isIosSafari(): boolean {
+  if (!isAppleMobile()) return false;
+  return !/crios|fxios|edgios|opios|mercury/i.test(navigator.userAgent);
+}
+
+/** Already installed: running as the app now, or installed from this browser before. */
+export function isAppInstalled(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (isStandalone()) return true;
+  try {
+    return localStorage.getItem(INSTALLED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function rememberAppInstalled(): void {
+  try {
+    localStorage.setItem(INSTALLED_KEY, '1');
+  } catch {
+    /* ignore */
+  }
 }
 
 /** Android/iOS browser tab vs. an already-installed home-screen app. */

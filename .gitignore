@@ -23,3 +23,13 @@ playwright-report/
 # Local review screenshots (never shipped)
 screenshots/
 .qa-*.mjs
+
+# Android TWA build workspace and signing material (never committed)
+.twa-build/
+android-keystore/
+*.keystore
+*.aab
+*.apk
+
+# Temporary: allow Vercel CLI to upload the test APK served from public/
+!public/app-release-signed.apk

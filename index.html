@@ -4,7 +4,6 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="referrer" content="no-referrer" />
-    <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#7A1B33" />
     <script>
       /* Applies the saved theme before anything paints, so a member who chose
@@ -38,9 +37,48 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <!-- Photos and member data are served from Supabase: warm DNS + TLS early -->
     <link rel="preconnect" href="https://apaibfzvbfkvguddbgcn.supabase.co" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- The web-font stylesheet is loaded without blocking the first paint, so a
+         phone on slow data sees the page (and the sign-up fork) straight away
+         and the fonts swap in when they arrive. -->
+    <link
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      onload="this.onload=null;this.rel='stylesheet'"
+    >
+    <noscript>
+      <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    </noscript>
+
+    <!-- Meta Pixel Code -->
+    <script>
+      /* Base code only: it loads the pixel and initialises it on every page.
+         PageView is fired by the React router (src/components/MetaPixelPageViews.tsx)
+         once per page and once per route change, so the first load is never
+         double-counted. */
+      !(function (f, b, e, v, n, t, s) {
+        if (f.fbq) return;
+        n = f.fbq = function () {
+          n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
+        };
+        if (!f._fbq) f._fbq = n;
+        n.push = n;
+        n.loaded = !0;
+        n.version = '2.0';
+        n.queue = [];
+        t = b.createElement(e);
+        t.async = !0;
+        t.src = v;
+        s = b.getElementsByTagName(e)[0];
+        s.parentNode.insertBefore(t, s);
+      })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+      fbq('init', '2267519820671629');
+    </script>
+    <!-- End Meta Pixel Code -->
+    <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@600,700&display=swap">
   </head>
   <body class="bg-ivory text-ink antialiased">
+    <noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=2267519820671629&ev=PageView&noscript=1" /></noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

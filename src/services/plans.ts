@@ -104,6 +104,10 @@ export async function fetchPlans(): Promise<{
         sort_order: Number(row.sort_order ?? 0),
         is_featured: Boolean(row.is_featured),
         is_active: Boolean(row.is_active),
+        is_paid: row.is_paid ?? parsedPrice > 0,
+        badge_color: row.badge_color ? String(row.badge_color) : null,
+        badge_check_color: row.badge_check_color ? String(row.badge_check_color) : null,
+        badge_name: row.badge_name ? String(row.badge_name) : null,
         created_at: row.created_at ? String(row.created_at) : undefined
       });
     }

@@ -15,6 +15,9 @@ export interface ProfileStatusResult {
   profile_submitted?: boolean;
   profile_status?: string | null;
   membership_active?: boolean;
+  /** Amount the verified payment was for, used by the Purchase pixel. */
+  amount_paid?: number;
+  paid_at?: string | null;
   error?: string;
 }
 
@@ -122,6 +125,8 @@ export async function fetchProfileStatus(token: string): Promise<ProfileStatusRe
       profile_submitted: Boolean(data.profile_submitted),
       profile_status: data.profile_status || null,
       membership_active: Boolean(data.membership_active),
+      amount_paid: Number(data.amount_paid || 0),
+      paid_at: data.paid_at || null,
     };
   } catch (err) {
     console.warn('Network issue checking profile status:', err);
@@ -186,23 +191,34 @@ export async function uploadPhotoToSignedPath(
     return { error: 'Supabase client is not available.' };
   }
 
-  try {
-    const { error } = await supabase.storage
-      .from('profile-photos')
-      .uploadToSignedUrl(path, signedToken, blob, {
-        contentType: 'image/jpeg',
-      });
+  let lastMessage = '';
 
-    if (error) {
+  // Weak networks are the normal case on a phone, so a failed PUT is retried
+  // before the member is told anything. The form keeps its photos throughout.
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      const { error } = await supabase.storage
+        .from('profile-photos')
+        .uploadToSignedUrl(path, signedToken, blob, {
+          contentType: 'image/jpeg',
+        });
+
+      if (!error) return {};
+
+      lastMessage = error.message || 'Failed to upload photo.';
       console.error('Storage upload error:', error);
-      return { error: error.message || 'Failed to upload photo.' };
+      if (/mime|content-type|policy|unauthori[sz]ed|not found/i.test(lastMessage)) break;
+    } catch (err: any) {
+      lastMessage = err?.message || 'Network error during photo upload.';
+      console.error('Unexpected upload exception:', err);
     }
-
-    return {};
-  } catch (err: any) {
-    console.error('Unexpected upload exception:', err);
-    return { error: err?.message || 'Network error during photo upload.' };
+    await new Promise((resolve) => setTimeout(resolve, 700 * attempt));
   }
+
+  const friendly = /fetch|network|timeout|load failed/i.test(lastMessage)
+    ? 'Your network is slow. Tap Retry.'
+    : 'We could not upload that photo. Tap Retry.';
+  return { error: friendly };
 }
 
 /**

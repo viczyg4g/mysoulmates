@@ -143,14 +143,14 @@ const PersonLine: React.FC<{
   url: string | null;
   whatsapp: string | null;
 }> = ({ role, name, age, occupation, state, url, whatsapp }) => (
-  <div className="flex min-w-0 items-center gap-2.5">
+  <div className="flex min-w-0 items-center gap-3">
     <Avatar name={name} url={url} />
     <div className="min-w-0">
       <p className="truncate text-sm font-semibold text-ink">{name || 'Unknown member'}</p>
-      <p className="truncate text-[11px] text-ink-faint">
+      <p className="truncate text-[0.75rem] text-ink-faint">
         {[age ? `${age}` : null, occupation, state].filter(Boolean).join(' · ') || 'No profile details'}
       </p>
-      <p className="font-mono text-[10px] uppercase tracking-wide text-sunken0">
+      <p className="font-mono text-[0.75rem] uppercase tracking-wide text-sunken0">
         {role === 'sender' ? 'Sent the interest' : 'Receiving'} ·{' '}
         {whatsapp ? 'WhatsApp on file' : 'No WhatsApp number'}
       </p>
@@ -236,7 +236,7 @@ export const AdminInterestsPage: React.FC = () => {
           <span className="font-mono text-xs font-semibold uppercase tracking-widest text-brand">
             Matchmaking desk
           </span>
-          <h1 className="font-serif text-2xl font-bold text-ink sm:text-3xl">Member interests</h1>
+          <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">Member interests</h1>
           <p className="max-w-2xl text-xs leading-relaxed text-ink-muted sm:text-sm">
             Every interest one member has shown in another, how the other person responded, and both
             WhatsApp numbers so you can step in when someone has not replied.
@@ -246,7 +246,7 @@ export const AdminInterestsPage: React.FC = () => {
           type="button"
           onClick={() => void load()}
           disabled={loading}
-          className="inline-flex items-center justify-center gap-1.5 rounded-md border border-hairline px-3.5 py-2.5 text-xs font-semibold text-ink-soft transition-colors hover:bg-sunken disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-2 rounded-md border border-hairline px-4 py-3 text-xs font-semibold text-ink-soft transition-colors hover:bg-sunken disabled:opacity-50"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           <span>Refresh</span>
@@ -255,38 +255,38 @@ export const AdminInterestsPage: React.FC = () => {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="rounded-lg border border-gold-line/70 bg-gold-soft/60 p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-gold">Awaiting reply</p>
-          <p className="mt-1 font-serif text-2xl font-bold text-ink">{counts.awaiting}</p>
-          <p className="text-[10px] text-ink-muted">No answer yet, or with the team</p>
+          <p className="text-[0.75rem] font-semibold uppercase tracking-wider text-gold">Awaiting reply</p>
+          <p className="mt-1 font-display text-2xl font-bold text-ink">{counts.awaiting}</p>
+          <p className="text-[0.75rem] text-ink-muted">No answer yet, or with the team</p>
         </div>
         <div className="rounded-lg border border-trust-soft bg-trust-soft/60 p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-trust">Accepted</p>
-          <p className="mt-1 font-serif text-2xl font-bold text-ink">{counts.accepted}</p>
-          <p className="text-[10px] text-ink-muted">Both said yes — connected</p>
+          <p className="text-[0.75rem] font-semibold uppercase tracking-wider text-trust">Accepted</p>
+          <p className="mt-1 font-display text-2xl font-bold text-ink">{counts.accepted}</p>
+          <p className="text-[0.75rem] text-ink-muted">Both said yes — connected</p>
         </div>
         <div className="rounded-lg border border-hairline bg-sunken p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-soft">
+          <p className="text-[0.75rem] font-semibold uppercase tracking-wider text-ink-soft">
             Not interested
           </p>
-          <p className="mt-1 font-serif text-2xl font-bold text-ink">{counts.declined}</p>
-          <p className="text-[10px] text-ink-muted">Declined or turned down by the team</p>
+          <p className="mt-1 font-display text-2xl font-bold text-ink">{counts.declined}</p>
+          <p className="text-[0.75rem] text-ink-muted">Declined or turned down by the team</p>
         </div>
         <div className="rounded-lg border border-hairline bg-sunken p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-soft">Expired</p>
-          <p className="mt-1 font-serif text-2xl font-bold text-ink">{counts.expired}</p>
-          <p className="text-[10px] text-ink-muted">14 days passed with no reply</p>
+          <p className="text-[0.75rem] font-semibold uppercase tracking-wider text-ink-soft">Expired</p>
+          <p className="mt-1 font-display text-2xl font-bold text-ink">{counts.expired}</p>
+          <p className="text-[0.75rem] text-ink-muted">14 days passed with no reply</p>
         </div>
       </div>
 
       {error && (
-        <div className="flex items-start gap-2 rounded-md border border-brand-line bg-brand-soft px-3 py-2.5 text-sm text-brand-deep">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+        <div className="flex items-start gap-2 rounded-md border border-brand-line bg-brand-soft px-3 py-3 text-sm text-brand-deep">
+          <AlertCircle className="mt-1 h-4 w-4 shrink-0" />
           <p>{error}</p>
         </div>
       )}
 
       <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {FILTERS.map((option) => {
             const count =
               option.key === 'all'
@@ -303,7 +303,7 @@ export const AdminInterestsPage: React.FC = () => {
                 key={option.key}
                 type="button"
                 onClick={() => setFilter(option.key)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                className={`rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
                   filter === option.key
                     ? 'bg-brand text-white'
                     : 'border border-hairline bg-raised text-ink-soft hover:bg-sunken'
@@ -322,7 +322,7 @@ export const AdminInterestsPage: React.FC = () => {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search a member's name"
-            className="w-full rounded-md border border-hairline bg-raised py-2.5 pl-9 pr-3 text-sm text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none"
+            className="w-full rounded-md border border-hairline bg-raised py-3 pl-8 pr-3 text-sm text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none"
           />
         </label>
       </div>
@@ -332,7 +332,7 @@ export const AdminInterestsPage: React.FC = () => {
           <Loader2 className="h-6 w-6 animate-spin text-brand" />
         </div>
       ) : visible.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-hairline-strong bg-raised px-5 py-14 text-center">
+        <div className="rounded-lg border border-dashed border-hairline-strong bg-raised px-5 py-12 text-center">
           <Heart className="mx-auto h-6 w-6 text-brand" />
           <p className="mt-2 text-sm font-semibold text-ink">
             {search.trim() ? 'No interest matches that name' : 'Nothing in this queue'}
@@ -363,13 +363,13 @@ export const AdminInterestsPage: React.FC = () => {
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <span
-                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${meta.className}`}
+                    className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[0.75rem] font-semibold ${meta.className}`}
                   >
                     <StatusIcon className="h-3 w-3" />
                     {meta.label}
                   </span>
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-ink-faint">
-                    <span className="rounded-full border border-hairline px-2 py-0.5 font-semibold text-ink-soft">
+                  <div className="flex flex-wrap items-center gap-2 text-[0.75rem] text-ink-faint">
+                    <span className="rounded-full border border-hairline px-2 py-1 font-semibold text-ink-soft">
                       {item.type === 'intro_request' ? 'Team introduction' : 'Direct interest'}
                     </span>
                     <span>Sent {formatLagosDateTime(item.created_at)}</span>
@@ -419,13 +419,13 @@ export const AdminInterestsPage: React.FC = () => {
                         href={nudge}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-md bg-trust px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-800"
+                        className="inline-flex items-center gap-2 rounded-md bg-trust px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-800"
                       >
                         <MessageCircle className="h-3.5 w-3.5" />
                         Nudge {firstName(item.receiver?.full_name)} on WhatsApp
                       </a>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 rounded-md border border-hairline bg-sunken px-3 py-2 text-xs font-semibold text-ink-faint">
+                      <span className="inline-flex items-center gap-2 rounded-md border border-hairline bg-sunken px-3 py-2 text-xs font-semibold text-ink-faint">
                         <MessageCircle className="h-3.5 w-3.5" />
                         No WhatsApp number for {firstName(item.receiver?.full_name)}
                       </span>
@@ -437,7 +437,7 @@ export const AdminInterestsPage: React.FC = () => {
                       href={senderWa}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-md border border-hairline px-3 py-2 text-xs font-semibold text-ink-soft transition-colors hover:bg-sunken"
+                      className="inline-flex items-center gap-2 rounded-md border border-hairline px-3 py-2 text-xs font-semibold text-ink-soft transition-colors hover:bg-sunken"
                     >
                       <MessageCircle className="h-3.5 w-3.5" />
                       WhatsApp {firstName(item.sender?.full_name)}
@@ -449,7 +449,7 @@ export const AdminInterestsPage: React.FC = () => {
                       href={receiverWa}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-md border border-hairline px-3 py-2 text-xs font-semibold text-ink-soft transition-colors hover:bg-sunken"
+                      className="inline-flex items-center gap-2 rounded-md border border-hairline px-3 py-2 text-xs font-semibold text-ink-soft transition-colors hover:bg-sunken"
                     >
                       <MessageCircle className="h-3.5 w-3.5" />
                       WhatsApp {firstName(item.receiver?.full_name)}
@@ -459,7 +459,7 @@ export const AdminInterestsPage: React.FC = () => {
                   {item.type === 'intro_request' && (
                     <Link
                       to="/admin/introductions"
-                      className="inline-flex items-center gap-1.5 rounded-md border border-hairline px-3 py-2 text-xs font-semibold text-brand transition-colors hover:bg-brand-soft"
+                      className="inline-flex items-center gap-2 rounded-md border border-hairline px-3 py-2 text-xs font-semibold text-brand transition-colors hover:bg-brand-soft"
                     >
                       Review in Introductions
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -479,7 +479,7 @@ export const AdminInterestsPage: React.FC = () => {
         </div>
       )}
 
-      <p className="pb-2 text-center text-[11px] text-ink-faint">
+      <p className="pb-2 text-center text-[0.75rem] text-ink-faint">
         Showing {visible.length} of {items.length} interests · open WhatsApp on the desk phone to send
         a nudge.
       </p>

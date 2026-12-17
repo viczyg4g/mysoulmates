@@ -51,7 +51,7 @@ const toDraft = (pkg: AdminBoostPackage): DraftPackage => ({
 });
 
 const inputClass =
-  'w-full rounded-md border border-hairline-strong bg-raised px-2.5 py-1.5 text-xs text-ink focus:outline-none focus:ring-2 focus:ring-brand';
+  'w-full rounded-md border border-hairline-strong bg-raised px-3 py-2 text-xs text-ink focus:outline-none focus:ring-2 focus:ring-brand';
 
 /** Packages, purchases, live boosts and grants — all inside the Plans section. */
 export const AdminBoostsSection: React.FC = () => {
@@ -274,11 +274,11 @@ export const AdminBoostsSection: React.FC = () => {
       <section className="rounded-lg border border-hairline bg-raised p-5 shadow-raise">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="flex items-center gap-2 font-serif text-lg font-bold text-ink">
+            <h2 className="flex items-center gap-2 font-display text-lg font-bold text-ink">
               <Zap className="h-4 w-4 text-gold" fill="currentColor" />
               Boost packages
             </h2>
-            <p className="mt-0.5 text-xs text-sunken0">
+            <p className="mt-1 text-xs text-sunken0">
               Prices and durations on the member Boost screen. Turning a package off hides it.
             </p>
           </div>
@@ -287,7 +287,7 @@ export const AdminBoostsSection: React.FC = () => {
               type="button"
               onClick={() => void loadPackages()}
               disabled={loadingPackages}
-              className="inline-flex items-center gap-1.5 rounded-md bg-sunken px-3 py-2 text-xs font-semibold text-ink-soft transition-colors hover:bg-hairline disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-md bg-sunken px-3 py-2 text-xs font-semibold text-ink-soft transition-colors hover:bg-hairline disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loadingPackages ? 'animate-spin' : ''}`} />
               Refresh
@@ -295,7 +295,7 @@ export const AdminBoostsSection: React.FC = () => {
             <button
               type="button"
               onClick={addDraft}
-              className="inline-flex items-center gap-1.5 rounded-md bg-brand px-3 py-2 text-xs font-semibold text-white"
+              className="inline-flex items-center gap-2 rounded-md bg-brand px-3 py-2 text-xs font-semibold text-white"
             >
               <Plus className="h-3.5 w-3.5" />
               New package
@@ -309,7 +309,7 @@ export const AdminBoostsSection: React.FC = () => {
               key={row.key}
               className="grid grid-cols-2 gap-3 rounded-md border border-hairline bg-ivory p-3 lg:grid-cols-7"
             >
-              <label className="col-span-2 text-[0.68rem] font-semibold uppercase tracking-wide text-sunken0">
+              <label className="col-span-2 text-[0.75rem] font-semibold uppercase tracking-wide text-sunken0">
                 Label
                 <input
                   value={row.label}
@@ -319,7 +319,7 @@ export const AdminBoostsSection: React.FC = () => {
                   className={`mt-1 ${inputClass}`}
                 />
               </label>
-              <label className="text-[0.68rem] font-semibold uppercase tracking-wide text-sunken0">
+              <label className="text-[0.75rem] font-semibold uppercase tracking-wide text-sunken0">
                 Duration (min)
                 <input
                   type="number"
@@ -332,7 +332,7 @@ export const AdminBoostsSection: React.FC = () => {
                   className={`mt-1 ${inputClass}`}
                 />
               </label>
-              <label className="text-[0.68rem] font-semibold uppercase tracking-wide text-sunken0">
+              <label className="text-[0.75rem] font-semibold uppercase tracking-wide text-sunken0">
                 Price (₦)
                 <input
                   type="number"
@@ -345,7 +345,7 @@ export const AdminBoostsSection: React.FC = () => {
                   className={`mt-1 ${inputClass}`}
                 />
               </label>
-              <label className="text-[0.68rem] font-semibold uppercase tracking-wide text-sunken0">
+              <label className="text-[0.75rem] font-semibold uppercase tracking-wide text-sunken0">
                 Badge
                 <input
                   value={row.badge_text}
@@ -355,7 +355,7 @@ export const AdminBoostsSection: React.FC = () => {
                   className={`mt-1 ${inputClass}`}
                 />
               </label>
-              <label className="text-[0.68rem] font-semibold uppercase tracking-wide text-sunken0">
+              <label className="text-[0.75rem] font-semibold uppercase tracking-wide text-sunken0">
                 Order
                 <input
                   type="number"
@@ -387,7 +387,7 @@ export const AdminBoostsSection: React.FC = () => {
                   type="button"
                   onClick={() => void saveDraft(row)}
                   disabled={savingKey === row.key || !row.label.trim()}
-                  className="inline-flex h-8 flex-1 items-center justify-center rounded-md bg-brand px-2 text-[0.7rem] font-semibold text-white disabled:opacity-50"
+                  className="inline-flex h-8 flex-1 items-center justify-center rounded-md bg-brand px-2 text-[0.75rem] font-semibold text-white disabled:opacity-50"
                 >
                   {savingKey === row.key ? 'Saving…' : 'Save'}
                 </button>
@@ -417,13 +417,13 @@ export const AdminBoostsSection: React.FC = () => {
       <section className="rounded-lg border border-hairline bg-raised p-5 shadow-raise">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="font-serif text-lg font-bold text-ink">Boost payments</h2>
-            <p className="mt-0.5 text-xs text-sunken0">
+            <h2 className="font-display text-lg font-bold text-ink">Boost payments</h2>
+            <p className="mt-1 text-xs text-sunken0">
               Every boost purchase, with the reference the gateway sent.
             </p>
           </div>
           <div className="flex flex-wrap items-end gap-2">
-            <label className="text-[0.68rem] font-semibold uppercase tracking-wide text-sunken0">
+            <label className="text-[0.75rem] font-semibold uppercase tracking-wide text-sunken0">
               From
               <input
                 type="date"
@@ -432,7 +432,7 @@ export const AdminBoostsSection: React.FC = () => {
                 className={`mt-1 ${inputClass}`}
               />
             </label>
-            <label className="text-[0.68rem] font-semibold uppercase tracking-wide text-sunken0">
+            <label className="text-[0.75rem] font-semibold uppercase tracking-wide text-sunken0">
               To
               <input
                 type="date"
@@ -454,7 +454,7 @@ export const AdminBoostsSection: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void loadPayments()}
-                className="inline-flex h-8 items-center gap-1 rounded-md bg-sunken px-2.5 text-xs font-semibold text-ink-soft"
+                className="inline-flex h-8 items-center gap-1 rounded-md bg-sunken px-3 text-xs font-semibold text-ink-soft"
               >
                 <Search className="h-3.5 w-3.5" />
                 Search
@@ -465,35 +465,35 @@ export const AdminBoostsSection: React.FC = () => {
 
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="rounded-md border border-gold-line bg-gold-soft p-3">
-            <p className="text-[0.66rem] font-semibold uppercase tracking-wide text-gold">
+            <p className="text-[0.75rem] font-semibold uppercase tracking-wide text-gold">
               Boost revenue
             </p>
-            <p className="mt-1 font-serif text-lg font-bold text-ink">{formatNaira(paidTotal)}</p>
+            <p className="mt-1 font-display text-lg font-bold text-ink">{formatNaira(paidTotal)}</p>
             {refundedTotal > 0 && (
-              <p className="text-[0.66rem] text-ink-muted">
+              <p className="text-[0.75rem] text-ink-muted">
                 {formatNaira(refundedTotal)} refunded
               </p>
             )}
           </div>
           <div className="rounded-md border border-hairline bg-sunken p-3">
-            <p className="text-[0.66rem] font-semibold uppercase tracking-wide text-sunken0">
+            <p className="text-[0.75rem] font-semibold uppercase tracking-wide text-sunken0">
               Plan revenue (30 days)
             </p>
-            <p className="mt-1 font-serif text-lg font-bold text-ink">
+            <p className="mt-1 font-display text-lg font-bold text-ink">
               {planRevenue === null ? '—' : formatNaira(planRevenue)}
             </p>
           </div>
           <div className="rounded-md border border-hairline bg-sunken p-3">
-            <p className="text-[0.66rem] font-semibold uppercase tracking-wide text-sunken0">
+            <p className="text-[0.75rem] font-semibold uppercase tracking-wide text-sunken0">
               Purchases shown
             </p>
-            <p className="mt-1 font-serif text-lg font-bold text-ink">{payments.length}</p>
+            <p className="mt-1 font-display text-lg font-bold text-ink">{payments.length}</p>
           </div>
         </div>
 
         <div className="mt-4 overflow-x-auto">
           <table className="w-full min-w-[720px] text-left text-xs">
-            <thead className="border-b border-hairline text-[0.66rem] uppercase tracking-wide text-sunken0">
+            <thead className="border-b border-hairline text-[0.75rem] uppercase tracking-wide text-sunken0">
               <tr>
                 <th className="py-2 pr-3">Member</th>
                 <th className="py-2 pr-3">Package</th>
@@ -519,12 +519,12 @@ export const AdminBoostsSection: React.FC = () => {
                       minute: '2-digit',
                     })}
                   </td>
-                  <td className="py-2 pr-3 font-mono text-[0.66rem] text-ink-faint">
+                  <td className="py-2 pr-3 font-mono text-[0.75rem] text-ink-faint">
                     {row.payment_ref ? row.payment_ref.slice(0, 8).toUpperCase() : '—'}
                   </td>
                   <td className="py-2">
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[0.64rem] font-semibold capitalize ${
+                      className={`rounded-full px-2 py-1 text-[0.75rem] font-semibold capitalize ${
                         statusStyles[row.status] || 'bg-sunken text-ink-muted'
                       }`}
                     >
@@ -552,14 +552,14 @@ export const AdminBoostsSection: React.FC = () => {
         <section className="rounded-lg border border-hairline bg-raised p-5 shadow-raise">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <h2 className="font-serif text-lg font-bold text-ink">Active boosts</h2>
-              <p className="mt-0.5 text-xs text-sunken0">Who is first in Discover right now.</p>
+              <h2 className="font-display text-lg font-bold text-ink">Active boosts</h2>
+              <p className="mt-1 text-xs text-sunken0">Who is first in Discover right now.</p>
             </div>
             <button
               type="button"
               onClick={() => void loadActive()}
               disabled={loadingActive}
-              className="inline-flex items-center gap-1.5 rounded-md bg-sunken px-2.5 py-1.5 text-[0.7rem] font-semibold text-ink-soft"
+              className="inline-flex items-center gap-2 rounded-md bg-sunken px-3 py-2 text-[0.75rem] font-semibold text-ink-soft"
             >
               <RefreshCw className={`h-3 w-3 ${loadingActive ? 'animate-spin' : ''}`} />
               Refresh
@@ -570,11 +570,11 @@ export const AdminBoostsSection: React.FC = () => {
             {activeBoosts.map((row) => (
               <div
                 key={row.id}
-                className="flex items-center justify-between gap-3 rounded-md border border-hairline bg-ivory px-3 py-2.5"
+                className="flex items-center justify-between gap-3 rounded-md border border-hairline bg-ivory px-3 py-3"
               >
                 <div className="min-w-0">
                   <p className="truncate text-xs font-semibold text-ink">{row.member}</p>
-                  <p className="text-[0.68rem] text-sunken0">
+                  <p className="text-[0.75rem] text-sunken0">
                     {row.state_of_residence || '—'} · {row.source.replace('_', ' ')} ·{' '}
                     {row.minutes_left >= 60
                       ? `${Math.floor(row.minutes_left / 60)}h ${row.minutes_left % 60}m left`
@@ -584,7 +584,7 @@ export const AdminBoostsSection: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => void endBoost(row.id)}
-                  className="shrink-0 rounded-md border border-brand-line px-2 py-1 text-[0.68rem] font-semibold text-brand hover:bg-brand-soft"
+                  className="shrink-0 rounded-md border border-brand-line px-2 py-1 text-[0.75rem] font-semibold text-brand hover:bg-brand-soft"
                 >
                   End boost
                 </button>
@@ -598,23 +598,23 @@ export const AdminBoostsSection: React.FC = () => {
           </div>
 
           <div className="mt-4 border-t border-hairline pt-3">
-            <p className="text-[0.68rem] font-semibold uppercase tracking-wide text-sunken0">
+            <p className="text-[0.75rem] font-semibold uppercase tracking-wide text-sunken0">
               Free boosts not used yet ({boostCredits.length})
             </p>
-            <p className="mt-0.5 text-[0.66rem] text-ink-faint">
+            <p className="mt-1 text-[0.75rem] text-ink-faint">
               Included with a plan. Each one expires with that plan.
             </p>
-            <div className="mt-2 space-y-1.5">
+            <div className="mt-2 space-y-2">
               {boostCredits.map((credit) => (
                 <div
                   key={credit.id}
-                  className="flex items-center justify-between gap-2 rounded-md border border-gold-line bg-gold-soft/40 px-2.5 py-1.5"
+                  className="flex items-center justify-between gap-2 rounded-md border border-gold-line bg-gold-soft/40 px-3 py-2"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-[0.72rem] font-semibold text-ink">
+                    <p className="truncate text-[0.75rem] font-semibold text-ink">
                       {credit.member}
                     </p>
-                    <p className="text-[0.64rem] text-sunken0">
+                    <p className="text-[0.75rem] text-sunken0">
                       {Math.round(credit.minutes / 60) >= 1
                         ? `${Math.round(credit.minutes / 60)}h`
                         : `${credit.minutes}m`}{' '}
@@ -630,15 +630,15 @@ export const AdminBoostsSection: React.FC = () => {
                 </div>
               ))}
               {!loadingActive && boostCredits.length === 0 && (
-                <p className="text-[0.68rem] text-ink-faint">None waiting.</p>
+                <p className="text-[0.75rem] text-ink-faint">None waiting.</p>
               )}
             </div>
           </div>
         </section>
 
         <section className="rounded-lg border border-hairline bg-raised p-5 shadow-raise">
-          <h2 className="font-serif text-lg font-bold text-ink">Grant free boost</h2>
-          <p className="mt-0.5 text-xs text-sunken0">
+          <h2 className="font-display text-lg font-bold text-ink">Grant free boost</h2>
+          <p className="mt-1 text-xs text-sunken0">
             For a goodwill Boost or a support fix. It starts immediately.
           </p>
 
@@ -676,7 +676,7 @@ export const AdminBoostsSection: React.FC = () => {
                   <span className="font-semibold text-ink">{hit.full_name}</span>
                   <span className="ml-2 text-ink-faint">{hit.state_of_residence || '—'}</span>
                   {(hit.free_boosts_available ?? 0) > 0 && (
-                    <span className="ml-2 rounded-full bg-gold-soft px-1.5 py-0.5 text-[0.62rem] font-semibold text-gold">
+                    <span className="ml-2 rounded-full bg-gold-soft px-2 py-1 text-[0.75rem] font-semibold text-gold">
                       {hit.free_boosts_available} free
                     </span>
                   )}
@@ -692,13 +692,13 @@ export const AdminBoostsSection: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSelectedMember(null)}
-                  className="ml-2 text-[0.68rem] font-medium text-ink-faint hover:text-brand"
+                  className="ml-2 text-[0.75rem] font-medium text-ink-faint hover:text-brand"
                 >
                   change
                 </button>
               </p>
               <div className="mt-2 flex items-end gap-2">
-                <label className="text-[0.66rem] font-semibold uppercase tracking-wide text-sunken0">
+                <label className="text-[0.75rem] font-semibold uppercase tracking-wide text-sunken0">
                   Hours
                   <input
                     type="number"
@@ -714,7 +714,7 @@ export const AdminBoostsSection: React.FC = () => {
                   type="button"
                   onClick={() => void grant()}
                   disabled={grantBusy}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-brand px-3 text-xs font-semibold text-white disabled:opacity-50"
+                  className="inline-flex h-8 items-center gap-2 rounded-md bg-brand px-3 text-xs font-semibold text-white disabled:opacity-50"
                 >
                   <Zap className="h-3.5 w-3.5" />
                   {grantBusy ? 'Granting…' : 'Grant boost'}
@@ -723,7 +723,7 @@ export const AdminBoostsSection: React.FC = () => {
             </div>
           )}
 
-          {grantNote && <p className="mt-2 text-[0.72rem] text-ink-muted">{grantNote}</p>}
+          {grantNote && <p className="mt-2 text-[0.75rem] text-ink-muted">{grantNote}</p>}
         </section>
       </div>
     </div>

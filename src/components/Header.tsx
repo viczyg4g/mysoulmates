@@ -51,21 +51,21 @@ export const Header: React.FC = () => {
           <Link
             to="/"
             aria-label="MySoulmates home"
-            className="flex items-center gap-2.5 shrink-0 group"
+            className="flex items-center gap-3 shrink-0 group"
           >
             <span className="w-8 h-8 rounded-[10px] bg-brand text-gold-soft flex items-center justify-center shadow-raise transition-transform duration-200 group-hover:-translate-y-px">
               <Heart className="w-4 h-4 fill-current stroke-none" />
             </span>
-            <span className="font-serif text-[1.3rem] sm:text-[1.45rem] font-semibold tracking-[-0.02em] text-ink leading-none">
+            <span className="font-display text-[1.3rem] sm:text-[1.45rem] font-semibold tracking-[-0.02em] text-ink leading-none">
               MySoulmates
-              <span className="font-sans text-[0.68rem] font-semibold tracking-tight text-ink-faint ml-1 align-super">
+              <span className="font-sans text-[0.75rem] font-semibold tracking-tight text-ink-faint ml-1 align-super">
                 .com.ng
               </span>
             </span>
           </Link>
 
           {/* Desktop navigation — text weight carries the state, not colour alone */}
-          <nav className="hidden lg:flex items-center gap-7 text-[0.8125rem]">
+          <nav className="hidden lg:flex items-center gap-6 text-[0.75rem]">
             {NAV_LINKS.map((link) => (
               <a
                 key={link.href}
@@ -77,9 +77,9 @@ export const Header: React.FC = () => {
             ))}
           </nav>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-2 shrink-0">
             {isMember ? (
-              <Link to="/dashboard" className="hidden sm:inline-flex btn-secondary !min-h-[38px] !px-3 !text-[0.8rem]">
+              <Link to="/dashboard" className="hidden sm:inline-flex btn-secondary !min-h-[38px] !px-3 !text-[0.75rem]">
                 My dashboard
               </Link>
             ) : (
@@ -89,7 +89,7 @@ export const Header: React.FC = () => {
                 </Link>
                 <Link
                   to="/signup"
-                  className="hidden sm:inline-flex btn-secondary !min-h-[38px] !px-3 !text-[0.8rem]"
+                  className="hidden sm:inline-flex btn-secondary !min-h-[38px] !px-3 !text-[0.75rem]"
                 >
                   Sign up
                 </Link>
@@ -106,7 +106,7 @@ export const Header: React.FC = () => {
               <MessageCircle className="w-[1.05rem] h-[1.05rem]" />
             </a>
 
-            <a href="#get-started" className="hidden sm:inline-flex btn-primary !min-h-[40px] !px-4 !text-[0.8125rem]">
+            <a href="#get-started" className="hidden sm:inline-flex btn-primary !min-h-[40px] !px-4 !text-[0.75rem]">
               {isMember ? 'Find matches' : 'Begin matchmaking'}
               <ArrowRight className="w-4 h-4" />
             </a>
@@ -141,7 +141,7 @@ export const Header: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-label="Menu"
-            className="absolute inset-x-0 bottom-0 max-h-[88dvh] overflow-y-auto overscroll-contain rounded-t-[26px] bg-raised border-t border-hairline shadow-sheet pb-[calc(env(safe-area-inset-bottom,0px)+1rem)] animate-drop-in"
+            className="absolute inset-x-0 bottom-0 max-h-[88dvh] overflow-y-auto overscroll-contain rounded-t-[24px] bg-raised border-t border-hairline shadow-sheet pb-[calc(env(safe-area-inset-bottom,0px)+1rem)] animate-drop-in"
           >
             <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-hairline">
               <span className="label-caps text-ink-faint">Menu</span>
@@ -161,7 +161,7 @@ export const Header: React.FC = () => {
                   key={link.href}
                   href={link.href}
                   onClick={() => setMenuOpen(false)}
-                  className="flex items-center justify-between px-3 py-3.5 rounded-md text-[0.95rem] font-medium text-ink hover:bg-ivory transition-colors"
+                  className="flex items-center justify-between px-3 py-4 rounded-md text-[0.875rem] font-medium text-ink hover:bg-ivory transition-colors"
                 >
                   {link.label}
                   <ArrowRight className="w-4 h-4 text-ink-faint" />
@@ -169,7 +169,7 @@ export const Header: React.FC = () => {
               ))}
             </nav>
 
-            <div className="px-5 pt-2 space-y-2.5">
+            <div className="px-5 pt-2 space-y-3">
               <a
                 href="#get-started"
                 onClick={() => setMenuOpen(false)}
@@ -179,7 +179,7 @@ export const Header: React.FC = () => {
                 <ArrowRight className="w-4 h-4" />
               </a>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-3">
                 <Link
                   to={isMember ? '/dashboard' : '/login'}
                   onClick={() => setMenuOpen(false)}

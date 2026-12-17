@@ -589,10 +589,23 @@ export interface EmailBroadcast {
   finished_at: string | null;
 }
 
+/** Who an email broadcast goes to: the whole list or one segment. */
+export type EmailBroadcastSegment =
+  | 'all'
+  | 'men'
+  | 'women'
+  | 'paid'
+  | 'unpaid'
+  | 'men_paid'
+  | 'men_unpaid'
+  | 'women_paid'
+  | 'women_unpaid';
+
 export interface EmailBroadcastAudienceResult {
   ok: boolean;
   count: number;
   skipped_test: number;
+  segment?: EmailBroadcastSegment;
 }
 
 export interface EmailBroadcastHistoryResult {

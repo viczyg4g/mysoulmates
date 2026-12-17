@@ -11,7 +11,7 @@ import { supabaseMember } from '../lib/supabaseMember';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabaseMember as unknown as any;
 
-export type ContactPreference = 'interest_first' | 'admin_intro' | 'direct_whatsapp';
+export type ContactPreference = 'interest_first' | 'direct_whatsapp';
 
 export const CONTACT_PREFERENCES: {
   value: ContactPreference;
@@ -27,13 +27,6 @@ export const CONTACT_PREFERENCES: {
     description:
       "People tap “I'm interested.” You see their profile and decide. Your WhatsApp is shared only if you say yes.",
     recommended: true,
-  },
-  {
-    value: 'admin_intro',
-    emoji: '🤝',
-    title: 'Through the MySoulmates team',
-    description:
-      'Interested people go through our team first. We check them and introduce you only if you agree.',
   },
   {
     value: 'direct_whatsapp',
@@ -78,7 +71,9 @@ export interface UseConnectionResult {
   ok: boolean;
   error?: string;
   /** What the server actually did with the connection. */
-  action?: 'whatsapp' | 'interest' | 'intro';
+  action?: 'whatsapp' | 'interest';
+  /** True when the other member has no login here yet (migrated profile). */
+  migrated?: boolean;
   status?: string;
   type?: string;
   interest_id?: string;
@@ -101,6 +96,7 @@ export interface InterestItem {
   occupation: string | null;
   state_of_residence: string | null;
   photo_path: string | null;
+  verified?: boolean;
   contact_preference: ContactPreference;
 }
 
@@ -191,10 +187,44 @@ export async function fetchContact(profileId: string): Promise<string | null> {
   return typeof data === 'string' && data.trim() ? data.trim() : null;
 }
 
-export function whatsappUrl(number: string, firstName: string): string {
+/** The iceless message used when connecting with a migrated member. */
+export const MIGRATED_WHATSAPP_MESSAGE =
+  'Hi, I found your profile on MySoulmates and would love to connect.';
+
+/** International digits only, so wa.me can dial a Nigerian local number too. */
+export function whatsappDigits(number: string): string {
   const digits = number.replace(/[^0-9]/g, '');
-  const message = `Hello ${firstName}, I saw your profile on MySoulmates and I'd like to know you better.`;
-  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+  if (/^234[0-9]{10}$/.test(digits)) return digits;
+  if (/^2340[0-9]{10}$/.test(digits)) return `234${digits.slice(4)}`;
+  if (/^0[789][0-9]{9}$/.test(digits)) return `234${digits.slice(1)}`;
+  if (/^[789][0-9]{9}$/.test(digits)) return `234${digits}`;
+  return digits;
+}
+
+export function whatsappUrl(number: string, firstName: string, message?: string): string {
+  const digits = whatsappDigits(number);
+  const text =
+    message ??
+    `Hello ${firstName}, I saw your profile on MySoulmates and I'd like to know you better.`;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+}
+
+/**
+ * "Send interest instead" for a migrated member with no WhatsApp number.
+ * Records a normal interest; it spends no connection and creates no Match
+ * Desk request.
+ */
+export async function sendMigratedInterest(
+  profileId: string,
+  note?: string | null
+): Promise<SendInterestResult> {
+  if (!db) return { ok: false, error: 'not_configured' };
+  const { data, error } = await db.rpc('send_migrated_interest', {
+    p_profile_id: profileId,
+    p_note: note?.trim() ? note.trim().slice(0, 300) : null,
+  });
+  if (error) return { ok: false, error: error.message };
+  return (data as SendInterestResult) ?? { ok: false, error: 'unknown' };
 }
 
 export async function updateContactPreference(

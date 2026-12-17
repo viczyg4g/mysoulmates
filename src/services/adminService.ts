@@ -12,6 +12,7 @@ import {
   EmailBroadcastAudienceResult,
   EmailBroadcastHistoryResult,
   EmailBroadcastSendResult,
+  EmailBroadcastSegment,
   AdminOverview,
   ProfileListResult,
   ProfileDetailResult,
@@ -607,19 +608,23 @@ export async function deactivateAnnouncement(
 // EMAIL BROADCAST: the inbox channel, separate from the in-app message
 // =========================================================================
 
-export async function getEmailBroadcastAudience(): Promise<
-  ApiResult<EmailBroadcastAudienceResult>
-> {
-  return callAdminFunction<EmailBroadcastAudienceResult>('email-broadcast', 'audience');
+export async function getEmailBroadcastAudience(
+  segment: EmailBroadcastSegment = 'all'
+): Promise<ApiResult<EmailBroadcastAudienceResult>> {
+  return callAdminFunction<EmailBroadcastAudienceResult>('email-broadcast', 'audience', {
+    segment,
+  });
 }
 
 export async function sendEmailBroadcast(
   subject: string,
-  body: string
+  body: string,
+  segment: EmailBroadcastSegment = 'all'
 ): Promise<ApiResult<EmailBroadcastSendResult>> {
   return callAdminFunction<EmailBroadcastSendResult>('email-broadcast', 'send', {
     subject,
     body,
+    segment,
   });
 }
 

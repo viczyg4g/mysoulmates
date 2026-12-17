@@ -119,17 +119,18 @@ export const AnnouncementNotice: React.FC<{ className?: string }> = ({ className
     <div
       role="status"
       aria-live="polite"
+      data-announcement-notice
       className={`animate-drop-in border-b border-brand-line bg-brand text-white ${className ?? ''}`}
     >
-      <div className="shell flex items-start gap-3 py-3.5">
-        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15">
+      <div className="shell flex items-start gap-3 py-4">
+        <span className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15">
           <Megaphone className="h-[1.1rem] w-[1.1rem]" />
         </span>
 
         <div className="min-w-0 flex-1">
           <p className="label-caps text-gold-soft">Message from MySoulmates</p>
-          <p className="mt-1 text-[0.92rem] font-semibold leading-tight">{announcement.title}</p>
-          <p className="mt-1 whitespace-pre-line text-[0.8rem] leading-relaxed text-white/85">
+          <p className="mt-1 text-[0.875rem] font-semibold leading-tight">{announcement.title}</p>
+          <p className="mt-1 whitespace-pre-line text-[0.75rem] leading-relaxed text-white/85">
             {announcement.body}
           </p>
         </div>
@@ -138,7 +139,7 @@ export const AnnouncementNotice: React.FC<{ className?: string }> = ({ className
           <button
             type="button"
             onClick={acknowledge}
-            className="inline-flex items-center gap-1.5 rounded-md bg-white px-3 py-2 text-[0.78rem] font-semibold text-brand transition-colors hover:bg-ivory"
+            className="inline-flex items-center gap-2 rounded-md bg-white px-3 py-2 text-[0.75rem] font-semibold text-brand transition-colors hover:bg-ivory"
           >
             <Check className="h-3.5 w-3.5" />
             Got it

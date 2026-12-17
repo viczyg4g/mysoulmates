@@ -1,8 +1,23 @@
 /**
- * Client-side photo processing utility for Profile Form.
- * Resizes images so the longest dimension is <= 1280px,
- * re-encodes as JPEG at quality 0.8 to optimize upload speed and storage,
- * and generates a memory preview URL.
+ * Photo preparation for every member upload.
+ *
+ * Phones are inconsistent about what they hand a browser: iPhones send HEIC,
+ * Samsung galleries sometimes send a file with an empty MIME type, and any
+ * camera can send a 10 MB photo rotated by EXIF metadata. The bucket only
+ * accepts JPEG/PNG/WEBP, so anything that reached storage unconverted was
+ * rejected — and on the profile form a rejected photo used to block the whole
+ * profile.
+ *
+ * Every file now goes through one path before it is uploaded:
+ *   1. the real format is detected from the file's first bytes (not the name
+ *      or the sometimes-empty `file.type`);
+ *   2. HEIC/HEIF is decoded to a bitmap in the browser;
+ *   3. EXIF rotation is applied by the decoder;
+ *   4. the long side is capped at 1080px and the image is re-encoded as JPEG
+ *      at ~80% quality, stepping down until it is under 300 KB.
+ *
+ * The result is always a JPEG File named `<uuid>.jpg`, which is what the
+ * uploader expects.
  */
 
 export interface ProcessedPhoto {
@@ -14,130 +29,90 @@ export interface ProcessedPhoto {
   processedSizeBytes: number;
 }
 
-const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
-const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_INPUT_BYTES = 20 * 1024 * 1024; // 20 MB input; output is always small
+const TARGET_MAX_BYTES = 300 * 1024;
+const MAX_DIMENSION = 1080;
+const JPEG_QUALITY = 0.8;
 
-export async function processImageFile(file: File): Promise<ProcessedPhoto> {
-  if (!ALLOWED_MIME_TYPES.includes(file.type)) {
-    throw new Error('Please select an image file (JPG, PNG, or WebP).');
-  }
+type SniffedType = 'jpeg' | 'png' | 'webp' | 'heic' | 'gif' | 'bmp' | null;
 
-  if (file.size > MAX_FILE_SIZE_BYTES) {
-    throw new Error('Image file is too large. Please select a photo under 10 MB.');
-  }
-
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-
-    reader.onload = (e) => {
-      const dataUrl = e.target?.result as string;
-      const img = new Image();
-
-      img.onload = () => {
-        let width = img.width;
-        let height = img.height;
-        const maxDim = 1280;
-
-        if (width > maxDim || height > maxDim) {
-          if (width > height) {
-            height = Math.round((height * maxDim) / width);
-            width = maxDim;
-          } else {
-            width = Math.round((width * maxDim) / height);
-            height = maxDim;
-          }
-        }
-
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          reject(new Error('Unable to process photo in your browser.'));
-          return;
-        }
-
-        // Fill background white in case of transparent PNG
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, 0, width, height);
-
-        ctx.drawImage(img, 0, 0, width, height);
-
-        canvas.toBlob(
-          (blob) => {
-            if (!blob) {
-              reject(new Error('Failed to encode photo. Please try a different image.'));
-              return;
-            }
-
-            const previewUrl = URL.createObjectURL(blob);
-            resolve({
-              id: crypto.randomUUID(),
-              blob,
-              previewUrl,
-              fileName: file.name.replace(/\.[^/.]+$/, '.jpg'),
-              originalSizeBytes: file.size,
-              processedSizeBytes: blob.size,
-            });
-          },
-          'image/jpeg',
-          0.8
-        );
-      };
-
-      img.onerror = () => {
-        reject(new Error('The selected image could not be loaded. It may be corrupted or an unsupported format.'));
-      };
-
-      img.src = dataUrl;
-    };
-
-    reader.onerror = () => {
-      reject(new Error('Error reading image file from your device.'));
-    };
-
-    reader.readAsDataURL(file);
-  });
+function ascii(bytes: Uint8Array, start: number, length: number): string {
+  return String.fromCharCode(...bytes.slice(start, start + length));
 }
 
-/*
- * Member uploads
- *
- * Phones now shoot 8–15 MB photos. Uploading those straight to storage costs
- * the member's data and fills the bucket with pixels no screen can show. Every
- * member photo is therefore re-encoded before it leaves the device: longest
- * edge capped at 1600px (a profile card is never wider than that, even on a
- * retina phone) and JPEG quality 0.85, which stays visually identical while
- * typically shrinking the file by 90%+.
- *
- * The original is kept whenever re-encoding would not help, or when the browser
- * cannot decode the format — an upload must never fail because of optimisation.
- */
-const UPLOAD_MAX_DIMENSION = 1600;
-const UPLOAD_JPEG_QUALITY = 0.85;
-/** Already-small, already-small-enough images are passed through untouched. */
-const UPLOAD_SKIP_BYTES = 350 * 1024;
+/** Reads the real image format from the file's leading bytes. */
+async function sniffType(file: File): Promise<SniffedType> {
+  const head = new Uint8Array(await file.slice(0, 32).arrayBuffer());
+  if (head.length < 12) return null;
 
-function baseFileName(name: string): string {
-  return name.replace(/\.[^/.]+$/, '') || 'photo';
-}
+  if (head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff) return 'jpeg';
+  if (head[0] === 0x89 && ascii(head, 1, 3) === 'PNG') return 'png';
+  if (ascii(head, 0, 4) === 'RIFF' && ascii(head, 8, 4) === 'WEBP') return 'webp';
+  if (ascii(head, 0, 3) === 'GIF') return 'gif';
+  if (ascii(head, 0, 2) === 'BM') return 'bmp';
 
-async function decodeImage(file: File): Promise<ImageBitmap | HTMLImageElement> {
-  if (typeof createImageBitmap === 'function') {
-    try {
-      return await createImageBitmap(file);
-    } catch {
-      /* HEIC and friends fall through to the <img> decoder */
+  // HEIC/HEIF is ISO-BMFF: the brand sits at bytes 8-12 ("ftypheic",
+  // "ftypheix", "ftypmif1", "ftypmsf1", "ftypavif" etc.).
+  if (ascii(head, 4, 4) === 'ftyp') {
+    const brand = ascii(head, 8, 4).toLowerCase();
+    if (['heic', 'heix', 'hevc', 'hevx', 'mif1', 'msf1', 'heim', 'heis'].includes(brand)) {
+      return 'heic';
     }
   }
+  return null;
+}
 
-  const url = URL.createObjectURL(file);
+function declaredHeic(file: File): boolean {
+  const type = (file.type || '').toLowerCase();
+  const name = (file.name || '').toLowerCase();
+  return (
+    type.includes('heic') ||
+    type.includes('heif') ||
+    name.endsWith('.heic') ||
+    name.endsWith('.heif')
+  );
+}
+
+async function decode(file: File, sniffed: SniffedType): Promise<ImageSource> {
+  // HEIC first: no browser outside Safari can paint it with <img>.
+  if (sniffed === 'heic' || (!sniffed && declaredHeic(file))) {
+    // Dynamic import keeps the ~1 MB decoder out of the main bundle.
+    const mod: any = await import('heic2any');
+    const convert = mod.default || mod;
+    const converted = await convert({ blob: file, toType: 'image/jpeg', quality: 0.9 });
+    const blob: Blob = Array.isArray(converted) ? converted[0] : converted;
+    return decodeBlob(blob);
+  }
+
+  if (sniffed && sniffed !== 'jpeg' && sniffed !== 'png' && sniffed !== 'webp') {
+    throw new Error('unsupported-format');
+  }
+
+  // Modern browsers apply EXIF orientation themselves when asked to.
+  if (typeof createImageBitmap === 'function') {
+    try {
+      return await createImageBitmap(file, { imageOrientation: 'from-image' } as any);
+    } catch {
+      /* some browsers reject the option; fall back to <img> */
+    }
+  }
+  return decodeBlob(file);
+}
+
+async function decodeBlob(blob: Blob): Promise<ImageSource> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      return await createImageBitmap(blob, { imageOrientation: 'from-image' } as any);
+    } catch {
+      /* fall through */
+    }
+  }
+  const url = URL.createObjectURL(blob);
   try {
     return await new Promise<HTMLImageElement>((resolve, reject) => {
       const image = new Image();
       image.onload = () => resolve(image);
-      image.onerror = () => reject(new Error('unreadable image'));
+      image.onerror = () => reject(new Error('unreadable-image'));
       image.src = url;
     });
   } finally {
@@ -145,53 +120,105 @@ async function decodeImage(file: File): Promise<ImageBitmap | HTMLImageElement> 
   }
 }
 
+type ImageSource = ImageBitmap | HTMLImageElement;
+
+function encode(source: ImageSource, width: number, height: number, quality: number): Promise<Blob | null> {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return Promise.resolve(null);
+
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  // Transparent screenshots stay readable on the app's warm background.
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, width, height);
+  ctx.drawImage(source as CanvasImageSource, 0, 0, width, height);
+
+  return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+}
+
 /**
- * Shrinks a photo for storage without a visible loss of quality. Returns the
- * original file whenever shrinking is impossible or pointless.
+ * Full pipeline. Throws a user-facing Error when the file cannot be read at
+ * all, so callers can show plain English without technical codes.
+ */
+export async function preparePhoto(file: File): Promise<{ blob: Blob; fileName: string }> {
+  if (!file || file.size === 0) throw new Error('empty-file');
+  if (file.size > MAX_INPUT_BYTES) throw new Error('too-large');
+
+  const sniffed = await sniffType(file);
+  let source: ImageSource;
+  try {
+    source = await decode(file, sniffed);
+  } catch (error: any) {
+    if (error?.message === 'unsupported-format') throw new Error('unsupported-format');
+    throw new Error('unreadable-image');
+  }
+
+  const sourceWidth = source.width;
+  const sourceHeight = source.height;
+  if (!sourceWidth || !sourceHeight) throw new Error('unreadable-image');
+
+  const longest = Math.max(sourceWidth, sourceHeight);
+  const scale = Math.min(1, MAX_DIMENSION / longest);
+  const width = Math.max(1, Math.round(sourceWidth * scale));
+  const height = Math.max(1, Math.round(sourceHeight * scale));
+
+  let blob = await encode(source, width, height, JPEG_QUALITY);
+  // Shrink further only when the first pass is still heavy.
+  for (const quality of [0.7, 0.6, 0.5]) {
+    if (!blob || blob.size <= TARGET_MAX_BYTES) break;
+    blob = await encode(source, width, height, quality);
+  }
+
+  if ('close' in source && typeof (source as ImageBitmap).close === 'function') {
+    (source as ImageBitmap).close();
+  }
+
+  if (!blob) throw new Error('encode-failed');
+
+  return { blob, fileName: `${crypto.randomUUID()}.jpg` };
+}
+
+const MESSAGES: Record<string, string> = {
+  'empty-file': 'That file is empty. Please choose another photo.',
+  'too-large': 'That photo is too large. Please choose one under 20 MB.',
+  'unsupported-format':
+    'That file is not a photo we can read. Please choose a JPG, PNG, WEBP or HEIC picture.',
+  'unreadable-image': 'We could not open that photo. Please try a different one.',
+  'encode-failed': 'We could not prepare that photo. Please try a different one.',
+};
+
+export function photoErrorMessage(error: unknown): string {
+  const key = error instanceof Error ? error.message : '';
+  return MESSAGES[key] || 'We could not prepare that photo. Please try a different one.';
+}
+
+/** Convenience wrapper used by the confidential profile form. */
+export async function processImageFile(file: File): Promise<ProcessedPhoto> {
+  const { blob, fileName } = await preparePhoto(file).catch((error) => {
+    throw new Error(photoErrorMessage(error));
+  });
+
+  return {
+    id: crypto.randomUUID(),
+    blob,
+    previewUrl: URL.createObjectURL(blob),
+    fileName,
+    originalSizeBytes: file.size,
+    processedSizeBytes: blob.size,
+  };
+}
+
+/**
+ * Member photo path: always uploads a JPEG, whatever the phone sent.
  */
 export async function compressPhotoForUpload(file: File): Promise<File> {
-  if (file.type && !file.type.startsWith('image/')) return file;
-
   try {
-    const source = await decodeImage(file);
-    const width = source.width;
-    const height = source.height;
-    if (!width || !height) return file;
-
-    const longest = Math.max(width, height);
-    if (longest <= UPLOAD_MAX_DIMENSION && file.size <= UPLOAD_SKIP_BYTES) return file;
-
-    const scale = Math.min(1, UPLOAD_MAX_DIMENSION / longest);
-    const targetWidth = Math.max(1, Math.round(width * scale));
-    const targetHeight = Math.max(1, Math.round(height * scale));
-
-    const canvas = document.createElement('canvas');
-    canvas.width = targetWidth;
-    canvas.height = targetHeight;
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return file;
-
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    // Transparent PNGs stay readable on the app's warm background.
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(0, 0, targetWidth, targetHeight);
-    ctx.drawImage(source as CanvasImageSource, 0, 0, targetWidth, targetHeight);
-
-    if ('close' in source && typeof source.close === 'function') source.close();
-
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, 'image/jpeg', UPLOAD_JPEG_QUALITY)
-    );
-
-    if (!blob || blob.size >= file.size) return file;
-
-    return new File([blob], `${baseFileName(file.name)}.jpg`, {
-      type: 'image/jpeg',
-      lastModified: Date.now(),
-    });
-  } catch {
-    return file;
+    const { blob, fileName } = await preparePhoto(file);
+    return new File([blob], fileName, { type: 'image/jpeg', lastModified: Date.now() });
+  } catch (error) {
+    throw new Error(photoErrorMessage(error));
   }
 }

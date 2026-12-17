@@ -51,12 +51,12 @@ const QuestionHeading: React.FC<{
   hint: string;
   meta?: React.ReactNode;
 }> = ({ index, title, hint, meta }) => (
-  <div className="space-y-2.5">
+  <div className="space-y-3">
     <div className="flex items-center justify-between gap-3">
       <p className="eyebrow">Question {index} of 7</p>
       {meta}
     </div>
-    <h1 className="font-serif text-[clamp(1.55rem,4.8vw,2.05rem)] font-semibold leading-[1.15] tracking-[-0.02em] text-ink">
+    <h1 className="font-display text-[clamp(1.55rem,4.8vw,2.05rem)] font-semibold leading-[1.15] tracking-[-0.02em] text-ink">
       {title}
     </h1>
     <p className="measure text-[0.875rem] leading-relaxed text-ink-muted">{hint}</p>
@@ -72,7 +72,7 @@ const OptionRow: React.FC<{
     type="button"
     onClick={onClick}
     aria-pressed={selected}
-    className={`flex min-h-[56px] w-full items-center justify-between gap-3 rounded-md border px-4 py-3.5 text-left text-[0.95rem] font-semibold transition-[background-color,border-color,transform] duration-200 active:scale-[0.995] ${
+    className={`flex min-h-[56px] w-full items-center justify-between gap-3 rounded-md border px-4 py-4 text-left text-[0.875rem] font-semibold transition-[background-color,border-color,transform] duration-200 active:scale-[0.995] ${
       selected
         ? 'border-brand bg-brand text-white shadow-raise'
         : 'border-hairline bg-raised text-ink hover:border-hairline-strong hover:bg-ivory'
@@ -94,7 +94,7 @@ const MultiRow: React.FC<{
     type="button"
     onClick={onClick}
     aria-pressed={selected}
-    className={`flex min-h-[56px] w-full items-center justify-between gap-3 rounded-md border px-4 py-3.5 text-left text-[0.9375rem] font-medium transition-[background-color,border-color,transform] duration-200 active:scale-[0.995] ${
+    className={`flex min-h-[56px] w-full items-center justify-between gap-3 rounded-md border px-4 py-4 text-left text-[0.875rem] font-medium transition-[background-color,border-color,transform] duration-200 active:scale-[0.995] ${
       selected
         ? 'border-brand bg-brand text-white shadow-raise'
         : 'border-hairline bg-raised text-ink hover:border-hairline-strong hover:bg-ivory'
@@ -112,12 +112,12 @@ const MultiRow: React.FC<{
 );
 
 const FieldError: React.FC<{ message?: string }> = ({ message }) =>
-  message ? <p className="mt-1.5 text-[0.75rem] font-medium text-brand">{message}</p> : null;
+  message ? <p className="mt-2 text-[0.75rem] font-medium text-brand">{message}</p> : null;
 
 const InlineNotice: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <p
     role="alert"
-    className="flex items-start gap-2 rounded-sm bg-brand-soft px-3 py-2.5 text-[0.78rem] font-medium leading-relaxed text-brand"
+    className="flex items-start gap-2 rounded-sm bg-brand-soft px-3 py-3 text-[0.75rem] font-medium leading-relaxed text-brand"
   >
     <AlertCircle className="mt-px h-4 w-4 shrink-0" />
     <span>{children}</span>
@@ -132,21 +132,21 @@ const PauseScreen: React.FC<{
   onChange: () => void;
   onHome: () => void;
 }> = ({ icon, kicker, title, body, onChange, onHome }) => (
-  <div className="surface animate-settle space-y-6 p-6 text-center sm:p-9">
+  <div className="surface animate-settle space-y-6 p-6 text-center sm:p-8">
     <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-gold-soft text-gold">
       {icon}
     </span>
 
-    <div className="space-y-2.5">
+    <div className="space-y-3">
       <p className="label-caps text-gold">{kicker}</p>
-      <h2 className="font-serif text-[1.6rem] font-semibold leading-tight tracking-[-0.02em] text-ink">
+      <h2 className="font-display text-[1.6rem] font-semibold leading-tight tracking-[-0.02em] text-ink">
         {title}
       </h2>
     </div>
 
     <p className="mx-auto max-w-md text-[0.875rem] leading-relaxed text-ink-muted">{body}</p>
 
-    <div className="space-y-2.5 pt-1">
+    <div className="space-y-3 pt-1">
       <button type="button" onClick={onChange} className="btn-primary w-full">
         Change my answer
       </button>
@@ -157,12 +157,37 @@ const PauseScreen: React.FC<{
   </div>
 );
 
+/* Skip affordances. Both stay deliberately quiet next to the primary action:
+   a skipped answer is simply left empty and can be filled in later from the
+   member profile. */
+const SkipButton: React.FC<{ onClick: () => void; label?: string }> = ({ onClick, label = 'Skip' }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="shrink-0 text-[0.75rem] font-medium text-ink-faint transition-colors hover:text-ink-muted"
+  >
+    {label}
+  </button>
+);
+
+const SkipAllLink: React.FC<{ onClick: () => void }> = ({ onClick }) => (
+  <div className="pt-1 text-center">
+    <button
+      type="button"
+      onClick={onClick}
+      className="text-[0.75rem] font-medium text-ink-faint underline decoration-hairline-strong underline-offset-4 transition-colors hover:text-ink-muted"
+    >
+      Skip all questions
+    </button>
+  </div>
+);
+
 const inputClass = (invalid?: boolean) =>
-  `h-12 w-full rounded-md border bg-raised px-3.5 text-[0.95rem] text-ink placeholder:text-ink-faint transition-colors focus:border-brand focus:outline-none ${
+  `h-12 w-full rounded-md border bg-raised px-4 text-[0.875rem] text-ink placeholder:text-ink-faint transition-colors focus:border-brand focus:outline-none ${
     invalid ? 'border-brand' : 'border-hairline-strong'
   }`;
 
-const labelClass = 'mb-1.5 block text-[0.8rem] font-semibold text-ink';
+const labelClass = 'mb-2 block text-[0.75rem] font-semibold text-ink';
 
 export const QuizPage: React.FC = () => {
   const navigate = useNavigate();
@@ -373,20 +398,49 @@ export const QuizPage: React.FC = () => {
     }
   };
 
+  // The step that follows each question when it is skipped. Skipping never
+  // branches on an answer, so a skipped question just advances to the next one.
+  const SKIP_NEXT: Partial<Record<QuizStep, QuizStep>> = {
+    q1_age: 'q2_marital',
+    q2_marital: 'q3_timeline',
+    q3_timeline: 'q4_tried',
+    q4_tried: 'q5_hardest',
+    q5_hardest: 'q6_priorities',
+    q6_priorities: 'q7_invest'
+  };
+
+  /** Skip one question: move on with the answer left empty. */
+  const handleSkipQuestion = () => {
+    setErrors({});
+    const next = SKIP_NEXT[step];
+    if (next) {
+      setStep(next);
+    } else {
+      // The last question (q7) ends the quiz the same way an answer does.
+      navigate('/plans');
+    }
+  };
+
+  /** Skip everything: go straight to the sign-up page, answers left empty. */
+  const handleSkipAll = () => {
+    setErrors({});
+    navigate('/signup');
+  };
+
   const seekingLabel = seekingGender === 'husband' ? 'husband' : 'wife';
   const progressPercent = Math.round((getCurrentStepIndex() / 7) * 100);
 
   // If Supabase credentials are missing, render developer alert
   if (supabaseConfigError) {
     return (
-      <div className="app-shell items-center justify-center bg-ivory px-4 py-16">
-        <div className="mx-auto w-full max-w-md space-y-4 rounded-lg border border-brand-line bg-raised p-7 text-left shadow-raise">
+      <div className="app-shell items-center justify-center bg-ivory px-5 py-16 sm:px-6">
+        <div className="mx-auto w-full max-w-md space-y-4 rounded-lg border border-brand-line bg-raised p-6 text-left shadow-raise">
           <span className="flex h-11 w-11 items-center justify-center rounded-md bg-brand-soft text-brand">
             <AlertCircle className="h-5 w-5" />
           </span>
-          <h1 className="font-serif text-xl font-semibold text-ink">Supabase configuration required</h1>
+          <h1 className="font-display text-xl font-semibold text-ink">Supabase configuration required</h1>
           <p className="text-[0.875rem] leading-relaxed text-ink-muted">{supabaseConfigError}</p>
-          <div className="space-y-1 rounded-sm border border-hairline bg-sunken p-3 font-mono text-[0.72rem] text-ink-soft">
+          <div className="space-y-1 rounded-sm border border-hairline bg-sunken p-3 font-mono text-[0.75rem] text-ink-soft">
             <p>VITE_SUPABASE_URL</p>
             <p>VITE_SUPABASE_ANON_KEY</p>
           </div>
@@ -403,7 +457,7 @@ export const QuizPage: React.FC = () => {
   return (
     <div className="app-shell bg-ivory paper">
       <header className="app-bar">
-        <div className="mx-auto flex h-16 w-full max-w-2xl items-center justify-between gap-3 px-4">
+        <div className="mx-auto flex h-16 w-full max-w-2xl items-center justify-between gap-3 px-5 sm:px-6">
           <button
             type="button"
             onClick={handleBack}
@@ -418,7 +472,7 @@ export const QuizPage: React.FC = () => {
             <span className="flex h-7 w-7 items-center justify-center rounded-[9px] bg-brand text-gold-soft">
               <Heart className="h-3.5 w-3.5 fill-current stroke-none" />
             </span>
-            <span className="font-serif text-[1.1rem] font-semibold tracking-[-0.02em] text-ink">
+            <span className="font-display text-[1.1rem] font-semibold tracking-[-0.02em] text-ink">
               MySoulmates
             </span>
           </Link>
@@ -453,7 +507,7 @@ export const QuizPage: React.FC = () => {
         )}
       </header>
 
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-4 py-8 sm:py-14">
+      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-5 py-8 sm:px-6 sm:py-12">
         <div key={step} className="animate-settle">
           {/* Q1: AGE RANGE */}
           {step === 'q1_age' && (
@@ -463,7 +517,7 @@ export const QuizPage: React.FC = () => {
                 title="What is your age range?"
                 hint={`This helps us calibrate compatible age brackets for your prospective ${seekingLabel}.`}
               />
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 {['21-25', '26-30', '31-35', '36-40', '41+'].map(option => (
                   <OptionRow
                     key={option}
@@ -473,6 +527,10 @@ export const QuizPage: React.FC = () => {
                   />
                 ))}
               </div>
+              <div className="flex items-center justify-end">
+                <SkipButton onClick={handleSkipQuestion} label="Skip this question" />
+              </div>
+              <SkipAllLink onClick={handleSkipAll} />
             </div>
           )}
 
@@ -484,7 +542,7 @@ export const QuizPage: React.FC = () => {
                 title="What is your current marital status?"
                 hint="We maintain an intentional community built on total transparency."
               />
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 {['Single (never married)', 'Divorced', 'Widowed', 'Married'].map(option => (
                   <OptionRow
                     key={option}
@@ -494,6 +552,10 @@ export const QuizPage: React.FC = () => {
                   />
                 ))}
               </div>
+              <div className="flex items-center justify-end">
+                <SkipButton onClick={handleSkipQuestion} label="Skip this question" />
+              </div>
+              <SkipAllLink onClick={handleSkipAll} />
             </div>
           )}
 
@@ -517,7 +579,7 @@ export const QuizPage: React.FC = () => {
                 title="How soon do you want to be married?"
                 hint="Timeline alignment ensures both individuals are ready for matrimonial commitment."
               />
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 {['Within 6 months', '6 to 12 months', '12 to 18 months', 'Just exploring'].map(
                   option => (
                     <OptionRow
@@ -529,6 +591,10 @@ export const QuizPage: React.FC = () => {
                   )
                 )}
               </div>
+              <div className="flex items-center justify-end">
+                <SkipButton onClick={handleSkipQuestion} label="Skip this question" />
+              </div>
+              <SkipAllLink onClick={handleSkipAll} />
             </div>
           )}
 
@@ -552,13 +618,13 @@ export const QuizPage: React.FC = () => {
                 title="What have you tried so far?"
                 hint="Select all that apply to help us understand your experience."
                 meta={
-                  <span className="font-mono text-[0.7rem] tabular-nums text-ink-faint">
+                  <span className="font-mono text-[0.75rem] tabular-nums text-ink-faint">
                     {(answers.tried || []).length} selected
                   </span>
                 }
               />
               {errors.tried && <InlineNotice>{errors.tried}</InlineNotice>}
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 {[
                   'Church or family introductions',
                   'Friends',
@@ -574,10 +640,14 @@ export const QuizPage: React.FC = () => {
                   />
                 ))}
               </div>
-              <button type="button" onClick={handleNextTried} className="btn-primary w-full">
-                Continue
-                <ArrowRight className="h-4 w-4" />
-              </button>
+              <div className="flex items-center gap-4">
+                <button type="button" onClick={handleNextTried} className="btn-primary flex-1">
+                  Continue
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+                <SkipButton onClick={handleSkipQuestion} />
+              </div>
+              <SkipAllLink onClick={handleSkipAll} />
             </div>
           )}
 
@@ -589,7 +659,7 @@ export const QuizPage: React.FC = () => {
                 title="What has been hardest in your search?"
                 hint="Choose the primary challenge you want us to help solve."
               />
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 {[
                   'People who are not serious',
                   'Fear of choosing the wrong person',
@@ -605,6 +675,10 @@ export const QuizPage: React.FC = () => {
                   />
                 ))}
               </div>
+              <div className="flex items-center justify-end">
+                <SkipButton onClick={handleSkipQuestion} label="Skip this question" />
+              </div>
+              <SkipAllLink onClick={handleSkipAll} />
             </div>
           )}
 
@@ -616,13 +690,13 @@ export const QuizPage: React.FC = () => {
                 title="What matters most in a partner?"
                 hint="Select up to 3 core priorities for your partner search."
                 meta={
-                  <span className="rounded-xs bg-gold-soft px-2 py-0.5 font-mono text-[0.7rem] font-semibold tabular-nums text-gold">
+                  <span className="rounded-xs bg-gold-soft px-2 py-1 font-mono text-[0.75rem] font-semibold tabular-nums text-gold">
                     {(answers.partner_priorities || []).length}/3
                   </span>
                 }
               />
               {errors.priorities && <InlineNotice>{errors.priorities}</InlineNotice>}
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {[
                   'Faith',
                   'Genotype compatibility',
@@ -639,10 +713,14 @@ export const QuizPage: React.FC = () => {
                   />
                 ))}
               </div>
-              <button type="button" onClick={handleNextPriorities} className="btn-primary w-full">
-                Continue
-                <ArrowRight className="h-4 w-4" />
-              </button>
+              <div className="flex items-center gap-4">
+                <button type="button" onClick={handleNextPriorities} className="btn-primary flex-1">
+                  Continue
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+                <SkipButton onClick={handleSkipQuestion} />
+              </div>
+              <SkipAllLink onClick={handleSkipAll} />
             </div>
           )}
 
@@ -654,7 +732,7 @@ export const QuizPage: React.FC = () => {
                 title="Are you ready to invest in finding a spouse?"
                 hint="Paid membership shows commitment and filters out non-serious applicants."
               />
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 {['Yes, I am ready now', 'I want to see the plans first', 'Not yet'].map(option => (
                   <OptionRow
                     key={option}
@@ -664,6 +742,10 @@ export const QuizPage: React.FC = () => {
                   />
                 ))}
               </div>
+              <div className="flex items-center justify-end">
+                <SkipButton onClick={handleSkipQuestion} label="Skip this question" />
+              </div>
+              <SkipAllLink onClick={handleSkipAll} />
             </div>
           )}
 
@@ -683,7 +765,7 @@ export const QuizPage: React.FC = () => {
       </main>
 
       <footer className="border-t border-hairline bg-raised/70 py-4">
-        <div className="mx-auto flex w-full max-w-2xl flex-col items-center justify-between gap-2 px-4 text-[0.7rem] text-ink-faint sm:flex-row">
+        <div className="mx-auto flex w-full max-w-2xl flex-col items-center justify-between gap-2 px-5 sm:px-6 text-[0.75rem] text-ink-faint sm:flex-row">
           <span>MySoulmates.com.ng · Confidential matchmaking</span>
           <div className="flex items-center gap-3">
             <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-ink">

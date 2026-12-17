@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { LayoutGrid, Sparkles, UserRound } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { Heart, LayoutGrid, MessageCircle, Sparkles, UserRound } from 'lucide-react';
 import { sendWelcomeEmail } from '../../services/notify';
 import { AnnouncementNotice } from './AnnouncementNotice';
 import { ThemeToggle } from './ThemeToggle';
@@ -10,7 +10,38 @@ import { AccountMenuButton } from './AccountMenuButton';
 import { ForegroundRefresh } from './ForegroundRefresh';
 import { unlockNotificationSound } from '../../services/notifications';
 import { useMemberIdentity } from '../../hooks/useMemberData';
-import { useAutoHideDock } from '../../hooks/useAutoHideDock';
+import { touchPresence } from '../../services/presence';
+import { useBadgeStatus, useBadgeLabel } from '../../hooks/useBadge';
+import { useLikesOverview } from '../../hooks/useLikes';
+import { useChatUnread } from '../../hooks/useChat';
+import { BadgeCheck } from './BadgeCheck';
+import { playTabTapSound, vibrateTabTap } from '../../services/tabFeedback';
+import { LiquidNav, type LiquidTab } from './LiquidNav';
+
+type MemberTab = 'discover' | 'likes' | 'plans' | 'profile' | 'verified' | 'chat';
+
+/**
+ * Every tab has exactly one route. The dock highlight is read from the URL, so
+ * a page can never light the wrong tab, and only one tab is active at a time.
+ */
+const TAB_ROUTES: Record<string, MemberTab> = {
+  '/dashboard': 'discover',
+  '/likes': 'likes',
+  '/chat': 'chat',
+  '/plans': 'plans',
+  '/me': 'profile',
+  '/verified': 'verified',
+};
+
+function tabForPath(pathname: string): MemberTab | null {
+  const path = pathname.replace(/\/+$/, '') || '/';
+  const exact = TAB_ROUTES[path];
+  if (exact) return exact;
+  // A chat thread is still the Chat tab. Nothing else inherits a tab: the page
+  // keeps its own declared tab instead.
+  if (path.startsWith('/chat/')) return 'chat';
+  return null;
+}
 
 export interface MemberShellProps {
   children: React.ReactNode;
@@ -18,7 +49,7 @@ export interface MemberShellProps {
   displayName?: string;
   avatarUrl?: string | null;
   planLabel?: string | null;
-  active?: 'discover' | 'plans' | 'profile';
+  active?: 'discover' | 'likes' | 'plans' | 'profile' | 'verified' | 'chat';
   /**
    * Draw the compact member bar at the top. Discover turns it off: its own
    * photo hero carries the same controls, so the app never shows two bars.
@@ -39,17 +70,40 @@ export const MemberShell: React.FC<MemberShellProps> = ({
   displayName,
   avatarUrl,
   planLabel,
-  active = 'discover',
+  active: declaredActive = 'discover',
   showHeader = true,
 }) => {
+  const location = useLocation();
+  // The route wins. `active` only covers member pages that are not a tab, such
+  // as /mates/:id or /boost, which belong to Discover.
+  const active: MemberTab = tabForPath(location.pathname) ?? declaredActive;
   const [needsPreference, setNeedsPreference] = useState(false);
   const [preferenceAsked, setPreferenceAsked] = useState(false);
-  // The dock steps out of the way while the member reads downwards.
-  const dockRef = useAutoHideDock<HTMLElement>();
 
   const identity = useMemberIdentity();
   const userId = identity.userId;
   const email = identity.email;
+  const badgeStatus = useBadgeStatus(userId);
+  const likesOverview = useLikesOverview();
+  const unseenLikes = likesOverview.data?.unseen_count ?? 0;
+  // Chat replaces the Verified item only while the master chat knob is on, so
+  // the nav is unchanged for live members until an admin switches it on.
+  const chat = useChatUnread();
+  const chatEnabled = chat.data?.enabled ?? false;
+  const chatUnread = chat.data?.unread ?? 0;
+  const { data: badgeLabelData } = useBadgeLabel();
+  const badgeLabel = badgeLabelData || 'Verified';
+  const badgeColor = badgeStatus.data?.has_badge ? badgeStatus.data.badge_color || '#3B82F6' : '#3B82F6';
+  const badgeCheck = badgeStatus.data?.has_badge ? badgeStatus.data.badge_check_color || '#FFFFFF' : '#FFFFFF';
+
+  // Gentle tap feel on the dock: a short quiet tick and a light Android buzz.
+  // The liquid bubble carries the visual feedback now.
+  const onDockPointerDown = (event: React.PointerEvent<HTMLElement>) => {
+    const tab = (event.target as HTMLElement).closest('a');
+    if (!tab) return;
+    playTabTapSound();
+    vibrateTabTap();
+  };
 
   // Browsers only allow audio after a gesture; the first tap anywhere unlocks
   // the soft chime used for a new interest.
@@ -66,6 +120,40 @@ export const MemberShell: React.FC<MemberShellProps> = ({
     if (!email) return;
     sendWelcomeEmail(email);
   }, [email]);
+
+  // Presence heartbeat: ~60s while the tab is visible, paused when hidden.
+  useEffect(() => {
+    if (!userId) return;
+    let timer: number | null = null;
+    const beat = () => {
+      if (!document.hidden) void touchPresence();
+    };
+    const start = () => {
+      if (timer) window.clearInterval(timer);
+      timer = window.setInterval(beat, 60000);
+    };
+    const stop = () => {
+      if (timer) {
+        window.clearInterval(timer);
+        timer = null;
+      }
+    };
+    const onVisibility = () => {
+      if (document.hidden) {
+        stop();
+      } else {
+        beat();
+        start();
+      }
+    };
+    beat();
+    if (!document.hidden) start();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      stop();
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [userId]);
 
   // Members who joined before contact preferences existed choose once here.
   // Closing the prompt keeps the protective default.
@@ -87,6 +175,59 @@ export const MemberShell: React.FC<MemberShellProps> = ({
     .map((part) => part[0]?.toUpperCase())
     .join('');
 
+  // Same five tabs, order and routes as before. Chat replaces Verified only
+  // while the admin chat switch is on.
+  const tabs: LiquidTab[] = [
+    {
+      key: 'discover',
+      label: 'Discover',
+      to: '/dashboard',
+      icon: <LayoutGrid className="h-6 w-6" />,
+    },
+    {
+      key: 'likes',
+      label: unseenLikes > 0 ? `Likes, ${unseenLikes} new` : 'Likes',
+      to: '/likes',
+      icon: <Heart className="h-6 w-6" />,
+      badge: unseenLikes > 0 ? unseenLikes : undefined,
+    },
+    chatEnabled
+      ? {
+          key: 'chat',
+          label: chatUnread > 0 ? `Chat, ${chatUnread} unread` : 'Chat',
+          to: '/chat',
+          icon: <MessageCircle className="h-6 w-6" />,
+          badge: chatUnread > 0 ? chatUnread : undefined,
+        }
+      : {
+          key: 'verified',
+          label: badgeLabel,
+          to: '/verified',
+          icon: (
+            <span className="verified-pulse inline-flex h-6 w-6 items-center justify-center rounded-full">
+              <BadgeCheck size={24} color={badgeColor} checkColor={badgeCheck} title={badgeLabel} />
+            </span>
+          ),
+          activeIcon: (
+            <span className="verified-pulse inline-flex h-6 w-6 items-center justify-center rounded-full">
+              <BadgeCheck size={24} color="#FFFFFF" checkColor="#9B2348" title={badgeLabel} />
+            </span>
+          ),
+        },
+    {
+      key: 'plans',
+      label: 'Plans',
+      to: '/plans',
+      icon: <Sparkles className="h-6 w-6" />,
+    },
+    {
+      key: 'profile',
+      label: 'Profile',
+      to: '/me',
+      icon: <UserRound className="h-6 w-6" />,
+    },
+  ];
+
   return (
     <div className="app-shell bg-ivory text-ink">
       {showHeader && (
@@ -97,7 +238,7 @@ export const MemberShell: React.FC<MemberShellProps> = ({
             <Link
               to="/me"
               aria-label="My profile and account"
-              className="group flex min-w-0 items-center gap-2.5 rounded-full py-1 pl-1 pr-2.5 transition-colors hover:bg-sunken"
+              className="group flex min-w-0 items-center gap-3 rounded-full py-1 pl-1 pr-3 transition-colors hover:bg-sunken"
             >
               <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full bg-sunken ring-1 ring-hairline transition-shadow group-hover:ring-brand/40">
                 {photo ? (
@@ -110,7 +251,7 @@ export const MemberShell: React.FC<MemberShellProps> = ({
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <span className="flex h-full w-full items-center justify-center text-[0.7rem] font-semibold text-ink-muted">
+                  <span className="flex h-full w-full items-center justify-center text-[0.75rem] font-semibold text-ink-muted">
                     {initials}
                   </span>
                 )}
@@ -118,7 +259,7 @@ export const MemberShell: React.FC<MemberShellProps> = ({
               <div className="min-w-0">
                 <p
                   data-testid="header-name"
-                  className="max-w-[8.5rem] truncate text-[0.82rem] font-semibold leading-tight text-ink"
+                  className="max-w-[10rem] truncate text-[0.75rem] font-semibold leading-tight text-ink"
                 >
                   {name ?? (
                     <span
@@ -129,7 +270,7 @@ export const MemberShell: React.FC<MemberShellProps> = ({
                 </p>
                 <p
                   data-testid="header-plan"
-                  className="max-w-[8.5rem] truncate text-[0.66rem] leading-tight text-ink-faint"
+                  className="max-w-[10rem] truncate text-[0.75rem] leading-tight text-ink-faint"
                 >
                   {plan ?? (
                     <span
@@ -146,7 +287,7 @@ export const MemberShell: React.FC<MemberShellProps> = ({
             <nav className="hidden items-center gap-1 md:flex" aria-label="Member navigation">
               <Link
                 to="/dashboard"
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[0.8rem] font-medium transition-colors ${
+                className={`inline-flex items-center gap-2 rounded-full px-3 py-2 text-[0.75rem] font-medium transition-colors ${
                   active === 'discover' ? 'bg-brand-soft text-brand' : 'text-ink-muted hover:bg-sunken hover:text-ink'
                 }`}
               >
@@ -154,8 +295,54 @@ export const MemberShell: React.FC<MemberShellProps> = ({
                 Discover
               </Link>
               <Link
+                to="/likes"
+                aria-label={unseenLikes > 0 ? `Likes, ${unseenLikes} new` : 'Likes'}
+                className={`inline-flex items-center gap-2 rounded-full px-3 py-2 text-[0.75rem] font-medium transition-colors ${
+                  active === 'likes' ? 'bg-brand-soft text-brand' : 'text-ink-muted hover:bg-sunken hover:text-ink'
+                }`}
+              >
+                <Heart className="h-4 w-4" />
+                Likes
+                {unseenLikes > 0 && (
+                  <span className="rounded-full bg-gold-soft px-2 text-[0.75rem] font-bold text-gold">
+                    {unseenLikes > 9 ? '9+' : unseenLikes}
+                  </span>
+                )}
+              </Link>
+              {chatEnabled ? (
+                <Link
+                  to="/chat"
+                  aria-label={chatUnread > 0 ? `Chat, ${chatUnread} unread` : 'Chat'}
+                  className={`inline-flex items-center gap-2 rounded-full px-3 py-2 text-[0.75rem] font-medium transition-colors ${
+                    active === 'chat'
+                      ? 'bg-brand-soft text-brand'
+                      : 'text-ink-muted hover:bg-sunken hover:text-ink'
+                  }`}
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  Chat
+                  {chatUnread > 0 && (
+                    <span className="rounded-full bg-brand px-2 text-[0.75rem] font-bold text-white">
+                      {chatUnread > 9 ? '9+' : chatUnread}
+                    </span>
+                  )}
+                </Link>
+              ) : (
+                <Link
+                  to="/verified"
+                  className={`inline-flex items-center gap-2 rounded-full px-3 py-2 text-[0.75rem] font-medium transition-colors hover:bg-sunken hover:text-ink ${
+                    active === 'verified' ? 'bg-brand-soft text-brand' : 'text-ink-muted'
+                  }`}
+                >
+                  <span className="verified-pulse inline-flex h-6 w-6 items-center justify-center rounded-full">
+                    <BadgeCheck size={24} color={badgeColor} checkColor={badgeCheck} title={badgeLabel} />
+                  </span>
+                  {badgeLabel}
+                </Link>
+              )}
+              <Link
                 to="/plans"
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[0.8rem] font-medium transition-colors ${
+                className={`inline-flex items-center gap-2 rounded-full px-3 py-2 text-[0.75rem] font-medium transition-colors ${
                   active === 'plans' ? 'bg-brand-soft text-brand' : 'text-ink-muted hover:bg-sunken hover:text-ink'
                 }`}
               >
@@ -164,7 +351,7 @@ export const MemberShell: React.FC<MemberShellProps> = ({
               </Link>
               <Link
                 to="/me"
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[0.8rem] font-medium transition-colors ${
+                className={`inline-flex items-center gap-2 rounded-full px-3 py-2 text-[0.75rem] font-medium transition-colors ${
                   active === 'profile' ? 'bg-brand-soft text-brand' : 'text-ink-muted hover:bg-sunken hover:text-ink'
                 }`}
               >
@@ -175,7 +362,7 @@ export const MemberShell: React.FC<MemberShellProps> = ({
 
             {/* Theme switch sits immediately left of the three-line account menu;
                 both stay pinned to the far right of the bar. */}
-            <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+            <div className="flex shrink-0 items-center gap-1 sm:gap-1">
               {userId && <NotificationBell userId={userId} />}
               <ThemeToggle />
               <AccountMenuButton />
@@ -184,9 +371,8 @@ export const MemberShell: React.FC<MemberShellProps> = ({
         </header>
       )}
 
-      {/* The dock floats 1.5rem above the bottom edge and is 68px tall, so every
-          page keeps at least that much clear space under its last control. */}
-      <main className="flex-1 pb-[calc(env(safe-area-inset-bottom,0px)+9.5rem)] md:pb-10">
+      {/* Clear space for the floating dock, its bump and the active bubble. */}
+      <main className="flex-1 pb-[calc(env(safe-area-inset-bottom,0px)+112px)] md:pb-12">
         {/* Fresh plan / notifications when the app comes back to the foreground. */}
         <ForegroundRefresh />
         <AnnouncementNotice />
@@ -199,64 +385,8 @@ export const MemberShell: React.FC<MemberShellProps> = ({
         onSaved={() => setNeedsPreference(false)}
       />
 
-      {/* Mobile dock: a floating glass bar, three destinations, thumb reach */}
-      <nav
-        ref={dockRef}
-        data-hidden="false"
-        className="md:hidden member-dock"
-        aria-label="Member navigation"
-      >
-        <div className="flex h-full items-center justify-between gap-1 px-1.5">
-          <Link
-            to="/dashboard"
-            aria-current={active === 'discover' ? 'page' : undefined}
-            className={`flex min-h-[52px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-1 text-[0.68rem] font-semibold transition-colors ${
-              active === 'discover' ? 'text-brand' : 'text-ink-muted'
-            }`}
-          >
-            <span
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors ${
-                active === 'discover' ? 'bg-brand text-white shadow-raise' : 'text-ink-muted'
-              }`}
-            >
-              <LayoutGrid className="h-[1.15rem] w-[1.15rem]" />
-            </span>
-            Discover
-          </Link>
-          <Link
-            to="/plans"
-            aria-current={active === 'plans' ? 'page' : undefined}
-            className={`flex min-h-[52px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-1 text-[0.68rem] font-semibold transition-colors ${
-              active === 'plans' ? 'text-brand' : 'text-ink-muted'
-            }`}
-          >
-            <span
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors ${
-                active === 'plans' ? 'bg-brand text-white shadow-raise' : 'text-ink-muted'
-              }`}
-            >
-              <Sparkles className="h-[1.15rem] w-[1.15rem]" />
-            </span>
-            Plans
-          </Link>
-          <Link
-            to="/me"
-            aria-current={active === 'profile' ? 'page' : undefined}
-            className={`flex min-h-[52px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-1 text-[0.68rem] font-semibold transition-colors ${
-              active === 'profile' ? 'text-brand' : 'text-ink-muted'
-            }`}
-          >
-            <span
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors ${
-                active === 'profile' ? 'bg-brand text-white shadow-raise' : 'text-ink-muted'
-              }`}
-            >
-              <UserRound className="h-[1.15rem] w-[1.15rem]" />
-            </span>
-            My profile
-          </Link>
-        </div>
-      </nav>
+      {/* Mobile bottom navigation: floating dark-glass dock with a sliding bubble. */}
+      <LiquidNav tabs={tabs} activeKey={active} onPointerDown={onDockPointerDown} />
     </div>
   );
 };

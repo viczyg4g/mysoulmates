@@ -101,11 +101,20 @@ Deno.serve(async (req: Request) => {
     privateKey
   );
 
+  const targetUrl = record.url || "/interests";
+  const threadMatch = targetUrl.match(/\/chat\/([0-9a-f-]+)/i);
+  const tag = threadMatch
+    ? `chat-thread-${threadMatch[1]}`
+    : record.id
+      ? `notification-${record.id}`
+      : "mysoulmates-notification";
+
   const body = JSON.stringify({
-    title: "MySoulmates",
-    body: record.title || "Someone is interested in you 💌",
-    url: record.url || "/interests",
-    tag: record.id ? `notification-${record.id}` : "mysoulmates-notification",
+    title: record.title || "MySoulmates",
+    body: record.body || "Someone is interested in you 💌",
+    url: targetUrl,
+    tag,
+    renotify: true,
   });
 
   let sent = 0;

@@ -154,11 +154,80 @@ function broadcastText(subject: string, body: string, siteUrl: string) {
 }
 
 /**
- * Every registered account with a usable address. Test accounts used while
- * building are skipped so they never receive real mail.
+ * Who a broadcast can go to. `all` is the whole list; every other value is a
+ * segment of the registered members, read from their gender and account_status.
  */
-async function listRecipients(supabase: any) {
-  const found: string[] = [];
+type Segment =
+  | "all"
+  | "men"
+  | "women"
+  | "paid"
+  | "unpaid"
+  | "men_paid"
+  | "men_unpaid"
+  | "women_paid"
+  | "women_unpaid";
+
+const SEGMENTS: Segment[] = [
+  "all",
+  "men",
+  "women",
+  "paid",
+  "unpaid",
+  "men_paid",
+  "men_unpaid",
+  "women_paid",
+  "women_unpaid",
+];
+
+function normalizeSegment(raw: unknown): Segment {
+  const value = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  return (SEGMENTS as string[]).includes(value) ? (value as Segment) : "all";
+}
+
+function genderGroup(gender: unknown): "men" | "women" | null {
+  const g = String(gender || "").trim().toLowerCase();
+  if (g === "woman" || g === "women" || g === "female" || g === "f") return "women";
+  if (g === "man" || g === "men" || g === "male" || g === "m") return "men";
+  return null;
+}
+
+/** paid = active plan; unpaid = everyone who is not on an active plan today. */
+function matchesSegment(segment: Segment, row: any): boolean {
+  const group = genderGroup(row?.gender);
+  const paid = String(row?.account_status || "") === "active";
+
+  switch (segment) {
+    case "all":
+      return true;
+    case "men":
+      return group === "men";
+    case "women":
+      return group === "women";
+    case "paid":
+      return paid;
+    case "unpaid":
+      return !paid;
+    case "men_paid":
+      return group === "men" && paid;
+    case "men_unpaid":
+      return group === "men" && !paid;
+    case "women_paid":
+      return group === "women" && paid;
+    case "women_unpaid":
+      return group === "women" && !paid;
+    default:
+      return false;
+  }
+}
+
+/**
+ * Every registered account with a usable address, keyed by user id. Test
+ * accounts used while building are skipped so they never receive real mail.
+ */
+async function listAuthEmails(supabase: any) {
+  const byId = new Map<string, string>();
+  const all: string[] = [];
   let skipped = 0;
 
   for (let page = 1; page <= 25; page++) {
@@ -173,13 +242,57 @@ async function listRecipients(supabase: any) {
         skipped++;
         continue;
       }
-      found.push(email);
+      all.push(email);
+      byId.set(String(candidate.id), email);
     }
 
     if (users.length < 200) break;
   }
 
-  return { recipients: [...new Set(found)], skipped };
+  return { all: [...new Set(all)], byId, skipped };
+}
+
+/** Gender and wall status for every registered profile, in pages of 1000. */
+async function listProfileSegments(supabase: any) {
+  const rows: any[] = [];
+
+  for (let from = 0; from < 5000; from += 1000) {
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("user_id, gender, account_status")
+      .not("user_id", "is", null)
+      .range(from, from + 999);
+
+    if (error) throw error;
+    const page = data || [];
+    rows.push(...page);
+    if (page.length < 1000) break;
+  }
+
+  return rows;
+}
+
+/**
+ * The addresses for one segment. `all` is exactly the old behaviour (every
+ * registered address); a segment narrows it by gender and account_status.
+ */
+async function listRecipients(supabase: any, segment: Segment) {
+  const { all, byId, skipped } = await listAuthEmails(supabase);
+  if (segment === "all") return { recipients: all, skipped };
+
+  const profiles = await listProfileSegments(supabase);
+  const ids = new Set<string>();
+  for (const row of profiles) {
+    if (row?.user_id && matchesSegment(segment, row)) ids.add(String(row.user_id));
+  }
+
+  const recipients: string[] = [];
+  for (const id of ids) {
+    const email = byId.get(id);
+    if (email) recipients.push(email);
+  }
+
+  return { recipients: [...new Set(recipients)], skipped };
 }
 
 Deno.serve(async (req: Request) => {
@@ -236,8 +349,14 @@ Deno.serve(async (req: Request) => {
     // audience
     // ------------------------------------------------------------------
     if (action === "audience") {
-      const { recipients, skipped } = await listRecipients(supabase);
-      return json({ ok: true, count: recipients.length, skipped_test: skipped });
+      const segment = normalizeSegment(body?.segment);
+      const { recipients, skipped } = await listRecipients(supabase, segment);
+      return json({
+        ok: true,
+        count: recipients.length,
+        skipped_test: skipped,
+        segment,
+      });
     }
 
     // ------------------------------------------------------------------
@@ -266,6 +385,7 @@ Deno.serve(async (req: Request) => {
     if (action === "send") {
       const subject = cleanString(body.subject).slice(0, 160);
       const messageBody = cleanString(body.body).slice(0, 4000);
+      const segment = normalizeSegment(body?.segment);
 
       if (subject.length < 3 || messageBody.length < 3) {
         return json({ error: "Add a subject and a message before sending." }, 400);
@@ -286,7 +406,7 @@ Deno.serve(async (req: Request) => {
       let recipients: string[] = [];
       let skipped = 0;
       try {
-        const resolved = await listRecipients(supabase);
+        const resolved = await listRecipients(supabase, segment);
         recipients = resolved.recipients;
         skipped = resolved.skipped;
       } catch (err: any) {
@@ -295,7 +415,15 @@ Deno.serve(async (req: Request) => {
       }
 
       if (recipients.length === 0) {
-        return json({ error: "There are no registered email addresses yet." }, 400);
+        return json(
+          {
+            error:
+              segment === "all"
+                ? "There are no registered email addresses yet."
+                : "Nobody matches this audience right now.",
+          },
+          400
+        );
       }
       if (recipients.length > MAX_RECIPIENTS) {
         return json(
@@ -309,7 +437,7 @@ Deno.serve(async (req: Request) => {
         .insert({
           subject,
           body: messageBody,
-          audience: "all",
+          audience: segment,
           recipients: recipients.length,
           created_by: userEmail,
         })
@@ -383,7 +511,7 @@ Deno.serve(async (req: Request) => {
         action: "send_email_broadcast",
         target_type: "email_broadcast",
         target_id: broadcast.id,
-        details: { subject, recipients: recipients.length, sent, failed, skipped_test: skipped },
+        details: { subject, audience: segment, recipients: recipients.length, sent, failed, skipped_test: skipped },
       });
 
       const { data: saved } = await supabase
@@ -400,6 +528,7 @@ Deno.serve(async (req: Request) => {
         sent,
         failed,
         skipped_test: skipped,
+        segment,
         status,
         broadcast: saved,
       });

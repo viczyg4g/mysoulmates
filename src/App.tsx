@@ -8,6 +8,9 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthBridge } from './components/AuthBridge';
 import { AppUpdateBanner } from './components/AppUpdateBanner';
 import { ScrollRestoration } from './components/ScrollRestoration';
+import { MetaPixelPageViews } from './components/MetaPixelPageViews';
+import { InstallAppWelcome } from './components/member/InstallAppWelcome';
+import { MemberAccessGate } from './components/member/MemberAccessGate';
 import { LandingPage } from './pages/public/LandingPage';
 import { QuizPage } from './pages/public/QuizPage';
 import { PaymentPage } from './pages/public/PaymentPage';
@@ -21,6 +24,7 @@ import { SignUpPage } from './pages/public/SignUpPage';
 import { MemberProfileSetupPage } from './pages/public/MemberProfileSetupPage';
 import { ResetPasswordPage } from './pages/public/ResetPasswordPage';
 import { readPersistedSession } from './lib/memberSnapshot';
+import { MotionProvider } from './components/ui/motion-controls';
 
 /*
  * The member area is split into its own chunks so a first-time visitor does not
@@ -46,6 +50,22 @@ const BoostPage = lazy(() =>
 const MyAccountPage = lazy(() =>
   import('./pages/public/MyAccountPage').then((m) => ({ default: m.MyAccountPage }))
 );
+const VerifiedPage = lazy(() =>
+  import('./pages/public/VerifiedPage').then((m) => ({ default: m.VerifiedPage }))
+);
+const LikesPage = lazy(() =>
+  import('./pages/public/LikesPage').then((m) => ({ default: m.LikesPage }))
+);
+const ChatListPage = lazy(() =>
+  import('./pages/public/ChatListPage').then((m) => ({ default: m.ChatListPage }))
+);
+const ChatThreadPage = lazy(() =>
+  import('./pages/public/ChatThreadPage').then((m) => ({ default: m.ChatThreadPage }))
+);
+
+const WhoViewedYouPage = lazy(() =>
+  import('./pages/public/WhoViewedYouPage').then((m) => ({ default: m.WhoViewedYouPage }))
+);
 
 function warmMemberRoutes() {
   void import('./pages/public/MemberDashboardPage');
@@ -53,6 +73,11 @@ function warmMemberRoutes() {
   void import('./pages/public/InterestsPage');
   void import('./pages/public/PlansPage');
   void import('./pages/public/MyAccountPage');
+  void import('./pages/public/VerifiedPage');
+  void import('./pages/public/LikesPage');
+  void import('./pages/public/ChatListPage');
+  void import('./pages/public/ChatThreadPage');
+  void import('./pages/public/WhoViewedYouPage');
 }
 
 /** A quiet placeholder that keeps the page's shape while a chunk arrives. */
@@ -76,6 +101,7 @@ const PageSkeleton = () => (
 // Admin modules lazy-loaded so the public bundle does not grow
 const AdminLoginPage = lazy(() => import('./pages/admin/AdminLoginPage'));
 const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage'));
+const AdminActivityPage = lazy(() => import('./pages/admin/AdminActivityPage'));
 const AdminProfilesPage = lazy(() => import('./pages/admin/AdminProfilesPage'));
 const AdminProfileDetailPage = lazy(() => import('./pages/admin/AdminProfileDetailPage'));
 const AdminMatchesPage = lazy(() => import('./pages/admin/AdminMatchesPage'));
@@ -90,12 +116,17 @@ const AdminPlansPage = lazy(() => import('./pages/admin/AdminPlansPage'));
 const AdminPaymentsPage = lazy(() => import('./pages/admin/AdminPaymentsPage'));
 const AdminIntroductionsPage = lazy(() => import('./pages/admin/AdminIntroductionsPage'));
 const AdminInterestsPage = lazy(() => import('./pages/admin/AdminInterestsPage'));
+const AdminIntentionsPage = lazy(() => import('./pages/admin/AdminIntentionsPage'));
+const AdminPhotoHealthPage = lazy(() => import('./pages/admin/AdminPhotoHealthPage'));
+const AdminAccessPage = lazy(() => import('./pages/admin/AdminAccessPage'));
+const AdminRegisteredUsersPage = lazy(() => import('./pages/admin/AdminRegisteredUsersPage'));
+const AdminOnlinePage = lazy(() => import('./pages/admin/AdminOnlinePage'));
 const AdminAuthGuard = lazy(() =>
   import('./components/admin/AdminAuthGuard').then((m) => ({ default: m.AdminAuthGuard }))
 );
 
 const AdminSuspenseFallback = () => (
-  <div className="min-h-screen bg-[#F5F3F0] flex items-center justify-center p-4">
+  <div className="min-h-svh bg-[#F5F3F0] flex items-center justify-center p-4">
     <div className="w-8 h-8 border-3 border-rose-900 border-t-transparent rounded-full animate-spin" />
   </div>
 );
@@ -111,12 +142,18 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <MotionProvider>
       {/* Session → cache bridge and per-entry scroll restoration. Both sit
           outside <Routes> so they survive every page change. */}
       <AuthBridge />
       <ScrollRestoration />
+      {/* Meta Pixel PageView on first load and on every route change. */}
+      <MetaPixelPageViews />
       {/* "A new version is ready" — checked on open, on resume and every 30 min. */}
       <AppUpdateBanner />
+      {/* One "Get the app" nudge for signed-in members, never while another
+          overlay is open and never once the app is installed. */}
+      <InstallAppWelcome />
       <Routes>
         {/* ========================================================= */}
         {/* PUBLIC FUNNEL (Stages 1 to 5) - Zero changes */}
@@ -138,7 +175,9 @@ export default function App() {
           path="/dashboard"
           element={
             <Suspense fallback={<PageSkeleton />}>
-              <MemberDashboardPage />
+              <MemberAccessGate>
+                <MemberDashboardPage />
+              </MemberAccessGate>
             </Suspense>
           }
         />
@@ -146,7 +185,9 @@ export default function App() {
           path="/mates/:id"
           element={
             <Suspense fallback={<PageSkeleton />}>
-              <MateProfilePage />
+              <MemberAccessGate>
+                <MateProfilePage />
+              </MemberAccessGate>
             </Suspense>
           }
         />
@@ -159,10 +200,60 @@ export default function App() {
           }
         />
         <Route
+          path="/verified"
+          element={
+            <Suspense fallback={<PageSkeleton />}>
+              <VerifiedPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/chat"
+          element={
+            <Suspense fallback={<PageSkeleton />}>
+              <MemberAccessGate>
+                <ChatListPage />
+              </MemberAccessGate>
+            </Suspense>
+          }
+        />
+        <Route
+          path="/chat/:threadId"
+          element={
+            <Suspense fallback={<PageSkeleton />}>
+              <MemberAccessGate>
+                <ChatThreadPage />
+              </MemberAccessGate>
+            </Suspense>
+          }
+        />
+        <Route
           path="/interests"
           element={
             <Suspense fallback={<PageSkeleton />}>
-              <InterestsPage />
+              <MemberAccessGate>
+                <InterestsPage />
+              </MemberAccessGate>
+            </Suspense>
+          }
+        />
+        <Route
+          path="/viewed-you"
+          element={
+            <Suspense fallback={<PageSkeleton />}>
+              <MemberAccessGate>
+                <WhoViewedYouPage />
+              </MemberAccessGate>
+            </Suspense>
+          }
+        />
+        <Route
+          path="/likes"
+          element={
+            <Suspense fallback={<PageSkeleton />}>
+              <MemberAccessGate>
+                <LikesPage />
+              </MemberAccessGate>
             </Suspense>
           }
         />
@@ -179,7 +270,9 @@ export default function App() {
           path="/boost"
           element={
             <Suspense fallback={<PageSkeleton />}>
-              <BoostPage />
+              <MemberAccessGate>
+                <BoostPage />
+              </MemberAccessGate>
             </Suspense>
           }
         />
@@ -203,6 +296,16 @@ export default function App() {
             <Suspense fallback={<AdminSuspenseFallback />}>
               <AdminAuthGuard>
                 {(admin) => <AdminDashboardPage admin={admin} />}
+              </AdminAuthGuard>
+            </Suspense>
+          }
+        />
+        <Route
+          path="/admin/activity"
+          element={
+            <Suspense fallback={<AdminSuspenseFallback />}>
+              <AdminAuthGuard>
+                {() => <AdminActivityPage />}
               </AdminAuthGuard>
             </Suspense>
           }
@@ -243,6 +346,16 @@ export default function App() {
             <Suspense fallback={<AdminSuspenseFallback />}>
               <AdminAuthGuard>
                 {() => <AdminProfileDetailPage />}
+              </AdminAuthGuard>
+            </Suspense>
+          }
+        />
+        <Route
+          path="/admin/photo-health"
+          element={
+            <Suspense fallback={<AdminSuspenseFallback />}>
+              <AdminAuthGuard>
+                {() => <AdminPhotoHealthPage />}
               </AdminAuthGuard>
             </Suspense>
           }
@@ -298,6 +411,16 @@ export default function App() {
           }
         />
         <Route
+          path="/admin/intentions"
+          element={
+            <Suspense fallback={<AdminSuspenseFallback />}>
+              <AdminAuthGuard>
+                {() => <AdminIntentionsPage />}
+              </AdminAuthGuard>
+            </Suspense>
+          }
+        />
+        <Route
           path="/admin/responses"
           element={
             <Suspense fallback={<AdminSuspenseFallback />}>
@@ -338,6 +461,38 @@ export default function App() {
           }
         />
         <Route
+          path="/admin/access"
+          element={
+            <Suspense fallback={<AdminSuspenseFallback />}>
+              <AdminAuthGuard>
+                {() => <AdminAccessPage />}
+              </AdminAuthGuard>
+            </Suspense>
+          }
+        />
+        <Route
+          path="/admin/registered-users"
+                    element={
+            <Suspense fallback={<AdminSuspenseFallback />}>
+              <AdminAuthGuard>
+                {() => <AdminRegisteredUsersPage />}
+              </AdminAuthGuard>
+            </Suspense>
+          }
+        />
+
+        <Route
+          path="/admin/online"
+          element={
+            <Suspense fallback={<AdminSuspenseFallback />}>
+              <AdminAuthGuard>
+                {() => <AdminOnlinePage />}
+              </AdminAuthGuard>
+            </Suspense>
+          }
+        />
+
+        <Route
           path="/admin/payments"
           element={
             <Suspense fallback={<AdminSuspenseFallback />}>
@@ -351,6 +506,7 @@ export default function App() {
         {/* Catch-all: Redirect to / */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </MotionProvider>
     </BrowserRouter>
   );
 }
